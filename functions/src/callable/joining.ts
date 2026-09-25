@@ -37,6 +37,9 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
   if (!amount) throw new HttpsError('failed-precondition', 'That membership has no price set.')
   if (String(type.get('billingInterval') || 'monthly') !== 'monthly') throw new HttpsError('failed-precondition', 'Only monthly memberships can be started this way.')
 
+  const already = String(member.get('stripeSubscriptionId') || '')
+  if (already && member.get('cardFirstMonthPaidAt')) throw new HttpsError('failed-precondition', 'This membership has already been paid for. Refresh the app and it will show you what is left to do.')
+
   const secret = process.env.STRIPE_SECRET_KEY
   if (!secret) throw new HttpsError('failed-precondition', 'Card payments are not set up on this site.')
   const base = (process.env.CONTEXT === 'dev' ? 'http://localhost:8888' : process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '')

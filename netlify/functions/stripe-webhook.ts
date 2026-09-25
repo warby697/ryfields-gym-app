@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { queueEmail } from '../../functions/lib/shared/emailOutbox.js'
+import { billingEmail, queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore,Timestamp, type Firestore } from 'firebase-admin/firestore'
 
@@ -78,7 +78,7 @@ async function processEvent(db: Firestore, event: StripeEvent) {
         await db.collection('payments').doc(String(obj.subscription||obj.id)).set({provider:'stripe',providerPaymentId:obj.subscription||obj.id,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:Number(obj.amount_total||0),currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:'membership_first_month',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
         await member.ref.update({membershipStatus:'active',paymentProvider:'stripe',stripeCustomerId:obj.customer||null,stripeSubscriptionId:obj.subscription||null,cardFirstMonthPaidAt:FieldValue.serverTimestamp(),needsDirectDebit:true,needsReview:false,reviewReason:null,updatedAt:FieldValue.serverTimestamp()})
         await member.ref.collection('statusHistory').add({from:cur,to:'active',reason:'First month paid by card. Direct Debit still to set up.',source:'stripe_webhook',effectiveAt:FieldValue.serverTimestamp()})
-        await queueEmail(db,`membership-started-${member.id}-${String(obj.id)}`,{kind:'membership_started',to:String(member.get('email')||''),firstName:String(member.get('firstName')||''),signoff:'Paul & Becky',variables:{plan:String(member.get('membershipTypeName')||'Ryfields Gym')}})
+        await queueEmail(db,`membership-started-${member.id}-${String(obj.id)}`,{kind:'membership_started',to:billingEmail(member),firstName:String(member.get('firstName')||''),signoff:'Paul & Becky',variables:{plan:String(member.get('membershipTypeName')||'Ryfields Gym')}})
         await eventRef.set({processingStatus:'processed',processedAt:FieldValue.serverTimestamp()},{merge:true})
         return
       }
@@ -133,7 +133,7 @@ async function processEvent(db: Firestore, event: StripeEvent) {
           createdAt: FieldValue.serverTimestamp() })
         const base = (process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '')
         await queueEmail(db, `card-failed-${member.id}-${Date.now()}`, {
-          kind: 'card_payment_failed', to: String(member.get('email') || ''),
+          kind: 'card_payment_failed', to: billingEmail(member),
           firstName: String(member.get('firstName') || ''), signoff: 'Paul & Becky',
           variables: { fixUrl: `${base}/.netlify/functions/fix-card?token=${token}`,
             amount: obj.amount_due ? `£${(Number(obj.amount_due) / 100).toFixed(2)}` : '' } })

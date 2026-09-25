@@ -80,14 +80,26 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
       const cardSubscription = String(msnap.get('stripeSubscriptionId') || '')
       if (cardSubscription && msnap.get('needsDirectDebit') === true) {
         const card = await stripeCall(`/subscriptions/${cardSubscription}`)
-        if (card?.current_period_end) {
-          startDate = new Date(Number(card.current_period_end) * 1000).toISOString().slice(0, 10)
-          await stripeCall(`/subscriptions/${cardSubscription}`, { cancel_at_period_end: 'true' })
-        }
+        if (card?.current_period_end) startDate = new Date(Number(card.current_period_end) * 1000).toISOString().slice(0, 10)
       }
-      const sub = await goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: 'monthly', interval: 1, retry_if_possible: true, ...(startDate ? { start_date: startDate } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1`)
+      const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
+      // A brand new Direct Debit cannot collect for several working days, so somebody
+      // who leaves this until the end of their paid month asks for a date GoCardless
+      // will refuse. Take its earliest date instead: a couple of free days is far
+      // better than no Direct Debit at all.
+      let sub: any = null, startsOn = startDate
+      try { sub = await create(startDate) }
+      catch (error) {
+        if (!startDate) throw error
+        startsOn = null
+        sub = await create(null)
+      }
       if (sub?.id) {
-        await mref.update({ gocardlessSubscriptionId: sub.id, needsDirectDebit: false, ...(startDate ? { directDebitStartsOn: startDate, cardCoverUntil: startDate } : {}) })
+        await mref.update({ gocardlessSubscriptionId: sub.id, needsDirectDebit: false, ...(startsOn ? { directDebitStartsOn: startsOn, cardCoverUntil: startsOn } : {}) })
+        // The card is stopped last, and only now: if the Direct Debit had not been
+        // created, cancelling it first would leave them with no way of paying at all.
+        if (cardSubscription && msnap.get('needsDirectDebit') === true)
+          await stripeCall(`/subscriptions/${cardSubscription}`, { cancel_at_period_end: 'true' })
         await db.collection('subscriptions').doc(sub.id).set({ provider: 'gocardless', providerSubscriptionId: sub.id, memberId, mandateId, membershipTypeId: typeId, status: sub.status || 'pending', amountMinor: type.get('priceMinor'), currency: 'GBP', interval: 'monthly', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
       }
     }
@@ -164,7 +176,7 @@ async function processEvent(db: Firestore, event: GcEvent) {
     if (event.links.payment) await db.collection('payments').doc(event.links.payment).set({ provider: 'gocardless', providerPaymentId: event.links.payment, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: amountMinor ?? null, currency: 'GBP', status: event.action, method: 'gocardless', providerCreatedAt: event.created_at || null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   } else if (event.resource_type === 'mandates') {
     if (['cancelled', 'expired'].includes(event.action) && cur !== 'cancelled') { to = 'cancelled'; reason = `GoCardless mandate ${event.action}`; updates.needsReview = true }
-    else if (event.action === 'failed' && cur !== 'cancelled') { to = 'suspended'; reason = 'GoCardless mandate failed'; updates.needsReview = true }
+    else if (event.action === 'failed' && cur !== 'cancelled') { to = 'payment_failed'; reason = 'GoCardless mandate failed'; updates.needsReview = true; updates.reviewReason = 'Direct Debit instruction failed and needs setting up again' }
   } else if (event.resource_type === 'subscriptions') {
     const eventSubscriptionId=String(event.links.subscription||''),currentSubscriptionId=String(member.get('gocardlessSubscriptionId')||'')
     if (['cancelled', 'finished'].includes(event.action) && eventSubscriptionId===currentSubscriptionId && cur !== 'cancelled') { to = 'cancelled'; reason = `GoCardless subscription ${event.action}`; updates.needsReview = true }

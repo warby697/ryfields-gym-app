@@ -34,7 +34,8 @@ describe('joining by card',()=>{
 describe('handing over to Direct Debit',()=>{
   it('starts it the day the paid month ends',()=>{
     expect(gcHook).toContain('current_period_end')
-    expect(gcHook).toContain('start_date: startDate')
+    expect(gcHook).toContain('start_date: on')
+    expect(gcHook).toContain('startsOn = startDate')
   })
   it('stops the card at that same point, so never both',()=>{
     expect(gcHook).toContain("cancel_at_period_end: 'true'")
@@ -120,5 +121,44 @@ describe('teens',()=>{
   })
   it('does not ask a young person for a card themselves',()=>{
     expect(portal).toContain('The grown-up on your account pays this one')
+  })
+})
+
+// Everything the audit turned up. Each of these was a way for a member to end up
+// paying twice, paying nothing, or being told about money at the wrong address.
+describe('the payment paths, tightened',()=>{
+  const dd=readFileSync('functions/src/callable/directDebit.ts','utf8')
+  const outbox=readFileSync('functions/src/shared/emailOutbox.ts','utf8')
+  const control=readFileSync('functions/src/callable/membershipControl.ts','utf8')
+  it('creates the Direct Debit before stopping the card, never the other way round',()=>{
+    expect(gcHook.indexOf('const create = (on: string | null)')).toBeLessThan(gcHook.indexOf("cancel_at_period_end: 'true'"))
+    expect(gcHook).toContain('if (cardSubscription && msnap.get(\'needsDirectDebit\') === true)\n          await stripeCall')
+  })
+  it('falls back to the earliest date GoCardless will take',()=>{
+    expect(gcHook).toContain('startsOn = null')
+    expect(gcHook).toContain('sub = await create(null)')
+  })
+  it('will not set up a Direct Debit before the first month is paid',()=>{
+    expect(dd).toContain("=== 'pending_payment' && !snap.get('cardFirstMonthPaidAt')")
+  })
+  it('will not take the first month twice',()=>{
+    expect(joining).toContain("if (already && member.get('cardFirstMonthPaidAt'))")
+  })
+  it('does not park a failed Direct Debit instruction in "suspended"',()=>{
+    // Suspended now means paused by staff, and the door restarts those on sight.
+    expect(gcHook).toContain("event.action === 'failed' && cur !== 'cancelled') { to = 'payment_failed'")
+    expect(gcHook).not.toContain("to = 'suspended'; reason = 'GoCardless mandate failed'")
+  })
+  it('sends money emails to whoever is paying',()=>{
+    expect(outbox).toContain('export function billingEmail')
+    expect(outbox).toContain("if (!member.get('linkedAdultMemberId')) return own")
+    expect(stripeHook).toContain('to: billingEmail(member)')
+    expect(scan).toContain('to:billingEmail(person)')
+    expect(control).toContain('to: billingEmail(member)')
+  })
+  it('never sends a paying member to localhost or the old address',()=>{
+    for(const source of [readFileSync('functions/src/callable/shop.ts','utf8'),dd,joining])
+      expect(source).not.toContain("APP_BASE_URL||'http://localhost:8888'")
+    expect(dd).not.toContain("'https://ryfields-gym.netlify.app'")
   })
 })

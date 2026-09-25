@@ -35,11 +35,14 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async request 
   const isTheirOwn = snap.get('authUid') === request.auth.uid
   const isResponsibleAdult = Boolean(callerMemberId) && snap.get('linkedAdultMemberId') === callerMemberId
   if (!isTheirOwn && !isResponsibleAdult && !['staff', 'admin'].includes(String(role))) throw new HttpsError('permission-denied', 'You cannot set up payment for this member.')
+  if (String(snap.get('membershipStatus') || '') === 'pending_payment' && !snap.get('cardFirstMonthPaidAt'))
+    throw new HttpsError('failed-precondition', 'The first month is paid by card, and the Direct Debit is set up after that. Open the app and it will show you the card payment.')
+
   const typeId = String(snap.get('membershipTypeId') || '')
   const type = await db.collection('membershipTypes').doc(typeId).get()
   if (!type.exists) throw new HttpsError('failed-precondition', 'Membership type not found.')
 
-  const appBase = (process.env.CONTEXT === 'dev' ? 'http://localhost:8888' : process.env.APP_BASE_URL || 'https://ryfields-gym.netlify.app').replace(/\/$/, '')
+  const appBase = (process.env.CONTEXT === 'dev' ? 'http://localhost:8888' : process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '')
   const idem = `member-${memberRef.id}-dd-${Date.now()}`
   // Mandate-only billing request; the recurring subscription is created by the webhook once the mandate is set up.
   const billing = await gcRequest<{ id: string }>('/billing_requests', { method: 'POST', idempotencyKey: idem, body: { billing_requests: { mandate_request: { scheme: 'bacs' }, metadata: { member_id: memberRef.id, membership_type_id: typeId } } } })

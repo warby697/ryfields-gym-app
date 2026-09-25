@@ -1,6 +1,6 @@
 import { cert,getApps,initializeApp } from 'firebase-admin/app'
 import { getFirestore,Timestamp,type DocumentSnapshot,type Firestore,type QueryDocumentSnapshot } from 'firebase-admin/firestore'
-import { queueEmail } from '../../functions/lib/shared/emailOutbox.js'
+import { billingEmail, queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 
 if(!getApps().length){const projectId=process.env.FIREBASE_ADMIN_PROJECT_ID,clientEmail=process.env.FIREBASE_ADMIN_CLIENT_EMAIL,privateKey=process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g,'\n');initializeApp(projectId&&clientEmail&&privateKey?{credential:cert({projectId,clientEmail,privateKey})}:undefined)}
 export const config={schedule:'*/5 * * * *'}
@@ -43,7 +43,7 @@ export default async()=>{const db=getFirestore(),cutoff=Timestamp.fromMillis(Dat
     if(!paid||paid>ddSettled)continue
     // Cancelled and paused members are not chased for a Direct Debit they no longer need.
     if(!['active','payment_failed'].includes(String(person.get('membershipStatus')||'')))continue
-    await queueEmail(db,`finish-dd-${person.id}`,{kind:'finish_direct_debit',to:String(person.get('email')||''),
+    await queueEmail(db,`finish-dd-${person.id}`,{kind:'finish_direct_debit',to:billingEmail(person),
       firstName:String(person.get('firstName')||''),signoff:'Paul & Becky',variables:{}})
   }
   const joinCutoff=Timestamp.fromMillis(Date.now()-30*86400000)
@@ -63,9 +63,9 @@ export default async()=>{const db=getFirestore(),cutoff=Timestamp.fromMillis(Dat
     if(!created||created>settleWindow)continue
     if(Number(person.get('classCredits')||0)>0)continue
     if(spenders.has(person.id))continue
-    await queueEmail(db,`finish-signup-${person.id}`,{kind:'finish_signup',to:String(person.get('email')||''),
+    await queueEmail(db,`finish-signup-${person.id}`,{kind:'finish_signup',to:billingEmail(person),
       firstName:String(person.get('firstName')||''),signoff:'Paul & Becky',variables:{}})
   }
   for(const o of orders.docs){const m=await member(db,String(o.get('memberId')||''));if(!m)continue;const status=String(o.get('status')||''),product=String(o.get('productId')||''),name=String(o.get('productName')||itemName(product)),isTicket=String(o.get('fulfilmentType')||'')==='event_ticket',kind=status==='paid'?(product==='plus'?'membership_upgraded':isTicket?'event_ticket':'shop_receipt'):status.includes('refund')?'shop_refund':null;if(kind)await queueEmail(db,`shop-${o.id}-${status}-${Number(o.get('amountRefundedMinor')||o.get('amountMinor')||0)}`,{kind,to:String(m.get('email')||''),firstName:String(m.get('firstName')||''),variables:{item:name,amount:money(status.includes('refund')?o.get('amountRefundedMinor'):o.get('amountMinor')),...(isTicket?await ticketDetails(db,o,m):{})},signoff:'Paul & Becky'});if(status==='paid'&&o.get('fulfilmentType')==='manual'&&process.env.ADMIN_EMAIL)await queueEmail(db,`shop-staff-${o.id}`,{kind:'shop_staff_order',to:process.env.ADMIN_EMAIL,firstName:'team',variables:{item:name,amount:money(o.get('amountMinor')),memberName:`${m.get('firstName')||''} ${m.get('lastName')||''}`.trim(),memberEmail:String(m.get('email')||''),orderId:o.id},signoff:'Ryfields Gym app'});if(status==='paid'&&o.get('fulfilmentStatus')==='ready')await queueEmail(db,`shop-ready-${o.id}`,{kind:'shop_order_ready',to:String(m.get('email')||''),firstName:String(m.get('firstName')||''),variables:{item:name},signoff:'Paul & Becky'})}
- for(const e of paymentEvents.docs){if(e.get('provider')!=='gocardless'||!e.get('memberId'))continue;const action=String(e.get('action')||''),resource=String(e.get('resourceType')||'');if(!(['failed','charged_back','cancelled','expired'].includes(action)))continue;const m=await member(db,String(e.get('memberId')));if(!m)continue;await queueEmail(db,`gocardless-${e.id}`,{kind:resource==='payments'?'payment_failed':'direct_debit_problem',to:String(m.get('email')||''),firstName:String(m.get('firstName')||''),signoff:'Paul & Becky',variables:{}})}
+ for(const e of paymentEvents.docs){if(e.get('provider')!=='gocardless'||!e.get('memberId'))continue;const action=String(e.get('action')||''),resource=String(e.get('resourceType')||'');if(!(['failed','charged_back','cancelled','expired'].includes(action)))continue;const m=await member(db,String(e.get('memberId')));if(!m)continue;await queueEmail(db,`gocardless-${e.id}`,{kind:resource==='payments'?'payment_failed':'direct_debit_problem',to:billingEmail(m),firstName:String(m.get('firstName')||''),signoff:'Paul & Becky',variables:{}})}
  return new Response(null,{status:204})}

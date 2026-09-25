@@ -3,7 +3,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
 import { writeAudit } from '../shared/audit.js'
 import { requireStaff } from '../shared/auth.js'
-import { queueEmail } from '../shared/emailOutbox.js'
+import { billingEmail, queueEmail } from '../shared/emailOutbox.js'
 import { cancelGoCardless, cancelStripe, pauseGoCardless, pauseStripe, readGoCardless, readStripe, resumeGoCardless, resumeStripe } from '../shared/paymentProviders.js'
 
 // Suspending and cancelling a membership from the staff area.
@@ -129,7 +129,7 @@ export const suspendMembership = onCall({ enforceAppCheck: true }, async request
   })
   // Tell them it is paused. The reason stays on their record, not in the email.
   await queueEmail(db, `membership-paused-${ref.id}-${Date.now()}`, {
-    kind: 'membership_paused', to: String(member.get('email') || ''),
+    kind: 'membership_paused', to: billingEmail(member),
     firstName: String(member.get('firstName') || ''), signoff: 'Paul & Becky', variables: {},
   })
   await writeAudit(request.auth!.uid, 'membership.suspend', 'member', ref.id, { from }, { reason, payments: outcome.note })
@@ -163,7 +163,7 @@ export const cancelMembership = onCall({ enforceAppCheck: true }, async request 
   // Send the goodbye ourselves rather than leaving it to the status watcher,
   // which cannot run the kind of query it would need on this project.
   await queueEmail(db, `membership-cancelled-${ref.id}-${Date.now()}`, {
-    kind: 'membership_cancelled', to: String(member.get('email') || ''),
+    kind: 'membership_cancelled', to: billingEmail(member),
     firstName: String(member.get('firstName') || ''), signoff: 'Paul & Becky', variables: {},
   })
   await writeAudit(request.auth!.uid, 'membership.cancel', 'member', ref.id, { from }, { reason, payments: outcome.note })
