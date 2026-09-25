@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { browserLocalPersistence, getAuth, setPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { initializeAppCheck,ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 
@@ -18,6 +18,7 @@ if(import.meta.env.PROD&&import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY){
   initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true})
 }
 export const auth = getAuth(app)
+void setPersistence(auth, browserLocalPersistence).catch(() => { /* private browsing: the session lasts the tab */ })
 export const db = getFirestore(app)
 // Kept as a compatibility argument for the app's callable wrapper. Protected
 // server operations are handled by Netlify Functions, as in Squadron Ops.

@@ -8,17 +8,32 @@ import { useAuth } from '../auth/AuthProvider'
 
 const FACES=['😞','🙁','😐','🙂','😄']
 type Feedback={id:string;memberName:string;rating:number;comment?:string;prompt?:string;visitAt?:{toDate():Date}|null;updatedAt?:{toDate():Date}|null}
-type CheckInFailure={id:string;reason?:string;memberName?:string|null;memberNumber?:string|null;method?:string;at?:{toDate():Date}}
-function CheckInProblemsPanel(){
-  const[items,setItems]=useState<CheckInFailure[]>([])
-  useEffect(()=>{if(!firebaseConfigured)return;return onSnapshot(query(collection(db,'checkInFailures'),orderBy('at','desc'),limit(10)),snapshot=>setItems(snapshot.docs.map(item=>({id:item.id,...item.data()}) as CheckInFailure)),()=>setItems([]))},[])
-  const time=(f:CheckInFailure)=>{const d=f.at?.toDate?.();return d?new Intl.DateTimeFormat('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'}).format(d):''}
-  return <article className="panel"><p className="eyebrow">Door</p><h2>Check-in problems</h2>
-    {items.length?<ul className="checkin-problems">{items.map(item=><li key={item.id}>
-      <strong>{time(item)}</strong>
-      <span>{item.memberName||'Unknown person'}{item.memberNumber?` · ${item.memberNumber}`:''}</span>
-      <small>{item.reason||'Check-in failed'}</small>
-    </li>)}</ul>:<p className="muted">No failed check-ins recorded. Anyone turned away at the door will show here with the time, so you can check the camera.</p>}
+type WaitingMember={id:string;name:string;memberNumber:string;plan:string;addedBy:string|null;relationship:string;createdAt?:{toDate():Date}}
+function WaitingToBeSetUpPanel(){
+  const[items,setItems]=useState<WaitingMember[]>([])
+  const[names,setNames]=useState<Record<string,string>>({})
+  useEffect(()=>{if(!firebaseConfigured)return
+    return onSnapshot(query(collection(db,'members'),where('membershipStatus','==','pending_payment')),snapshot=>{
+      setItems(snapshot.docs.map(d=>({id:d.id,name:`${d.get('firstName')||''} ${d.get('lastName')||''}`.trim(),
+        memberNumber:String(d.get('memberNumber')||''),plan:String(d.get('membershipTypeName')||d.get('membershipTypeId')||''),
+        addedBy:d.get('linkedAdultMemberId')?String(d.get('linkedAdultMemberId')):null,
+        relationship:String(d.get('relationshipToGuardian')||''),createdAt:d.get('createdAt')})))
+    },()=>setItems([]))},[])
+  useEffect(()=>{if(!firebaseConfigured)return
+    return onSnapshot(collection(db,'members'),snapshot=>{
+      const map:Record<string,string>={}
+      for(const d of snapshot.docs)map[d.id]=`${d.get('firstName')||''} ${d.get('lastName')||''}`.trim()
+      setNames(map)},()=>setNames({}))},[])
+  const when=(m:WaitingMember)=>{const d=m.createdAt?.toDate?.();return d?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short'}).format(d):''}
+  return <article className="panel"><p className="eyebrow">To do</p><h2>Waiting to be set up</h2>
+    {items.length?<ul className="waiting-list">{items.map(item=><li key={item.id}>
+      <NavLink className="waiting-who" to={`/members?member=${encodeURIComponent(item.id)}`}>
+        <strong>{item.name}</strong>
+        <small>{item.memberNumber} · {item.plan}{item.addedBy?` · added by ${names[item.addedBy]||'a member'}${item.relationship?` (${item.relationship})`:''}`:''}</small>
+      </NavLink>
+      <span className="waiting-when">{when(item)}</span>
+    </li>)}</ul>
+    :<p className="muted">Nobody waiting. Anyone who joins, or is added to a member's account, appears here until their payment is set up.</p>}
   </article>
 }
 function FeedbackPanel(){
@@ -93,7 +108,7 @@ export function DashboardPage(){
   const tiles:{label:string;value:string;note:string;to?:string}[]=[
     {label:'Active members',value:String(stats.active),note:stats.newToday?`+${stats.newToday} new today — see who →`:`${totalMembers} registered users`,to:stats.newToday?'/members?new=1':undefined},
     {label:'Monthly income',value:`£${(stats.incomeMinor/100).toLocaleString('en-GB',{maximumFractionDigits:0})}`,note:'From active plans'},
-    {label:'In the gym',value:String(inGym),note:`Now · ${visitsToday} ${visitsToday===1?'visit':'visits'} today`},
+    {label:'In the gym',value:String(inGym),note:`Now · ${visitsToday} ${visitsToday===1?'visit':'visits'} today — see who →`,to:'/in-gym'},
     {label:'Payment issues',value:String(stats.issues),note:stats.issues?(stats.cancelled?`${stats.failed} failed · ${stats.cancelled} cancelled`:'View who →'):'All good',to:stats.issues?'/members?issues=1':undefined},
   ]
   return <>
@@ -107,7 +122,7 @@ export function DashboardPage(){
       <article className="panel"><p className="eyebrow">Membership mix</p><h2>Members by plan{totalMembers?<span className="muted"> · {totalMembers} total</span>:null}</h2>{byPlan.length?byPlan.map(row=><NavLink className="plan-row" key={row.id} to={`/members?plan=${encodeURIComponent(row.id)}`}><strong>{row.name}</strong><span>{row.count}</span></NavLink>):<p>No members yet — add your first member to see the breakdown.</p>}</article>
     </section>
     <section className="split">
-      <CheckInProblemsPanel/><FeedbackPanel/>
+      <WaitingToBeSetUpPanel/><FeedbackPanel/>
       <article className="panel accent"><p className="eyebrow">Quick check-in</p><h2>Welcome members in seconds</h2><p>Display the rotating gym QR or find a member by name.</p><NavLink className="primary" to="/check-in">Open check-in</NavLink></article>
     </section>
   </>

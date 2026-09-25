@@ -36,12 +36,12 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
-  return <LegalShell title="Privacy notice" updated="20 July 2026">
+  return <LegalShell title="Privacy notice" updated="21 September 2026">
     <p>Ryfields Gym is the data controller for the personal information handled in this app. This notice explains what we collect and why, in line with UK GDPR.</p>
     <h2>What we collect</h2>
-    <p>Account and membership details (name, email, phone, date of birth, address), your emergency contact, payment status from our payment providers, your gym check-ins and class bookings, and the answers you give in the health questionnaire (PAR-Q), including any medical details you choose to share. The gym is also monitored by CCTV.</p>
+    <p>Account and membership details (name, email, phone, date of birth, address), your emergency contact, payment status from our payment providers, your gym check-ins and class bookings, which blog articles you open and when, and the answers you give in the health questionnaire (PAR-Q), including any medical details you choose to share. The gym is also monitored by CCTV.</p>
     <h2>Why we collect it</h2>
-    <p>To run your membership and bookings (performance of our contract with you); to keep you safe while training and reach your emergency contact if needed (legitimate interests and, for health information, your explicit consent given when you complete the questionnaire); to take payment and prevent fraud (legal obligation and legitimate interests); and to send you service messages about your membership. We will only send marketing where you have not opted out, and you can opt out at any time.</p>
+    <p>To run your membership and bookings (performance of our contract with you); to keep you safe while training and reach your emergency contact if needed (legitimate interests and, for health information, your explicit consent given when you complete the questionnaire); to take payment and prevent fraud (legal obligation and legitimate interests); to send you service messages about your membership; and to understand which articles members find useful so we can write more of them (legitimate interests). We will only send marketing where you have not opted out, and you can opt out at any time.</p>
     <h2>Payments</h2>
     <p>Payments are processed by GoCardless (Direct Debit) and Stripe (cards). We never see or store your bank or card details — they are collected directly by those providers under their own privacy notices.</p>
     <h2>Who we share it with</h2>

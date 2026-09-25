@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore,Timestamp, type Firestore } from 'firebase-admin/firestore'
 
@@ -73,6 +74,14 @@ async function processEvent(db: Firestore, event: StripeEvent) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       if(obj.payment_status==='unpaid')break
+      if(metadata.kind==='membership_start'){
+        await db.collection('payments').doc(String(obj.subscription||obj.id)).set({provider:'stripe',providerPaymentId:obj.subscription||obj.id,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:Number(obj.amount_total||0),currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:'membership_first_month',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
+        await member.ref.update({membershipStatus:'active',paymentProvider:'stripe',stripeCustomerId:obj.customer||null,stripeSubscriptionId:obj.subscription||null,cardFirstMonthPaidAt:FieldValue.serverTimestamp(),needsDirectDebit:true,needsReview:false,reviewReason:null,updatedAt:FieldValue.serverTimestamp()})
+        await member.ref.collection('statusHistory').add({from:cur,to:'active',reason:'First month paid by card. Direct Debit still to set up.',source:'stripe_webhook',effectiveAt:FieldValue.serverTimestamp()})
+        await queueEmail(db,`membership-started-${member.id}-${String(obj.id)}`,{kind:'membership_started',to:String(member.get('email')||''),firstName:String(member.get('firstName')||''),signoff:'Paul & Becky',variables:{plan:String(member.get('membershipTypeName')||'Ryfields Gym')}})
+        await eventRef.set({processingStatus:'processed',processedAt:FieldValue.serverTimestamp()},{merge:true})
+        return
+      }
       const productId=metadata.product_id,credits=Number(metadata.credit_qty||0),fulfilmentType=metadata.fulfilment_type,amount=Number(obj.amount_total||0)
       await db.collection('payments').doc(String(obj.payment_intent||obj.id)).set({provider:'stripe',providerPaymentId:obj.payment_intent||obj.id,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:amount,currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:`shop_${productId}`,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
       const orderRef=db.collection('shopOrders').doc(String(obj.id)),existingOrder=await orderRef.get()
@@ -113,6 +122,22 @@ async function processEvent(db: Firestore, event: StripeEvent) {
       break
     case 'invoice.payment_failed':
       if (cur !== 'cancelled') { to = 'payment_failed'; reason = 'Stripe invoice payment failed' }
+      const priorLinks = await db.collection('cardFixLinks').where('memberId', '==', member.id).get()
+      const stillLive = priorLinks.docs.some(l => (l.get('expiresAt')?.toMillis?.() || 0) > Date.now())
+      if (cur !== 'cancelled' && member.get('stripeCustomerId') && !stillLive) {
+        for (const old of priorLinks.docs) await old.ref.delete()
+        const token = randomBytes(32).toString('base64url')
+        await db.collection('cardFixLinks').doc(createHash('sha256').update(token).digest('hex')).set({
+          memberId: member.id, memberNumber: member.get('memberNumber') || null,
+          expiresAt: Timestamp.fromMillis(Date.now() + 14 * 86400000),
+          createdAt: FieldValue.serverTimestamp() })
+        const base = (process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '')
+        await queueEmail(db, `card-failed-${member.id}-${Date.now()}`, {
+          kind: 'card_payment_failed', to: String(member.get('email') || ''),
+          firstName: String(member.get('firstName') || ''), signoff: 'Paul & Becky',
+          variables: { fixUrl: `${base}/.netlify/functions/fix-card?token=${token}`,
+            amount: obj.amount_due ? `£${(Number(obj.amount_due) / 100).toFixed(2)}` : '' } })
+      }
       break
     case 'invoice.paid':
     case 'invoice.payment_succeeded':

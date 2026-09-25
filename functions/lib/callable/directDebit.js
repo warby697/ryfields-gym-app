@@ -31,7 +31,13 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async (request
     if (!snap.exists)
         throw new HttpsError('not-found', 'Member not found.');
     const role = request.auth.token.role;
-    if (snap.get('authUid') !== request.auth.uid && !['staff', 'admin'].includes(String(role)))
+    // The gym is unstaffed, so payment is always self-serve. As well as paying for
+    // themselves, a member can set up the Direct Debit for a young person on their
+    // account - they are the one being billed for it.
+    const callerMemberId = String(request.auth.token.memberId || '');
+    const isTheirOwn = snap.get('authUid') === request.auth.uid;
+    const isResponsibleAdult = Boolean(callerMemberId) && snap.get('linkedAdultMemberId') === callerMemberId;
+    if (!isTheirOwn && !isResponsibleAdult && !['staff', 'admin'].includes(String(role)))
         throw new HttpsError('permission-denied', 'You cannot set up payment for this member.');
     const typeId = String(snap.get('membershipTypeId') || '');
     const type = await db.collection('membershipTypes').doc(typeId).get();
@@ -43,7 +49,13 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async (request
     const billing = await gcRequest('/billing_requests', { method: 'POST', idempotencyKey: idem, body: { billing_requests: { mandate_request: { scheme: 'bacs' }, metadata: { member_id: memberRef.id, membership_type_id: typeId } } } });
     // Prefill the hosted page with what we already hold so the member isn't retyping their signup details.
     const prefilled = { country_code: 'GB' };
-    const email = String(snap.get('email') || ''), given = String(snap.get('firstName') || ''), family = String(snap.get('lastName') || ''), address = String(snap.get('addressLine') || ''), postcode = String(snap.get('postcode') || '');
+    // A Direct Debit must be in the name of whoever owns the bank account. When a
+    // parent is paying for a young person on their account, that is the parent -
+    // prefilling the child's name would put the mandate in the wrong name.
+    const payer = isResponsibleAdult && !isTheirOwn
+        ? (await db.collection('members').doc(callerMemberId).get())
+        : snap;
+    const email = String(payer.get('email') || ''), given = String(payer.get('firstName') || ''), family = String(payer.get('lastName') || ''), address = String(payer.get('addressLine') || ''), postcode = String(payer.get('postcode') || '');
     if (email)
         prefilled.email = email;
     if (given)
@@ -55,7 +67,7 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async (request
     if (postcode)
         prefilled.postal_code = postcode;
     const flow = await gcRequest('/billing_request_flows', { method: 'POST', idempotencyKey: `${idem}-flow`, body: { billing_request_flows: { redirect_uri: `${appBase}/payment/return`, exit_uri: `${appBase}/`, prefilled_customer: prefilled, links: { billing_request: billing.id } } } });
-    await memberRef.update({ gocardlessBillingRequestId: billing.id, paymentSetupStartedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    await memberRef.update({ gocardlessBillingRequestId: billing.id, paidForByMemberId: isResponsibleAdult && !isTheirOwn ? callerMemberId : null, paymentSetupStartedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     return { authorisationUrl: flow.authorisation_url };
 });
 import '../config.js';

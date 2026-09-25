@@ -3,7 +3,7 @@ import {join} from 'node:path'
 import {describe,expect,it} from 'vitest'
 
 const publicRoutes=new Set(['/login','/register','/reset-password','/terms','/privacy'])
-const memberRoutes=new Set(['/','/bookings','/classes','/shop','/card','/check-in','/profile','/payments','/payment/return','/upgrade'])
+const memberRoutes=new Set(['/','/bookings','/classes','/shop','/blog','/card','/check-in','/profile','/payments','/payment/return','/upgrade'])
 const staffRoutes=new Set(['/','/members','/classes','/payments','/check-in','/membership-types','/class-templates','/reports','/email-templates','/shop-products','/cash-import','/audit'])
 const instructorRoutes=new Set(['/'])
 const serverRoutes=new Set(['/share/event/:id','/share/event-image/:id','/share/class/:id','/.netlify/functions/api','/.netlify/functions/stripe-webhook','/.netlify/functions/gocardless-webhook'])

@@ -8,6 +8,7 @@ export declare const memberCheckIn: import("firebase-functions/v2/https").Callab
     scheduledCheckoutAt: number;
     paymentWarning: boolean;
     entitlement: string;
+    restarted: boolean;
     classes: string[];
 }>, unknown>;
 export declare const searchCheckInMembers: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
@@ -24,6 +25,7 @@ export declare const staffCheckIn: import("firebase-functions/v2/https").Callabl
     scheduledCheckoutAt: number;
     paymentWarning: boolean;
     entitlement: string;
+    restarted: boolean;
     classes: string[];
 }>, unknown>;
 import '../config.js';

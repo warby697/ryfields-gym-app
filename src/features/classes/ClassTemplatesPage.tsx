@@ -9,7 +9,7 @@ const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 const demo:Template[]=[{id:'1',name:'Strength Circuit',dayOfWeek:2,startTime:'06:30',durationMinutes:45,location:'Studio 1',instructorNames:['Chris'],defaultCapacity:20,active:true},{id:'2',name:'Yoga Flow',dayOfWeek:4,startTime:'09:30',durationMinutes:60,location:'Studio 1',instructorNames:['Maya'],defaultCapacity:16,active:true}]
 const blank={name:'',description:'',dayOfWeek:1,startTime:'09:00',durationMinutes:60,location:'Ryfields Gym',instructor:'',defaultCapacity:20}
 export function ClassTemplatesPage(){
-  const[items,setItems]=useState(demo),[open,setOpen]=useState(false),[editing,setEditing]=useState<Template|null>(null),[form,setForm]=useState(blank),[message,setMessage]=useState(''),[saving,setSaving]=useState(false)
+  const[items,setItems]=useState(firebaseConfigured?[]:demo),[open,setOpen]=useState(false),[editing,setEditing]=useState<Template|null>(null),[form,setForm]=useState(blank),[message,setMessage]=useState(''),[saving,setSaving]=useState(false)
   useEffect(()=>{if(!firebaseConfigured)return;return onSnapshot(query(collection(db,'classTemplates'),orderBy('name')),snapshot=>setItems(snapshot.docs.map(item=>({id:item.id,...item.data()}) as Template)))},[])
   function add(){setEditing(null);setForm(blank);setOpen(true)}
   function edit(item:Template){setEditing(item);setForm({name:item.name,description:item.description||'',dayOfWeek:item.dayOfWeek,startTime:item.startTime,durationMinutes:item.durationMinutes,location:item.location,instructor:item.instructorNames[0]||'',defaultCapacity:item.defaultCapacity});setOpen(true)}

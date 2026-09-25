@@ -4,12 +4,12 @@ export declare function calculateUpgradeAmount(now: Date, renewal: Date): {
     cycleDays: number;
 };
 export declare const previewGymPlusUpgrade: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
-    amountMinor: number;
-    remainingDays: number;
-    cycleDays: number;
     renewalDate: string;
     oldSubscriptionId: string;
     mandateId: string;
+    amountMinor: number;
+    remainingDays: number;
+    cycleDays: number;
 }>, unknown>;
 export declare const getStripeShopOrderStatus: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     status: string;
@@ -48,5 +48,5 @@ export declare const listShopOrders: import("firebase-functions/v2/https").Calla
 }>, unknown>;
 export declare const updateShopOrderStatus: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
-    status: "delivered" | "ordered" | "ready";
+    status: "ordered" | "ready" | "delivered";
 }>, unknown>;

@@ -49,4 +49,26 @@ export declare const updateGoalProgress: import("firebase-functions/v2/https").C
 export declare const grantClassCredits: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     classCredits: number;
 }>, unknown>;
+export declare const setResponsibleAdult: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;
+export declare const addYoungPersonToMyAccount: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    memberId: string;
+    memberNumber: string;
+    firstName: string;
+}>, unknown>;
+export declare const myFamily: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    guardian: {
+        name: string;
+    } | null;
+    members: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        memberNumber: string;
+        status: string;
+        classCredits: number;
+        hasLogin: boolean;
+    }[];
+}>, unknown>;
 import '../config.js';

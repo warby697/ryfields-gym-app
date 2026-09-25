@@ -21,7 +21,10 @@ export default defineConfig({
           { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: { navigateFallback: '/index.html' }
+      workbox: {
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/timetable/, /^\/share\//, /^\/\.netlify\//],
+      }
     })
   ]
 })

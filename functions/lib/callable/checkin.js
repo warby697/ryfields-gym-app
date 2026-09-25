@@ -2,12 +2,16 @@ import { createHash, randomBytes } from 'node:crypto';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
+import { restartMembership } from './membershipControl.js';
 const displaySchema = z.object({ locationId: z.string().min(1).max(100) });
 const tokenSchema = z.object({ token: z.string().min(20).max(300), memberId: z.string().min(1) });
 const manualSchema = z.object({ locationId: z.string().min(1), memberId: z.string().min(1) });
 const searchSchema = z.object({ text: z.string().trim().min(4).max(60) });
 const digest = (token) => createHash('sha256').update(token).digest('hex');
-const challengeLifetimeMs = 12 * 60 * 60_000;
+// The screen sits in the entrance all day, so a short life buys us nothing and
+// turns members away when their phone reopens an older check-in link. Entitlement
+// is checked on every scan regardless, which is the control that actually matters.
+const challengeLifetimeMs = 30 * 24 * 60 * 60_000;
 // A check-in counts as arriving for a class if one the member has booked starts
 // within this window. Turning up 45 min early or 20 min late still counts.
 const classCheckInEarlyMs = 45 * 60_000;
@@ -17,15 +21,16 @@ function requireCheckInOperator(request) { if (!request.auth || !['kiosk', 'staf
     throw new HttpsError('permission-denied', "This tablet isn’t signed in as the gym check-in yet. Sign in with the kiosk account and you can start checking members in."); }
 export const createCheckInChallenge = onCall({ enforceAppCheck: true }, async (request) => { requireCheckInOperator(request); const parsed = displaySchema.safeParse(request.data); if (!parsed.success)
     throw new HttpsError('invalid-argument', 'Location is required.'); const db = getFirestore(), token = randomBytes(32).toString('base64url'), expiresAt = Timestamp.fromMillis(Date.now() + challengeLifetimeMs), hash = digest(token); await db.collection('checkInChallenges').doc(hash).create({ locationId: parsed.data.locationId, expiresAt, createdAt: FieldValue.serverTimestamp(), createdByUid: request.auth.uid }); await db.collection('checkInDisplays').doc(parsed.data.locationId).set({ challengeHash: hash, expiresAt, updatedAt: FieldValue.serverTimestamp() }, { merge: true }); return { token, expiresAt: expiresAt.toMillis() }; });
-async function createVisit(memberId, locationId, method, actorUid) { const db = getFirestore(), memberRef = db.collection('members').doc(memberId), visitRef = db.collection('visits').doc(), statusRef = db.collection('gymStatus').doc('current'), feedRef = db.collection('checkInFeed').doc('latest'), now = Timestamp.now(), scheduledCheckoutAt = Timestamp.fromMillis(now.toMillis() + 3_600_000), dateKey = londonDateKey(now.toDate()); return db.runTransaction(async (transaction) => { const member = await transaction.get(memberRef); if (!member.exists)
-    throw new HttpsError('not-found', "We can’t find a membership on your account. If that’s a mistake, give Paul or Becky a shout and we’ll sort it out. Otherwise, have a look in the shop and grab a membership, day pass or class pass."); const status = member.get('membershipStatus'); const membershipOk = status === 'active' || status === 'payment_failed' || status === 'pending_payment'; const paymentWarning = status === 'payment_failed'; const openQuery = db.collection('visits').where('memberId', '==', memberId).where('checkedOutAt', '==', null).limit(1), [open, gymStatus] = await Promise.all([transaction.get(openQuery), transaction.get(statusRef)]), existing = open.docs[0]; const dueSessions = await transaction.get(db.collection('classSessions').where('startsAt', '>=', Timestamp.fromMillis(now.toMillis() - classCheckInLateMs)).where('startsAt', '<=', Timestamp.fromMillis(now.toMillis() + classCheckInEarlyMs))), dueClasses = []; for (const session of dueSessions.docs) {
+async function createVisit(memberId, locationId, method, actorUid) { const db = getFirestore(), memberRef = db.collection('members').doc(memberId), visitRef = db.collection('visits').doc(), statusRef = db.collection('gymStatus').doc('current'), feedRef = db.collection('checkInFeed').doc('latest'), now = Timestamp.now(), scheduledCheckoutAt = Timestamp.fromMillis(now.toMillis() + 3_600_000), dateKey = londonDateKey(now.toDate()); const outcome = await db.runTransaction(async (transaction) => { const member = await transaction.get(memberRef); if (!member.exists)
+    throw new HttpsError('not-found', "We can’t find a membership on your account. If that’s a mistake, give Paul or Becky a shout and we’ll sort it out. Otherwise, have a look in the shop and grab a membership, day pass or class pass."); const status = member.get('membershipStatus'); const wasSuspended = status === 'suspended'; const membershipOk = status === 'active' || status === 'payment_failed' || status === 'pending_payment' || wasSuspended; const paymentWarning = status === 'payment_failed'; const openQuery = db.collection('visits').where('memberId', '==', memberId).where('checkedOutAt', '==', null).limit(1), [open, gymStatus, memberVisits] = await Promise.all([transaction.get(openQuery), transaction.get(statusRef), transaction.get(db.collection('visits').where('memberId', '==', memberId))]), existing = open.docs[0]; const dueSessions = await transaction.get(db.collection('classSessions').where('startsAt', '>=', Timestamp.fromMillis(now.toMillis() - classCheckInLateMs)).where('startsAt', '<=', Timestamp.fromMillis(now.toMillis() + classCheckInEarlyMs))), dueClasses = []; for (const session of dueSessions.docs) {
     if (session.get('status') !== 'scheduled')
         continue;
     const bookingRef = session.ref.collection('bookings').doc(memberId), booking = await transaction.get(bookingRef);
     if (!booking.exists || booking.get('status') !== 'confirmed')
         continue;
     dueClasses.push({ sessionRef: session.ref, bookingRef, name: String(session.get('nameSnapshot') || 'class') });
-} const forClass = dueClasses.length > 0; let dayPassRef = null; if (!membershipOk && !forClass) {
+} const forClass = dueClasses.length > 0; const alreadyToday = memberVisits.docs.some(visit => { const at = visit.get('checkedInAt'); return !!at && londonDateKey(at.toDate()) === dateKey; }); if (alreadyToday && !forClass)
+    throw new HttpsError('already-exists', "You’re already checked in for today. Enjoy your session!"); let dayPassRef = null; if (!membershipOk && !forClass) {
     const passes = await transaction.get(db.collection('dayPasses').where('purchasedByMemberId', '==', memberId));
     const usable = passes.docs.find(pass => String(pass.get('status')) === 'available');
     if (usable)
@@ -36,14 +41,15 @@ async function createVisit(memberId, locationId, method, actorUid) { const db = 
     if (due.toMillis() > now.toMillis())
         throw new HttpsError('already-exists', "Already checked in and good to go — enjoy your session!");
     transaction.update(existing.ref, { checkedOutAt: due, checkoutReason: 'automatic', updatedAt: FieldValue.serverTimestamp() });
-} transaction.create(visitRef, { memberId, authUid: member.get('authUid') || null, memberName: `${member.get('firstName')} ${member.get('lastName')}`, locationId, method, checkedInAt: now, scheduledCheckoutAt, checkedOutAt: null, checkoutReason: null, checkedInByUid: actorUid || null, entitlement, visitType: forClass ? 'class' : 'gym', classSessionIds: dueClasses.map(item => item.sessionRef.id), countsTowardOccupancy: !forClass, createdAt: FieldValue.serverTimestamp() }); transaction.set(feedRef, { outcome: 'welcome', firstName: member.get('firstName') || '', entitlement, classes: dueClasses.map(item => item.name), paymentWarning, at: FieldValue.serverTimestamp() }); if (dayPassRef)
+} transaction.create(visitRef, { memberId, authUid: member.get('authUid') || null, memberName: `${member.get('firstName')} ${member.get('lastName')}`, locationId, method, checkedInAt: now, scheduledCheckoutAt, checkedOutAt: null, checkoutReason: null, checkedInByUid: actorUid || null, entitlement, visitType: forClass ? 'class' : 'gym', classSessionIds: dueClasses.map(item => item.sessionRef.id), countsTowardOccupancy: !forClass, createdAt: FieldValue.serverTimestamp() }); transaction.set(feedRef, { outcome: 'welcome', firstName: member.get('firstName') || '', entitlement, classes: dueClasses.map(item => item.name), paymentWarning, restarted: wasSuspended, at: FieldValue.serverTimestamp() }); if (dayPassRef)
     transaction.update(dayPassRef, { status: 'used', usedAt: FieldValue.serverTimestamp(), visitId: visitRef.id }); for (const item of dueClasses) {
     transaction.set(item.sessionRef.collection('attendance').doc(memberId), { memberId, attended: true, markedAt: FieldValue.serverTimestamp(), method: 'kiosk_checkin', visitId: visitRef.id });
     transaction.update(item.bookingRef, { status: 'attended', updatedAt: FieldValue.serverTimestamp() });
 } if (!forClass) {
     const sameDay = gymStatus.exists && gymStatus.get('dateKey') === dateKey;
     transaction.set(statusRef, { now: Math.max(0, Number(gymStatus.get('now') || 0) + (existing ? 0 : 1)), today: (sameDay ? Number(gymStatus.get('today') || 0) : 0) + 1, dateKey, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-} return { visitId: visitRef.id, memberName: `${member.get('firstName')} ${member.get('lastName')}`, scheduledCheckoutAt: scheduledCheckoutAt.toMillis(), paymentWarning, entitlement, classes: dueClasses.map(item => item.name) }; }); }
+} return { visitId: visitRef.id, memberName: `${member.get('firstName')} ${member.get('lastName')}`, scheduledCheckoutAt: scheduledCheckoutAt.toMillis(), paymentWarning, entitlement, restarted: wasSuspended, classes: dueClasses.map(item => item.name) }; }); if (outcome.restarted)
+    await restartMembership(memberId, 'Came back in and scanned at the door', null); return outcome; }
 async function recordCheckInFailure(input) {
     try {
         const db = getFirestore();

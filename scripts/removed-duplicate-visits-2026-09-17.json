@@ -1,0 +1,975 @@
+[
+ {
+  "id": "0K8FmowW1oo3H5SaRGsK",
+  "data": {
+   "memberId": "IWR4wFHShgO4KIohG94b",
+   "authUid": "YSxRdscjwePqokl77aqhp2HWAg43",
+   "memberName": "Leanne Jolley",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-08T19:10:08.669Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-08T20:10:08.669Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-08T19:10:10.006Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-08T20:10:08.669Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-08T20:15:13.962Z"
+   }
+  }
+ },
+ {
+  "id": "0or2bK6UGeTNlWyQoe8Y",
+  "data": {
+   "memberId": "qedLDErbPy7FvvCqdsIa",
+   "authUid": "CXWnhdBwv0hPmeF3hVfF9q2nOg23",
+   "memberName": "Samantha Leigh",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "rhythm-resistance_2026-09-02"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-02T17:58:22.531Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-02T18:58:22.531Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-02T17:58:22.600Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-02T18:58:22.531Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-02T19:05:09.095Z"
+   }
+  }
+ },
+ {
+  "id": "vM1ok52J4q3TWaKDUGP8",
+  "data": {
+   "memberId": "IWR4wFHShgO4KIohG94b",
+   "authUid": "YSxRdscjwePqokl77aqhp2HWAg43",
+   "memberName": "Leanne Jolley",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-25T16:13:12.361Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-25T17:13:12.361Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-25T16:13:13.274Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-25T17:13:12.361Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-25T17:15:28.252Z"
+   }
+  }
+ },
+ {
+  "id": "5wHZ8beO4RfVdrsQwkAA",
+  "data": {
+   "memberId": "NWpo1vF2TkXf9ZAyeSEu",
+   "authUid": "10hCWNDoPPbHcpPja5uFJiSCIUk1",
+   "memberName": "Tracy Glynn",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-27T16:58:03.569Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-27T17:58:03.569Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-27T16:58:04.882Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-27T17:58:03.569Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-27T18:00:37.431Z"
+   }
+  }
+ },
+ {
+  "id": "4qqpoGgCrVr3wVXvkdCz",
+  "data": {
+   "memberId": "tWoVYv75JxzyyJU6Gr6D",
+   "authUid": "RXRnyHPr4zc1pvE9mLjRTuDBdV93",
+   "memberName": "Claire Jones",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-26T10:12:33.303Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-26T11:12:33.303Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-26T10:12:34.645Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-26T11:12:33.303Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-26T11:15:16.464Z"
+   }
+  }
+ },
+ {
+  "id": "GsoeXjbW65SKEireo9sE",
+  "data": {
+   "memberId": "3g8BNO7T48m3koANVBtT",
+   "authUid": "NAM2Ai98QohjYPZ06VXswQaAtSw1",
+   "memberName": "Kelly Evans",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-01T18:02:09.424Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-01T19:02:09.424Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-01T18:02:10.889Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-01T19:02:09.424Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-01T19:05:11.864Z"
+   }
+  }
+ },
+ {
+  "id": "3xeeGWHyrSUFUpePra5L",
+  "data": {
+   "memberId": "IWR4wFHShgO4KIohG94b",
+   "authUid": "YSxRdscjwePqokl77aqhp2HWAg43",
+   "memberName": "Leanne Jolley",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-27T10:57:09.772Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-27T11:57:09.772Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-27T10:57:11.099Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-27T11:57:09.772Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-27T12:00:39.617Z"
+   }
+  }
+ },
+ {
+  "id": "8Iq2i3dklU39pp9F5G1w",
+  "data": {
+   "memberId": "cKu3MHqnQU2cppM5il9W",
+   "authUid": "bz4ZyuHfTMdug9HfiJqRRlhFB1R2",
+   "memberName": "Tina Culleton",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-27T12:10:51.941Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-27T13:10:51.941Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-27T12:10:53.274Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-27T13:10:51.941Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-27T13:15:16.765Z"
+   }
+  }
+ },
+ {
+  "id": "SMutYVadChOoHyOskYFQ",
+  "data": {
+   "memberId": "qedLDErbPy7FvvCqdsIa",
+   "authUid": "CXWnhdBwv0hPmeF3hVfF9q2nOg23",
+   "memberName": "Samantha Leigh",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "line-dancing_2026-09-08"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-08T17:56:00.449Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-08T18:56:00.449Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-08T17:56:00.511Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-08T18:56:00.449Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-08T19:00:36.093Z"
+   }
+  }
+ },
+ {
+  "id": "koFU14d9s7GIc1nnhUaw",
+  "data": {
+   "memberId": "cKu3MHqnQU2cppM5il9W",
+   "authUid": "bz4ZyuHfTMdug9HfiJqRRlhFB1R2",
+   "memberName": "Tina Culleton",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-01T08:13:17.170Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-01T09:13:17.170Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-01T08:13:18.606Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-01T09:13:17.170Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-01T09:15:14.187Z"
+   }
+  }
+ },
+ {
+  "id": "eMuftuKOa7jEPKKan7Xt",
+  "data": {
+   "memberId": "qedLDErbPy7FvvCqdsIa",
+   "authUid": "CXWnhdBwv0hPmeF3hVfF9q2nOg23",
+   "memberName": "Samantha Leigh",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "line-dancing_2026-09-15"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-15T17:07:01.871Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-15T18:07:01.871Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-15T17:07:01.915Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-15T18:07:01.871Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-15T18:10:09.859Z"
+   }
+  }
+ },
+ {
+  "id": "NsOHjiAesFhhb79IgETb",
+  "data": {
+   "memberId": "NWpo1vF2TkXf9ZAyeSEu",
+   "authUid": "10hCWNDoPPbHcpPja5uFJiSCIUk1",
+   "memberName": "Tracy Glynn",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-28T07:05:48.925Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-28T08:05:48.925Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-28T07:05:50.230Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-28T08:05:48.925Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-28T08:10:13.706Z"
+   }
+  }
+ },
+ {
+  "id": "D2Jm70cTo7clQAV4zfYc",
+  "data": {
+   "memberId": "NWpo1vF2TkXf9ZAyeSEu",
+   "authUid": "10hCWNDoPPbHcpPja5uFJiSCIUk1",
+   "memberName": "Tracy Glynn",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-28T14:00:29.560Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-28T15:00:29.560Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-28T14:00:30.641Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-28T15:00:29.560Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-28T15:00:37.402Z"
+   }
+  }
+ },
+ {
+  "id": "TCG66j4MjWxGf16CKZsu",
+  "data": {
+   "memberId": "LXEt3A9cykheqix7pJhB",
+   "authUid": "XWYDOR8AGZfxa60S0NNqhI2JIWA3",
+   "memberName": "Nikki Barnett",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-10T20:31:29.558Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-10T21:31:29.558Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-10T20:31:30.697Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-10T21:31:29.558Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-10T21:35:06.603Z"
+   }
+  }
+ },
+ {
+  "id": "J3DI307b9ITAn4AvckiL",
+  "data": {
+   "memberId": "tWoVYv75JxzyyJU6Gr6D",
+   "authUid": "RXRnyHPr4zc1pvE9mLjRTuDBdV93",
+   "memberName": "Claire Jones",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-06T20:31:01.885Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-06T21:31:01.885Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-06T20:31:03.213Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-06T21:31:01.885Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-06T21:35:05.325Z"
+   }
+  }
+ },
+ {
+  "id": "JH0FqVYEiO9pzC9tltZ8",
+  "data": {
+   "memberId": "klFxeqK7AoY0Re51vwLJ",
+   "authUid": "Uq8OnrmURlhOt4Q9WLRndqzmuOt1",
+   "memberName": "Gareth Thomas",
+   "locationId": "main",
+   "method": "staff_search",
+   "checkedInAt": {
+    "__ts": "2026-08-23T09:49:32.085Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-23T10:49:32.085Z"
+   },
+   "checkedInByUid": "HpzNORF8D3PZB3uSc2oIsJeRCbw1",
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-23T09:49:33.125Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-23T10:49:32.085Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-23T10:50:13.425Z"
+   }
+  }
+ },
+ {
+  "id": "laxZ6WKv7qiy8EnKcKq0",
+  "data": {
+   "memberId": "gx0wCTOqEypa5eZ2Ty0j",
+   "authUid": "aQ1zDvvuThY4ESGMBnm5oTyGtSi1",
+   "memberName": "Matt Charnock",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-24T14:05:57.274Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-24T15:05:57.274Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-24T14:05:58.576Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-24T15:05:57.274Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-24T15:10:24.654Z"
+   }
+  }
+ },
+ {
+  "id": "tKfrBCKrV6XE0KodupoJ",
+  "data": {
+   "memberId": "Z593fzxs9sIZRd3quitr",
+   "authUid": "k9oRvHF43RZrsm3bCV71LsQBGR92",
+   "memberName": "Lynda Murawski",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-10T09:28:41.888Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-10T10:28:41.888Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-10T09:28:43.203Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-10T10:28:41.888Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-10T10:30:16.762Z"
+   }
+  }
+ },
+ {
+  "id": "LO5B7eagqjEYAXGWOUIH",
+  "data": {
+   "memberId": "Z593fzxs9sIZRd3quitr",
+   "authUid": "k9oRvHF43RZrsm3bCV71LsQBGR92",
+   "memberName": "Lynda Murawski",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-10T11:30:46.029Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-10T12:30:46.029Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-10T11:30:47.324Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-10T12:30:46.029Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-10T12:35:06.518Z"
+   }
+  }
+ },
+ {
+  "id": "NIKmZ0ULUJy1VqsM6rYY",
+  "data": {
+   "memberId": "yavHlv9mXAQVFs4OgL0j",
+   "authUid": "Nc8LkvKLzjMkxMf5rk6a5rUzCgQ2",
+   "memberName": "Kiefer Green",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-27T12:13:14.382Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-27T13:13:14.382Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-27T12:13:15.678Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-27T13:13:14.382Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-27T13:15:16.765Z"
+   }
+  }
+ },
+ {
+  "id": "sr7XKmt9jKY0NAI6R0sk",
+  "data": {
+   "memberId": "Z593fzxs9sIZRd3quitr",
+   "authUid": "k9oRvHF43RZrsm3bCV71LsQBGR92",
+   "memberName": "Lynda Murawski",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-16T18:49:01.451Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-16T19:49:01.451Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-16T18:49:02.152Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-16T19:49:01.451Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-16T19:50:14.604Z"
+   }
+  }
+ },
+ {
+  "id": "UzpaVESP2onArHJCLCE7",
+  "data": {
+   "memberId": "NWpo1vF2TkXf9ZAyeSEu",
+   "authUid": "10hCWNDoPPbHcpPja5uFJiSCIUk1",
+   "memberName": "Tracy Glynn",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-10T20:50:08.426Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-10T21:50:08.426Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-10T20:50:09.727Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-10T21:50:08.426Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-10T21:55:05.136Z"
+   }
+  }
+ },
+ {
+  "id": "SObLq1SPxuFXQcdXDfXU",
+  "data": {
+   "memberId": "cKu3MHqnQU2cppM5il9W",
+   "authUid": "bz4ZyuHfTMdug9HfiJqRRlhFB1R2",
+   "memberName": "Tina Culleton",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-10T09:42:55.041Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-10T10:42:55.041Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-10T09:42:56.356Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-10T10:42:55.041Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-10T10:45:11.261Z"
+   }
+  }
+ },
+ {
+  "id": "rULfWcS4GcG2xHVNTiH6",
+  "data": {
+   "memberId": "GbYX87Vf2pvBT8hS1FGT",
+   "authUid": "GyZoUHaTbcfD6Pcmj1hQNlOz0Oh2",
+   "memberName": "Sheila Bennett",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "rhythm-resistance_2026-09-09"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-09T18:00:00.000Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-09T19:00:00.000Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-09T18:01:25.327Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-09T19:00:00.000Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-09T19:00:34.423Z"
+   }
+  }
+ },
+ {
+  "id": "VtSdT8jYf1Xmi2fiNgWF",
+  "data": {
+   "memberId": "nraF5oYuOa6aV6z9DeKR",
+   "authUid": "rMJfP65LFiU49q6AZshvysNLHkh2",
+   "memberName": "Dylan Thomas",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-24T13:57:07.802Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-24T14:57:07.802Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-24T13:57:09.111Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-24T14:57:07.802Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-24T15:01:09.234Z"
+   }
+  }
+ },
+ {
+  "id": "TiTRT7NbdF9FpyBY8ST8",
+  "data": {
+   "memberId": "2nE5xsSlMyZgVszXl9sX",
+   "authUid": "N7Jd6pRuvZWE8APSzb8nD9A43h73",
+   "memberName": "Laura Savage",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-02T19:24:30.120Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-02T20:24:30.120Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-02T19:24:31.400Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-02T20:24:30.120Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-02T20:25:09.153Z"
+   }
+  }
+ },
+ {
+  "id": "kbXltBk22OI7nYeRht6x",
+  "data": {
+   "memberId": "yavHlv9mXAQVFs4OgL0j",
+   "authUid": "Nc8LkvKLzjMkxMf5rk6a5rUzCgQ2",
+   "memberName": "Kiefer Green",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-24T10:39:33.412Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-24T11:39:33.412Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-24T10:39:34.714Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-24T11:39:33.412Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-24T11:40:13.935Z"
+   }
+  }
+ },
+ {
+  "id": "tJ1MTmIoHgkUEDd9O3hr",
+  "data": {
+   "memberId": "qedLDErbPy7FvvCqdsIa",
+   "authUid": "CXWnhdBwv0hPmeF3hVfF9q2nOg23",
+   "memberName": "Samantha Leigh",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "rhythm-resistance_2026-09-09"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-09T18:00:00.000Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-09T19:00:00.000Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-09T18:01:22.508Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-09T19:00:00.000Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-09T19:00:34.423Z"
+   }
+  }
+ },
+ {
+  "id": "q5DRTj0BGMrAWtScMZCs",
+  "data": {
+   "memberId": "IWR4wFHShgO4KIohG94b",
+   "authUid": "YSxRdscjwePqokl77aqhp2HWAg43",
+   "memberName": "Leanne Jolley",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-09-16T13:25:33.028Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-16T14:25:33.028Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-09-16T13:25:34.322Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-16T14:25:33.028Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-16T14:30:31.632Z"
+   }
+  }
+ },
+ {
+  "id": "xh480jij8PZT65otyeLQ",
+  "data": {
+   "memberId": "GbYX87Vf2pvBT8hS1FGT",
+   "authUid": "GyZoUHaTbcfD6Pcmj1hQNlOz0Oh2",
+   "memberName": "Sheila Bennett",
+   "locationId": "main",
+   "method": "register",
+   "entitlement": "class_booking",
+   "visitType": "class",
+   "classSessionIds": [
+    "line-dancing_2026-09-08"
+   ],
+   "countsTowardOccupancy": false,
+   "checkedInAt": {
+    "__ts": "2026-09-08T17:56:04.512Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-09-08T18:56:04.512Z"
+   },
+   "checkedInByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+   "createdAt": {
+    "__ts": "2026-09-08T17:56:04.563Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-09-08T18:56:04.512Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-09-08T19:00:36.093Z"
+   }
+  }
+ },
+ {
+  "id": "vDxR6i7cOPGMvko91Cs9",
+  "data": {
+   "memberId": "IWR4wFHShgO4KIohG94b",
+   "authUid": "YSxRdscjwePqokl77aqhp2HWAg43",
+   "memberName": "Leanne Jolley",
+   "locationId": "main",
+   "method": "venue_qr",
+   "checkedInAt": {
+    "__ts": "2026-08-22T16:33:39.947Z"
+   },
+   "scheduledCheckoutAt": {
+    "__ts": "2026-08-22T17:33:39.947Z"
+   },
+   "checkedInByUid": null,
+   "entitlement": "membership",
+   "visitType": "gym",
+   "classSessionIds": [],
+   "countsTowardOccupancy": true,
+   "createdAt": {
+    "__ts": "2026-08-22T16:33:41.251Z"
+   },
+   "checkoutReason": "automatic",
+   "checkedOutAt": {
+    "__ts": "2026-08-22T17:33:39.947Z"
+   },
+   "updatedAt": {
+    "__ts": "2026-08-22T17:35:12.641Z"
+   }
+  }
+ }
+]

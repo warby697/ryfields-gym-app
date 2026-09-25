@@ -15,6 +15,21 @@ export declare const cancelClassBooking: import("firebase-functions/v2/https").C
 export declare const markClassAttendance: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
 }>, unknown>;
+export declare const addWalkInToClass: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    added: boolean;
+    alreadyMarked: boolean;
+    usedCredit: boolean;
+    creditShortfall: boolean;
+    overCapacity: boolean;
+    markedAttended?: undefined;
+} | {
+    added: boolean;
+    alreadyMarked: boolean;
+    markedAttended: boolean;
+    usedCredit: boolean;
+    creditShortfall: boolean;
+    overCapacity: boolean;
+}>, unknown>;
 export declare const staffCancelClassBooking: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     refunded: boolean;
     promotedMemberId: string | null;

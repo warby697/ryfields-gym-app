@@ -5,10 +5,10 @@ import * as backend from '../../functions/lib/index.js'
 const allowed=new Set([
   'bootstrapAdmin',
   'addMemberNote','claimMembership','completeRegistration','createFreeAccount','createMember','dismissAppWelcome','selectMembershipPlan','updateMember','updateOwnProfile',
-  'setMemberChecked','linkMemberAccount','acknowledgeCancellation','setMemberJourney','updateGoalProgress','saveEvent','deleteEvent','submitSessionFeedback','grantClassCredits','gymOccupancy',
+  'setMemberChecked','linkMemberAccount','acknowledgeCancellation','setMemberJourney','updateGoalProgress','saveEvent','deleteEvent','submitSessionFeedback','grantClassCredits','setResponsibleAdult','addYoungPersonToMyAccount','myFamily','gymOccupancy','listArticles','getArticle','suspendMembership','cancelMembership','restartMembershipForMember','startMembershipCardCheckout',
   'recordCashPayment','setCashSchedule','startDirectDebit',
   'changeMembershipStatus','saveMembershipType','bookClass','cancelClassBooking',
-  'markClassAttendance','saveClassSession','cancelClassSession','staffCancelClassBooking','createCheckInChallenge','memberCheckIn',
+  'markClassAttendance','addWalkInToClass','saveClassSession','cancelClassSession','staffCancelClassBooking','createCheckInChallenge','memberCheckIn',
   'staffCheckIn','searchCheckInMembers','saveClassTemplate','editClassTemplate',
   'saveEmailTemplate','sendTemplateEmail','queueUrgentBroadcast',
   'createStripeShopCheckout','getStripeShopOrderStatus',

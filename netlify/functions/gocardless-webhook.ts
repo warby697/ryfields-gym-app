@@ -1,4 +1,16 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { queueEmail } from '../../functions/lib/shared/emailOutbox.js'
+
+const stripeCall = async (path: string, form?: Record<string, string>) => {
+  const key = (process.env.STRIPE_SECRET_KEY || '').trim()
+  if (!key) return null
+  const res = await fetch(`https://api.stripe.com/v1${path}`, {
+    method: form ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${key}`, ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+    body: form ? new URLSearchParams(form).toString() : undefined,
+  })
+  return res.ok ? await res.json() as Record<string, any> : null
+}
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore, type Firestore } from 'firebase-admin/firestore'
 
@@ -49,16 +61,33 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
   const msnap = await mref.get()
   if (!msnap.exists) return { memberId, matched: false }
   const cur = String(msnap.get('membershipStatus') || '')
-  const updates: Record<string, unknown> = { gocardlessCustomerId: customerId || msnap.get('gocardlessCustomerId') || null, gocardlessMandateId: mandateId || null, updatedAt: FieldValue.serverTimestamp() }
+  const updates: Record<string, unknown> = { gocardlessCustomerId: customerId || msnap.get('gocardlessCustomerId') || null, gocardlessMandateId: mandateId || null, paymentProvider: 'gocardless', updatedAt: FieldValue.serverTimestamp() }
   if (cur !== 'active') updates.membershipStatus = 'active'
   await mref.update(updates)
   if (cur !== 'active') await mref.collection('statusHistory').add({ from: cur, to: 'active', reason: 'Direct Debit set up', source: 'gocardless_webhook', effectiveAt: FieldValue.serverTimestamp() })
-  if (mandateId && typeId && !msnap.get('gocardlessSubscriptionId')) {
+  let stillRunning = false
+  const existingSub = String(msnap.get('gocardlessSubscriptionId') || '')
+  if (existingSub) {
+    const current = await goCardlessGet<any>(`/subscriptions/${existingSub}`).catch(() => null)
+    stillRunning = !!current && !['cancelled', 'finished'].includes(String(current.status))
+  }
+  if (mandateId && typeId && !stillRunning) {
     const type = await db.collection('membershipTypes').doc(typeId).get()
     if (type.exists) {
-      const sub = await goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: 'monthly', interval: 1, metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1`)
+      // If they joined by card, the Direct Debit takes over the day the month they
+      // have already paid for runs out. Card stops, Direct Debit starts, same date.
+      let startDate: string | null = null
+      const cardSubscription = String(msnap.get('stripeSubscriptionId') || '')
+      if (cardSubscription && msnap.get('needsDirectDebit') === true) {
+        const card = await stripeCall(`/subscriptions/${cardSubscription}`)
+        if (card?.current_period_end) {
+          startDate = new Date(Number(card.current_period_end) * 1000).toISOString().slice(0, 10)
+          await stripeCall(`/subscriptions/${cardSubscription}`, { cancel_at_period_end: 'true' })
+        }
+      }
+      const sub = await goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: 'monthly', interval: 1, retry_if_possible: true, ...(startDate ? { start_date: startDate } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1`)
       if (sub?.id) {
-        await mref.update({ gocardlessSubscriptionId: sub.id })
+        await mref.update({ gocardlessSubscriptionId: sub.id, needsDirectDebit: false, ...(startDate ? { directDebitStartsOn: startDate, cardCoverUntil: startDate } : {}) })
         await db.collection('subscriptions').doc(sub.id).set({ provider: 'gocardless', providerSubscriptionId: sub.id, memberId, mandateId, membershipTypeId: typeId, status: sub.status || 'pending', amountMinor: type.get('priceMinor'), currency: 'GBP', interval: 'monthly', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
       }
     }
@@ -112,8 +141,25 @@ async function processEvent(db: Firestore, event: GcEvent) {
   if (mandateId) updates.gocardlessMandateId = mandateId
   let to: string | null = null, reason = ''
   if (event.resource_type === 'payments') {
-    if ((event.action === 'failed' || event.action === 'charged_back') && cur !== 'cancelled') { to = 'payment_failed'; reason = `GoCardless payment ${event.action}` }
+    if ((event.action === 'failed' || event.action === 'charged_back') && cur !== 'cancelled') {
+      to = 'payment_failed'; reason = `GoCardless payment ${event.action}`
+      const run = Number(member.get('failedPaymentRun') || 0) + 1
+      updates.failedPaymentRun = run
+      updates.lastFailedPaymentAt = FieldValue.serverTimestamp()
+      // Tell Paul once, on the third, rather than on every bounce.
+      if (run >= 3) {
+        updates.needsReview = true
+        updates.reviewReason = `${run} payments in a row have bounced`
+        const staffTo = process.env.ADMIN_EMAIL || ''
+        if (staffTo) await queueEmail(db, `bounced-3-${member.id}-${run}`, {
+          kind: 'urgent_notice', to: staffTo, firstName: 'Paul', signoff: 'Ryfields Gym app',
+          variables: { subject: `${member.get('firstName') || ''} ${member.get('lastName') || ''} has had ${run} payments bounce`,
+            message: `${member.get('firstName') || ''} ${member.get('lastName') || ''} (${member.get('memberNumber') || 'no number'}) has now had ${run} payments bounce in a row.\n\nThe last one was ${amountMinor ? `£${(amountMinor / 100).toFixed(2)}` : 'an unknown amount'}. Automatic retries are not getting through, so this one probably needs a conversation.\n\nTheir email: ${member.get('email') || 'none on record'}\nTheir phone: ${member.get('phone') || 'none on record'}` } })
+      }
+    }
     else if ((event.action === 'confirmed' || event.action === 'paid_out') && ['pending_payment', 'payment_failed', 'suspended'].includes(cur)) { to = 'active'; reason = 'GoCardless payment confirmed' }
+    // Any payment getting through clears the run, however it was collected.
+    if (event.action === 'confirmed' || event.action === 'paid_out') updates.failedPaymentRun = 0
     // log the payment itself into the shared payments collection
     if (event.links.payment) await db.collection('payments').doc(event.links.payment).set({ provider: 'gocardless', providerPaymentId: event.links.payment, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: amountMinor ?? null, currency: 'GBP', status: event.action, method: 'gocardless', providerCreatedAt: event.created_at || null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   } else if (event.resource_type === 'mandates') {

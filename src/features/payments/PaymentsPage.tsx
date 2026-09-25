@@ -74,7 +74,7 @@ const paymentDate = (p: Payment) => {
 }
 
 export function PaymentsPage() {
-  const [payments, setPayments] = useState(demo)
+  const [payments, setPayments] = useState(firebaseConfigured?[]:demo)
   const [live, setLive] = useState(false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | string>('all')

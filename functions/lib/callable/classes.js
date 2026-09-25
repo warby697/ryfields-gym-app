@@ -21,8 +21,8 @@ export const cancelClassSession = onCall({ enforceAppCheck: true }, async (reque
     transaction.update(item.ref, { status: 'cancelled', cancelledAt: FieldValue.serverTimestamp(), cancelReason: parsed.data.reason, cancelledByStaff: true, creditForfeited: false }); members.forEach(member => { if (member.exists)
     transaction.update(member.ref, { classCredits: Math.min(50, Number(member.get('classCredits') || 0) + 1), updatedAt: FieldValue.serverTimestamp() }); }); return { refunded: members.filter(item => item.exists).length }; }); });
 export const bookClass = onCall({ enforceAppCheck: true }, async (request) => { const parsed = bookingSchema.safeParse(request.data); if (!parsed.success)
-    throw new HttpsError('invalid-argument', 'Booking is invalid.'); const member = await authoriseMember(request, parsed.data.memberId); if (!['active', 'payment_failed'].includes(String(member.get('membershipStatus'))))
-    throw new HttpsError('failed-precondition', 'An active membership is required.'); const db = getFirestore(), typeId = String(member.get('membershipTypeId') || ''), typeSnap = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null, policy = typeSnap?.exists ? String(typeSnap.get('classAccessPolicy') || 'all') : ''; const usesCredits = !(policy === 'all' || policy === 'classes_only'), memberRef = db.collection('members').doc(parsed.data.memberId), sessionRef = db.collection('classSessions').doc(parsed.data.sessionId), bookingRef = sessionRef.collection('bookings').doc(parsed.data.memberId); return db.runTransaction(async (transaction) => { const [session, booking, memberSnap] = await Promise.all([transaction.get(sessionRef), transaction.get(bookingRef), transaction.get(memberRef)]); if (!session.exists)
+    throw new HttpsError('invalid-argument', 'Booking is invalid.'); const member = await authoriseMember(request, parsed.data.memberId); const liveMembership = ['active', 'payment_failed'].includes(String(member.get('membershipStatus'))); const hasPass = Number(member.get('classCredits') || 0) > 0; if (!liveMembership && !hasPass)
+    throw new HttpsError('failed-precondition', 'You need a membership or a class pass to book this class. You can pick up a class pass in the shop and book straight away.'); const db = getFirestore(), typeId = String(member.get('membershipTypeId') || ''), typeSnap = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null, policy = typeSnap?.exists ? String(typeSnap.get('classAccessPolicy') || 'all') : ''; const usesCredits = !(policy === 'all' || policy === 'classes_only'), memberRef = db.collection('members').doc(parsed.data.memberId), sessionRef = db.collection('classSessions').doc(parsed.data.sessionId), bookingRef = sessionRef.collection('bookings').doc(parsed.data.memberId); return db.runTransaction(async (transaction) => { const [session, booking, memberSnap] = await Promise.all([transaction.get(sessionRef), transaction.get(bookingRef), transaction.get(memberRef)]); if (!session.exists)
     throw new HttpsError('not-found', 'Class not found.'); if (booking.exists && ['confirmed', 'waitlisted', 'attended'].includes(booking.get('status')))
     throw new HttpsError('already-exists', 'This member already has a booking.'); if (session.get('status') !== 'scheduled')
     throw new HttpsError('failed-precondition', 'This class is not open.'); const now = Timestamp.now(), opens = session.get('bookingOpensAt'), closes = session.get('bookingClosesAt'); if (opens && now.toMillis() < opens.toMillis())
@@ -102,6 +102,73 @@ export const markClassAttendance = onCall({ enforceAppCheck: true }, async (requ
         }
     });
     return { ok: true };
+});
+// Someone turns up to a class without booking. Staff are stood in front of them,
+// so this never refuses: a full class or an empty pass balance is recorded, not
+// blocked, and the shortfall is flagged for sorting out afterwards.
+const walkInSchema = z.object({ sessionId: z.string().min(1), memberId: z.string().min(1) });
+export const addWalkInToClass = onCall({ enforceAppCheck: true }, async (request) => {
+    requireClassStaff(request);
+    const parsed = walkInSchema.safeParse(request.data);
+    if (!parsed.success)
+        throw new HttpsError('invalid-argument', 'A class and a member are both needed.');
+    const db = getFirestore(), sessionRef = db.collection('classSessions').doc(parsed.data.sessionId);
+    const bookingRef = sessionRef.collection('bookings').doc(parsed.data.memberId);
+    const attendanceRef = sessionRef.collection('attendance').doc(parsed.data.memberId);
+    const memberRef = db.collection('members').doc(parsed.data.memberId);
+    return db.runTransaction(async (transaction) => {
+        const [session, member, booking, visits] = await Promise.all([
+            transaction.get(sessionRef), transaction.get(memberRef), transaction.get(bookingRef),
+            transaction.get(db.collection('visits').where('memberId', '==', parsed.data.memberId).where('classSessionIds', 'array-contains', parsed.data.sessionId).limit(1)),
+        ]);
+        if (!session.exists)
+            throw new HttpsError('not-found', 'That class no longer exists.');
+        if (!member.exists)
+            throw new HttpsError('not-found', 'That member could not be found.');
+        if (String(session.get('status')) === 'cancelled')
+            throw new HttpsError('failed-precondition', 'That class was cancelled.');
+        // Staff use this both ways: someone at the door right now, and booking a
+        // member in for a class later in the week. Only the first is attendance.
+        const startsAtStamp = session.get('startsAt');
+        const startMs = startsAtStamp ? startsAtStamp.toMillis() : 0;
+        const attendingNow = !!startMs && Date.now() >= startMs - 45 * 60_000 && Date.now() <= startMs + 3 * 3_600_000;
+        const already = booking.exists && String(booking.get('status')) === 'attended';
+        if (already)
+            return { added: false, alreadyMarked: true, usedCredit: false, creditShortfall: false, overCapacity: false };
+        const typeId = String(member.get('membershipTypeId') || '');
+        const type = typeId ? await transaction.get(db.collection('membershipTypes').doc(typeId)) : null;
+        const policy = type && type.exists ? String(type.get('classAccessPolicy') || 'all') : '';
+        const usesCredits = !(policy === 'all' || policy === 'classes_only');
+        const credits = Number(member.get('classCredits') || 0);
+        const spendCredit = usesCredits && credits > 0 && !booking.exists;
+        const creditShortfall = usesCredits && credits <= 0 && !booking.exists;
+        const booked = Number(session.get('bookedCount') || 0), capacity = Number(session.get('capacity') || 0);
+        const overCapacity = !booking.exists && capacity > 0 && booked >= capacity;
+        if (spendCredit)
+            transaction.update(memberRef, { classCredits: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
+        if (!booking.exists)
+            transaction.update(sessionRef, { bookedCount: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
+        transaction.set(bookingRef, { memberId: parsed.data.memberId,
+            memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(),
+            memberNumber: member.get('memberNumber') || '', status: attendingNow ? 'attended' : 'confirmed', position: null,
+            usedCredit: spendCredit, creditShortfall, source: 'walk_in',
+            addedByUid: request.auth.uid, bookedAt: FieldValue.serverTimestamp() }, { merge: true });
+        if (attendingNow)
+            transaction.set(attendanceRef, { memberId: parsed.data.memberId, attended: true,
+                markedByUid: request.auth.uid, markedAt: FieldValue.serverTimestamp(), method: 'walk_in' });
+        // Same trace a booked attendee leaves: counts as a visit, stays off the gym busy figure.
+        if (attendingNow && visits.empty) {
+            const startsAt = session.get('startsAt');
+            const checkedInAt = startsAt && startsAt.toMillis() < Date.now() ? startsAt : Timestamp.now();
+            transaction.create(db.collection('visits').doc(), { memberId: parsed.data.memberId, authUid: member.get('authUid') || null,
+                memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(),
+                locationId: 'main', method: 'walk_in', entitlement: 'class_booking', visitType: 'class',
+                classSessionIds: [parsed.data.sessionId], countsTowardOccupancy: false, checkedInAt,
+                scheduledCheckoutAt: Timestamp.fromMillis(checkedInAt.toMillis() + 3_600_000),
+                checkedOutAt: null, checkoutReason: null, checkedInByUid: request.auth.uid, createdAt: FieldValue.serverTimestamp() });
+        }
+        return { added: true, alreadyMarked: false, markedAttended: attendingNow, usedCredit: spendCredit, creditShortfall, overCapacity };
+    });
 });
 const staffCancelBookingSchema = z.object({ sessionId: z.string().min(1), memberId: z.string().min(1), refundCredit: z.boolean() });
 export const staffCancelClassBooking = onCall({ enforceAppCheck: true }, async (request) => { requireClassStaff(request); const parsed = staffCancelBookingSchema.safeParse(request.data); if (!parsed.success)

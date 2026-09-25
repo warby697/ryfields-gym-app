@@ -10,8 +10,23 @@ case'class_changed':return{subject:`A change to your ${name} booking`,body:`${hi
 case'waitlist_promoted':return{subject:`You’re in — a place has opened on ${name}`,body:`${hi}\n\nGood news — a place has opened up and you’re now booked onto ${name}${when?` on ${when}`:''}.\n\nYou’ll find the confirmed booking in the app.\n\n${signoff}`}
 case'membership_started':return{subject:'Welcome to your Ryfields Gym membership',body:`${hi}\n\nYour ${String(v.plan||'Ryfields Gym')} membership is now active. Everything you need is in the app.\n\n${signoff}`}
 case'membership_upgraded':return{subject:'You’re officially Gym Plus',body:`${hi}\n\nYour Gym Plus upgrade is complete. You keep unlimited gym access and all classes are now included.\n\n${amount?`Your pro-rata payment was ${amount}.\n\n`:''}${signoff}`}
-case'membership_cancelled':return{subject:'Your Ryfields Gym membership has been cancelled',body:`${hi}\n\nYour membership has been cancelled. The app now shows its latest status. If this doesn’t look right, please contact us directly.\n\n${signoff}`}
-case'payment_failed':case'direct_debit_problem':return{subject:'There’s a problem with your Ryfields Gym payment',body:`${hi}\n\nYour latest membership payment or Direct Debit instruction needs attention. Please check the app and your bank details, or contact us if you need a hand.\n\n${signoff}`}
+case'finish_direct_debit':return{subject:'One quick job: your Ryfields Direct Debit',body:`${hi}\n\nYour membership is up and running and your first month is paid, so you are all set to train.\n\nThere is just one thing left. Setting up your Direct Debit takes about a minute in the app, and it will take over automatically when your paid month is up.\n\nIf you would rather not, that is absolutely fine. Your card will simply be charged again on the same date each month instead.\n\nOpen the app at app.ryfieldsgym.com and the button is right there on your home screen.\n\n${signoff}`}
+case'membership_paused':return{subject:'Your Ryfields membership is paused',body:`${hi}\n\nJust to confirm, we have paused your membership as agreed. Nothing will be taken from your account while it is paused, and there is no end date on it, so there is no rush at all.\n\nWhen you are ready to come back, simply turn up and scan in at the door like you always did. Your membership picks up again from that moment. No forms, no phone calls, and absolutely no lecture about where you have been.\n\nIf anything changes in the meantime, or you would rather stop altogether, just let us know and we will sort it.\n\nLooking forward to seeing you when we see you.\n\n${signoff}`}
+case'membership_cancelled':return{subject:'That’s you cancelled. We’ll leave the light on.',body:`${hi}\n\nWell, this is a sad day for us and a slightly richer one for you. Your Ryfields Gym membership is now cancelled and your payments have been stopped, so nothing else will leave your account.\n\nNo hard feelings at all. Gyms are a bit like relationships. Sometimes you need a break, and sometimes you come strolling back in January with new trainers and a fresh sense of optimism. Either way, we will be here with the weights racked and the kettle on.\n\nYour account stays exactly as it is, so if you ever fancy picking up where you left off, just have a word with us and we will get you going again in a couple of minutes.\n\nAnd if this is news to you and you did not want to cancel, tell us and we will sort it out straight away.\n\nThanks for training with us. Mind how you go.\n\n${signoff}`}
+case'card_payment_failed':{const link=String(v.fixUrl||'');return{subject:'Your Ryfields Gym payment didn’t go through',body:`${hi}
+
+Your card payment${amount?` of ${amount}`:''} didn’t go through. Usually that just means the card has expired or been replaced.
+
+You can put a new card on here. It takes a minute and you don’t need to log in:
+${link}
+
+That link opens our card provider Stripe’s own secure page rather than the Ryfields app, because your card details go straight to them and never touch us.
+
+Nothing changes with your membership in the meantime, so come in and train as normal.
+
+${signoff}`}}
+case'payment_failed':return{subject:'Your Ryfields Gym payment didn’t go through',body:`${hi}\n\nJust so you know, your membership payment${amount?` of ${amount}`:''} didn’t go through this time.\n\nThere’s nothing you need to do. Your bank will try again automatically in a few days and that usually sorts it. Your membership carries on as normal in the meantime, so come in and train as usual.\n\nIf you’ve changed banks recently, or you’d rather sort it another way, just give us a shout and we’ll help.\n\n${signoff}`}
+case'direct_debit_problem':return{subject:'There’s a problem with your Ryfields Gym Direct Debit',body:`${hi}\n\nYour Direct Debit instruction with us needs setting up again. That usually happens when a bank account has been closed or the instruction has been cancelled.\n\nYour membership is still active, so nothing changes for now. Pop in and see us, or reply to this email, and we’ll get it sorted in a couple of minutes.\n\n${signoff}`}
 case'shop_receipt':return{subject:`Payment received — ${String(v.item||'Ryfields Gym shop')}`,body:`${hi}\n\nThanks — we’ve received your ${amount||''} payment for ${String(v.item||'your shop order')}. Your purchase is now shown in the app.\n\n${signoff}`}
 case'shop_staff_order':return{subject:`New shop order — ${String(v.item||'product')}`,body:`Hi Paul & Becky\n\n${String(v.memberName||'A member')} has paid ${amount||''} for ${String(v.item||'a physical product')}.\n\nMember email: ${String(v.memberEmail||'Not recorded')}\nOrder reference: ${String(v.orderId||'Not recorded')}\n\nThis order needs handing over to the member.\n\n${signoff}`}
 case'shop_order_ready':return{subject:`Your ${String(v.item||'Ryfields Gym order')} is ready!`,body:`${hi}\n\nGood news — your ${String(v.item||'shop order')} is ready for you at Ryfields Gym. Just ask us when you’re next in.\n\n${signoff}`}
@@ -28,6 +43,15 @@ ${amount?`PAID: ${amount}
 Just give your name on arrival and we'll check you off the list — there's no need to print anything.
 
 ${signoff}`}}
+case'finish_signup':return{subject:'Your Ryfields membership is still waiting for you',body:`${hi}
+
+You set up an account with us, but we never got your membership finished off. Everything is ready when you are.
+
+Sign in at app.ryfieldsgym.com with this email address and you can set your Direct Debit up in a couple of minutes. Forgotten your password? Tap Forgot password and we will send you a reset.
+
+If you would rather sort it in person, or you have changed your mind, just let us know either way.
+
+${signoff}`}
 case'shop_refund':return{subject:'Your Ryfields Gym shop refund',body:`${hi}\n\nA refund of ${amount||'your payment'} has been processed for ${String(v.item||'your shop order')}. Your bank may take a few working days to display it.\n\n${signoff}`}
 default:return{subject:String(v.subject||'Important update from Ryfields Gym'),body:`${hi}\n\n${String(v.message||'Please open the Ryfields Gym app for an important update.')}\n\n${signoff}`}}}
 function html(text:string){return`<!doctype html><html><body style="margin:0;background:#f4f6ef;font-family:Arial,sans-serif;color:#263019"><div style="max-width:580px;margin:auto;padding:30px 18px"><div style="background:#fff;border-radius:18px;border-top:6px solid #8cab45;padding:30px"><strong style="letter-spacing:.12em;color:#6f873c">RYFIELDS GYM</strong>${text.split('\n\n').map(p=>`<p style="line-height:1.65;margin:0 0 14px">${esc(p).replace(/\n/g,"<br>")}</p>`).join('')}</div></div></body></html>`}

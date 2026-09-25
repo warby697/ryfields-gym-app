@@ -1,0 +1,69 @@
+import { getFirestore } from 'firebase-admin/firestore';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { z } from 'zod';
+// Joining: first month on a card, Direct Debit from then on.
+//
+// A new Direct Debit takes 7 to 10 days to collect anything, so a joiner can be
+// training for a fortnight before we learn their payment has bounced. Taking the
+// first month by card fixes that: it either works there and then or it does not.
+//
+// The card is set up as a monthly subscription rather than a one-off, so anyone
+// who never gets round to the Direct Debit simply gets charged again next month
+// instead of training for free. When the Direct Debit is set up later, the card
+// subscription is stopped at the end of the month already paid for, and the
+// Direct Debit starts on that same date. No gap, and never both at once.
+const schema = z.object({ memberId: z.string().min(1), embedded: z.boolean().optional() });
+export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, async (request) => {
+    if (!request.auth)
+        throw new HttpsError('unauthenticated', 'Sign-in is required.');
+    const input = schema.safeParse(request.data);
+    if (!input.success)
+        throw new HttpsError('invalid-argument', 'That membership request is not valid.');
+    const db = getFirestore();
+    const member = await db.collection('members').doc(input.data.memberId).get();
+    if (!member.exists)
+        throw new HttpsError('not-found', 'Member not found.');
+    if (member.get('authUid') !== request.auth.uid)
+        throw new HttpsError('permission-denied', 'You cannot pay for this account.');
+    const typeId = String(member.get('membershipTypeId') || '');
+    const type = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null;
+    if (!type?.exists || type.get('active') === false)
+        throw new HttpsError('failed-precondition', 'Choose a membership first.');
+    const amount = Number(type.get('priceMinor') || 0);
+    if (!amount)
+        throw new HttpsError('failed-precondition', 'That membership has no price set.');
+    if (String(type.get('billingInterval') || 'monthly') !== 'monthly')
+        throw new HttpsError('failed-precondition', 'Only monthly memberships can be started this way.');
+    const secret = process.env.STRIPE_SECRET_KEY;
+    if (!secret)
+        throw new HttpsError('failed-precondition', 'Card payments are not set up on this site.');
+    const base = (process.env.CONTEXT === 'dev' ? 'http://localhost:8888' : process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '');
+    const embedded = input.data.embedded === true;
+    const form = new URLSearchParams({
+        mode: 'subscription',
+        ...(embedded
+            ? { ui_mode: 'embedded', redirect_on_completion: 'never' }
+            : { success_url: `${base}/?joined=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/shop?joined=cancelled` }),
+        customer_email: String(member.get('email') || ''),
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'gbp',
+        'line_items[0][price_data][unit_amount]': String(amount),
+        'line_items[0][price_data][recurring][interval]': 'month',
+        'line_items[0][price_data][product_data][name]': String(type.get('name') || 'Ryfields Gym membership'),
+        'metadata[kind]': 'membership_start',
+        'metadata[member_id]': member.id,
+        'metadata[membership_type_id]': typeId,
+        'subscription_data[metadata][kind]': 'membership_start',
+        'subscription_data[metadata][member_id]': member.id,
+        'subscription_data[metadata][membership_type_id]': typeId,
+    });
+    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${secret.trim()}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+    });
+    const session = await res.json();
+    if (!res.ok || (!session.url && !session.client_secret))
+        throw new HttpsError('internal', session.error?.message || 'The payment page could not be opened.');
+    return { url: session.url || null, clientSecret: session.client_secret || null, sessionId: session.id };
+});

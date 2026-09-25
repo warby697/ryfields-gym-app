@@ -15,7 +15,19 @@ export async function createMember(input: NewMember) {
   return (await httpsCallable<NewMember, { id: string; memberNumber: string }>(functions, 'createMember')(input)).data
 }
 
-export async function updateMember(memberId: string, changes: Partial<Pick<Member, 'firstName'|'lastName'|'email'|'phone'>>) {
+type ControlResult = { ok: boolean; note: string; paymentsHandled: boolean }
+const control = (name: string) => async (memberId: string, reason: string): Promise<ControlResult> => {
+  if (!firebaseConfigured) return { ok: true, note: 'Demo mode: nothing was changed', paymentsHandled: false }
+  return (await httpsCallable<{ memberId: string; reason: string }, ControlResult>(functions, name)({ memberId, reason })).data
+}
+// Pauses their payments and holds the membership open until they come back.
+export const suspendMembership = control('suspendMembership')
+// Stops their payments for good and sends them the goodbye email.
+export const cancelMembership = control('cancelMembership')
+// Staff doing by hand what the door does automatically when they next scan in.
+export const restartMembership = control('restartMembershipForMember')
+
+export async function updateMember(memberId: string, changes: Partial<Pick<Member, 'firstName'|'lastName'|'email'|'phone'|'dob'>>) {
   if (!firebaseConfigured) return
   await httpsCallable(functions, 'updateMember')({ memberId, changes })
 }
@@ -77,4 +89,11 @@ export function subscribeToMemberFeedback(memberId:string, change:(items:Feedbac
   if(!firebaseConfigured){change([]);return()=>undefined}
   // No orderBy (avoids a composite index) — sort client-side by most recent.
   return onSnapshot(query(collection(db,'sessionFeedback'),where('memberId','==',memberId)),snapshot=>change(snapshot.docs.map(item=>({id:item.id,...item.data()}) as FeedbackEntry).sort((a,b)=>((b.updatedAt?.toDate?.()?.getTime()||0)-(a.updatedAt?.toDate?.()?.getTime()||0)))),error)
+}
+
+// A teen membership belongs to an adult who is responsible for it. Not always a
+// parent - a member may sponsor their child's friend - hence "responsible adult".
+export async function setResponsibleAdult(memberId: string, guardianMemberId: string | null): Promise<void> {
+  if (!firebaseConfigured) return
+  await httpsCallable<{ memberId: string; guardianMemberId: string | null }, { ok: boolean }>(functions, 'setResponsibleAdult')({ memberId, guardianMemberId })
 }

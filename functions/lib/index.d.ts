@@ -1,9 +1,11 @@
 import './config.js';
-export { acknowledgeCancellation, addMemberNote, claimMembership, completeRegistration, createFreeAccount, createMember, dismissAppWelcome, grantClassCredits, linkMemberAccount, selectMembershipPlan, setMemberChecked, setMemberJourney, updateGoalProgress, updateMember, updateOwnProfile } from './callable/members.js';
+export { myFamily, addYoungPersonToMyAccount, setResponsibleAdult, acknowledgeCancellation, addMemberNote, claimMembership, completeRegistration, createFreeAccount, createMember, dismissAppWelcome, grantClassCredits, linkMemberAccount, selectMembershipPlan, setMemberChecked, setMemberJourney, updateGoalProgress, updateMember, updateOwnProfile } from './callable/members.js';
 export { changeMembershipStatus, saveMembershipType } from './callable/memberships.js';
+export { cancelMembership, restartMembershipForMember, suspendMembership } from './callable/membershipControl.js';
+export { startMembershipCardCheckout } from './callable/joining.js';
 export { recordCashPayment, setCashSchedule } from './callable/cash.js';
 export { startDirectDebit } from './callable/directDebit.js';
-export { bookClass, cancelClassBooking, cancelClassSession, markClassAttendance, saveClassSession, staffCancelClassBooking } from './callable/classes.js';
+export { addWalkInToClass, bookClass, cancelClassBooking, cancelClassSession, markClassAttendance, saveClassSession, staffCancelClassBooking } from './callable/classes.js';
 export { createCheckInChallenge, memberCheckIn, searchCheckInMembers, staffCheckIn } from './callable/checkin.js';
 export { autoCheckoutVisits } from './scheduled/visits.js';
 export { aggregateDailyMetrics } from './scheduled/metrics.js';
@@ -11,6 +13,7 @@ export { editClassTemplate, saveClassTemplate } from './callable/classTemplates.
 export { saveEvent, deleteEvent } from './callable/events.js';
 export { submitSessionFeedback } from './callable/feedback.js';
 export { gymOccupancy } from './callable/stats.js';
+export { getArticle, listArticles } from './callable/articles.js';
 export { queueUrgentBroadcast, saveEmailTemplate, sendTemplateEmail } from './callable/emailTemplates.js';
 export { confirmStripeEventCheckout, createStripeEventCheckout, createStripeShopCheckout, getStripeShopOrderStatus, previewGymPlusUpgrade, saveShopProduct, deleteShopProduct, listShopOrders, updateShopOrderStatus } from './callable/shop.js';
 export { generateClassSessions } from './scheduled/classes.js';

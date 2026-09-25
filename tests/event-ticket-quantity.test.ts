@@ -162,10 +162,11 @@ describe('signed-out arrivals',()=>{
     expect(login).toContain("const forCheckIn=returnTo.includes('/check-in')")
   })
   it('never says "Welcome back" to someone who has never been',()=>{
-    expect(login).toContain("forEvent?'Get your tickets':forCheckIn?'Almost there':'Welcome back'")
+    expect(login).toContain("forEvent?'Get your tickets':forCheckIn?'Almost there':forBooking?'Book your class':'Welcome back'")
   })
   it('offers a non-member at the door a way in',()=>{
-    expect(login).toContain('pick up a day pass in the shop')
+    expect(login).toContain("forCheckIn||forBooking")
+    expect(login).toContain('it takes about a minute')
   })
 })
 
@@ -186,5 +187,177 @@ describe('register marks a visit too',()=>{
   })
   it('only counts people who actually turned up',()=>{
     expect(classesFn).toContain('parsed.data.attended&&existingVisits.empty')
+  })
+})
+
+// Demo content used to seed live state, so every refresh flashed fake classes
+// and a stranger's name ("Alex Morgan") before Firestore answered.
+describe('no demo data in the live app',()=>{
+  const files=['src/app/App.tsx','src/features/admin/AuditPage.tsx','src/features/classes/ClassesPage.tsx',
+    'src/features/classes/ClassTemplatesPage.tsx','src/features/payments/PaymentsPage.tsx','src/features/portal/MemberPortal.tsx']
+  it('never seeds component state with demo content when Firebase is configured',()=>{
+    for (const f of files) {
+      const src=readFileSync(f,'utf8')
+      const seeds=src.match(/useState(<[^>]*>)?\(demo[A-Za-z]*\)/g)||[]
+      expect(seeds,`${f} seeds live state with demo data`).toEqual([])
+    }
+  })
+  it('shows the member their own name, not the demo member',()=>{
+    const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
+    expect(portal).toContain('firebaseConfigured?blankMember:demoMember')
+  })
+  it('says the timetable is loading rather than claiming it is empty',()=>{
+    const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
+    expect(portal).toContain('const loaded=sessions!==null')
+    expect(portal).toContain('Loading the timetable')
+  })
+})
+
+// Four turn up, two booked. Staff are stood in front of them, so adding the
+// other two must never be refused - it records the problem instead.
+describe('walk-ins',()=>{
+  it('records a walk-in as booked, present, and a class visit',()=>{
+    expect(classesFn).toContain('addWalkInToClass')
+    expect(classesFn).toContain("source:'walk_in'")
+    expect(classesFn).toContain("method:'walk_in'")
+    expect(classesFn).toContain("entitlement:'class_booking'")
+  })
+  it('takes a class pass when they have one and flags it when they do not',()=>{
+    expect(classesFn).toContain('const spendCredit=usesCredits&&credits>0&&!booking.exists')
+    expect(classesFn).toContain('const creditShortfall=usesCredits&&credits<=0&&!booking.exists')
+  })
+  it('never refuses at the door, even over capacity',()=>{
+    expect(classesFn).toContain('overCapacity')
+    expect(classesFn).not.toContain("throw new HttpsError('resource-exhausted','This class is full")
+  })
+  it('does not double count someone already on the register',()=>{
+    expect(classesFn).toContain("const already=booking.exists&&String(booking.get('status'))==='attended'")
+  })
+  it('is wired through the dispatcher',()=>{
+    expect(readFileSync('netlify/functions/api.ts','utf8')).toContain("'addWalkInToClass'")
+    expect(readFileSync('functions/src/index.ts','utf8')).toContain('addWalkInToClass')
+  })
+})
+
+// Teen memberships belong to a responsible adult - not always a parent, since a
+// member may sponsor their child's friend.
+const membersFn=readFileSync('functions/src/callable/members.ts','utf8')
+describe('family accounts',()=>{
+  it('lets staff set and clear the responsible adult',()=>{
+    expect(membersFn).toContain('setResponsibleAdult')
+    expect(membersFn).toContain('guardianMemberId:z.string().min(1).nullable()')
+  })
+  it('refuses nonsense links',()=>{
+    expect(membersFn).toContain('Someone cannot be their own responsible adult')
+    expect(membersFn).toContain('already linked the other way round')
+  })
+  it("adds a teen as unpaid until the Direct Debit is set up",()=>{
+    expect(membersFn).toContain("membershipStatus:'pending_payment'")
+  })
+  it("lets the responsible adult set that Direct Debit up themselves",()=>{
+    // The gym is unstaffed: payment is self-serve, so a parent must not have to
+    // wait for staff to bill them for a teen on their account.
+    const dd=readFileSync("functions/src/callable/directDebit.ts","utf8")
+    expect(dd).toContain("const isResponsibleAdult")
+    expect(dd).toContain("snap.get('linkedAdultMemberId') === callerMemberId")
+    expect(readFileSync("src/features/portal/MemberPortal.tsx","utf8")).toContain("Set up their payment")
+  })
+  it('holds the teen age range',()=>{
+    expect(membersFn).toContain('age<13||age>17')
+  })
+  it('stops a teen adding someone else',()=>{
+    expect(membersFn).toContain('A teen membership cannot add someone else')
+  })
+  it('reads the family server-side, since rules hide other members',()=>{
+    expect(membersFn).toContain('export const myFamily')
+    expect(readFileSync('netlify/functions/api.ts','utf8')).toContain("'myFamily'")
+  })
+})
+
+// A Direct Debit must be in the name of the account holder. When a parent pays
+// for a young person, that is the parent - not the child.
+describe('paying for someone else',()=>{
+  const dd=readFileSync('functions/src/callable/directDebit.ts','utf8')
+  it('prefills the mandate with the payer, not the young person',()=>{
+    expect(dd).toContain('const payer = isResponsibleAdult && !isTheirOwn')
+    expect(dd).toContain("payer.get('firstName')")
+  })
+  it('records who is paying for whom',()=>{
+    expect(dd).toContain('paidForByMemberId')
+  })
+})
+
+// People look for a membership in the shop, so the teen one has to be there too.
+describe('teen membership in the shop',()=>{
+  const shop=readFileSync('src/features/portal/MemberShopPage.tsx','utf8')
+  const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
+  it('sits alongside the other memberships at the right price',()=>{
+    expect(shop).toContain('<h2>Teen</h2>')
+    expect(shop).toContain('£10<small>/month</small>')
+  })
+  it('sends them where the young person\u2019s details go in',()=>{
+    expect(shop).toContain('to="/profile?add=teen"')
+  })
+  it('opens the form on arrival rather than just landing near it',()=>{
+    expect(portal).toContain("useState(params.get('add')==='teen')")
+  })
+})
+
+// A child at an unstaffed gym: the adult has to say plainly that they take
+// responsibility, and we keep the words they agreed to.
+describe('responsibility for a young person',()=>{
+  const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
+  it('cannot be added without the adult confirming responsibility',()=>{
+    expect(membersFn).toContain('responsibilityAccepted:z.literal(true)')
+    expect(portal).toContain('disabled={busy||!form.responsibilityAccepted}')
+  })
+  it('keeps a record of what they agreed and when',()=>{
+    expect(membersFn).toContain('responsibilityAcceptedAt')
+    expect(membersFn).toContain('responsibilityAcceptedByMemberId')
+    expect(membersFn).toContain('responsibilityStatement')
+  })
+  it('accepts a date of birth - the pattern must match digits, not the letter d',()=>{
+    expect(membersFn).not.toContain('regex(/^d{4}-d{2}-d{2}$/)')
+  })
+  it('takes the young person\u2019s own email so they can claim a login',()=>{
+    expect(membersFn).toContain('email:(d.email||String(guardian.get(\'email\')||\'\')).toLowerCase()')
+    expect(portal).toContain('So they can have their own login')
+  })
+})
+
+// The needs-review flag sits on 87 members, so it cannot serve as a notification.
+// Anyone at pending_payment is a short, genuinely actionable list.
+describe('waiting to be set up',()=>{
+  const dash=readFileSync('src/features/dashboard/DashboardPage.tsx','utf8')
+  it('lists anyone whose payment is not set up yet',()=>{
+    expect(dash).toContain("where('membershipStatus','==','pending_payment')")
+    expect(dash).toContain('Waiting to be set up')
+  })
+  it('says who added them, so a teen is traceable to the adult',()=>{
+    expect(dash).toContain('added by')
+    expect(dash).toContain("d.get('relationshipToGuardian')")
+  })
+  it('links straight to the member',()=>{
+    expect(dash).toContain('/members?member=')
+  })
+})
+
+// Chasing an unfinished signup is easy to get wrong: a free account is not a
+// failed one, and someone can hold no membership yet still be a paying customer.
+describe('unfinished signup nudge',()=>{
+  const scan=readFileSync('netlify/functions/email-trigger-scan.ts','utf8')
+  it('only chases someone who picked a plan and stopped at payment',()=>{
+    expect(scan).toContain("const unfinished=status==='pending_payment'")
+    expect(scan).not.toContain("source==='free_account')")
+  })
+  it('never chases anyone who has already paid us for something',()=>{
+    expect(scan).toContain('spenders.has(person.id)')
+  })
+  it('waits a couple of days and gives up after a month',()=>{
+    expect(scan).toContain('Date.now()-2*86400000')
+    expect(scan).toContain('Date.now()-30*86400000')
+  })
+  it('sends once per person, never repeatedly',()=>{
+    expect(scan).toContain('finish-signup-')
   })
 })

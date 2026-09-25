@@ -7,7 +7,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { titleCaseName } from '../shared/text.js';
 import { requiresGuardian, normaliseGuardianEmail, selectGuardian } from '../domain/teen.js';
 const createSchema = z.object({ firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80), email: z.string().trim().email().max(200), phone: z.string().trim().max(40).optional(), membershipTypeId: z.string().trim().min(1).max(80) });
-const updateSchema = z.object({ memberId: z.string().min(1), changes: z.object({ firstName: z.string().trim().min(1).max(80).optional(), lastName: z.string().trim().min(1).max(80).optional(), email: z.string().trim().email().max(200).optional(), phone: z.string().trim().max(40).optional() }).strict() });
+const updateSchema = z.object({ memberId: z.string().min(1), changes: z.object({ firstName: z.string().trim().min(1).max(80).optional(), lastName: z.string().trim().min(1).max(80).optional(), email: z.string().trim().email().max(200).optional(), phone: z.string().trim().max(40).optional(), dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict() });
 const noteSchema = z.object({ memberId: z.string().min(1), body: z.string().trim().min(1).max(2000) });
 function parse(schema, data) { const result = schema.safeParse(data); if (!result.success)
     throw new HttpsError('invalid-argument', 'The supplied member details are invalid.'); return result.data; }
@@ -164,4 +164,103 @@ const creditSchema = z.object({ memberId: z.string().min(1), delta: z.number().i
 export const grantClassCredits = onCall({ enforceAppCheck: true }, async (request) => { requireStaff(request); const p = creditSchema.safeParse(request.data); if (!p.success || p.data.delta === 0)
     throw new HttpsError('invalid-argument', 'Choose how many credits to add.'); const db = getFirestore(), ref = db.collection('members').doc(p.data.memberId); const result = await db.runTransaction(async (transaction) => { const snap = await transaction.get(ref); if (!snap.exists)
     throw new HttpsError('not-found', 'Member not found.'); const current = Number(snap.get('classCredits') || 0), next = Math.max(0, Math.min(50, current + p.data.delta)); transaction.update(ref, { classCredits: next, updatedAt: FieldValue.serverTimestamp() }); return next; }); await writeAudit(request.auth.uid, 'member.credits.grant', 'member', ref.id, null, { delta: p.data.delta, classCredits: result }); return { classCredits: result }; });
+// Family / responsible adult -------------------------------------------------
+// A teen membership belongs to an adult who is responsible for it. That adult is
+// not always a parent - a member may sponsor their child's friend - so this is
+// deliberately "responsible adult", not "parent".
+const guardianLinkSchema = z.object({ memberId: z.string().min(1), guardianMemberId: z.string().min(1).nullable() });
+export const setResponsibleAdult = onCall({ enforceAppCheck: true }, async (request) => {
+    requireStaff(request);
+    const d = parse(guardianLinkSchema, request.data);
+    const db = getFirestore(), ref = db.collection('members').doc(d.memberId);
+    const member = await ref.get();
+    if (!member.exists)
+        throw new HttpsError('not-found', 'That member could not be found.');
+    if (d.guardianMemberId === d.memberId)
+        throw new HttpsError('invalid-argument', 'Someone cannot be their own responsible adult.');
+    let guardianEmail = null;
+    if (d.guardianMemberId) {
+        const guardian = await db.collection('members').doc(d.guardianMemberId).get();
+        if (!guardian.exists)
+            throw new HttpsError('not-found', 'That adult could not be found.');
+        if (guardian.get('linkedAdultMemberId') === d.memberId)
+            throw new HttpsError('failed-precondition', 'Those two are already linked the other way round.');
+        guardianEmail = String(guardian.get('email') || '').toLowerCase() || null;
+    }
+    await ref.update({ linkedAdultMemberId: d.guardianMemberId, guardianEmail, updatedAt: FieldValue.serverTimestamp() });
+    await writeAudit(request.auth.uid, 'member.responsible_adult.set', 'member', d.memberId, null, { guardianMemberId: d.guardianMemberId });
+    return { ok: true };
+});
+// A member adding a young person to their own account. This only ever creates a
+// request: the membership starts unpaid and flagged for review, because billing
+// is set up by staff and nobody should be able to add themselves a plan.
+const addYoungPersonSchema = z.object({ firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80),
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), relationship: z.string().trim().max(60).optional(),
+    email: z.string().trim().email().max(200).optional().or(z.literal('')),
+    responsibilityAccepted: z.literal(true) });
+export const addYoungPersonToMyAccount = onCall({ enforceAppCheck: true }, async (request) => {
+    if (!request.auth)
+        throw new HttpsError('unauthenticated', 'Please sign in first.');
+    const d = parse(addYoungPersonSchema, request.data);
+    const db = getFirestore();
+    const mine = await db.collection('members').where('authUid', '==', request.auth.uid).limit(1).get();
+    if (mine.empty)
+        throw new HttpsError('permission-denied', 'Only a member can add someone to their account.');
+    const guardian = mine.docs[0];
+    if (!guardian)
+        throw new HttpsError('permission-denied', 'Only a member can add someone to their account.');
+    if (String(guardian.get('membershipTypeId') || '') === 'teen')
+        throw new HttpsError('failed-precondition', 'A teen membership cannot add someone else.');
+    const age = Math.floor((Date.now() - new Date(d.dob).getTime()) / 31557600000);
+    if (!Number.isFinite(age) || age < 13 || age > 17)
+        throw new HttpsError('invalid-argument', 'A teen membership is for 13 to 17 year olds. Please speak to us for anyone outside that.');
+    const firstName = titleCaseName(d.firstName), lastName = titleCaseName(d.lastName);
+    const existing = await db.collection('members').where('linkedAdultMemberId', '==', guardian.id).get();
+    if (existing.docs.some(m => String(m.get('firstName')).toLowerCase() === firstName.toLowerCase() && String(m.get('lastName')).toLowerCase() === lastName.toLowerCase()))
+        throw new HttpsError('already-exists', `${firstName} is already on your account.`);
+    const memberRef = db.collection('members').doc(), counterRef = db.collection('counters').doc('members');
+    let memberNumber = '';
+    await db.runTransaction(async (transaction) => {
+        const counter = await transaction.get(counterRef), next = Number(counter.get('next') || 1000) + 1;
+        memberNumber = `RYF-${next}`;
+        transaction.set(counterRef, { next }, { merge: true });
+        transaction.create(memberRef, { memberNumber, firstName, lastName, dob: d.dob,
+            email: (d.email || String(guardian.get('email') || '')).toLowerCase(), ownEmail: Boolean(d.email), phone: guardian.get('phone') || '',
+            membershipTypeId: 'teen', membershipTypeName: 'Teen Membership', membershipStatus: 'pending_payment',
+            classCredits: 0, linkedAdultMemberId: guardian.id, guardianEmail: String(guardian.get('email') || '').toLowerCase(),
+            relationshipToGuardian: d.relationship || '', source: 'added_by_member',
+            responsibilityAcceptedAt: FieldValue.serverTimestamp(), responsibilityAcceptedByMemberId: guardian.id,
+            responsibilityStatement: 'I confirm I am this young person’s parent or guardian, or have their parent or guardian’s permission. I accept responsibility for them at the gym and for paying their membership.',
+            ...reviewUpdate(`Added by ${guardian.get('firstName')} ${guardian.get('lastName')} - needs a Direct Debit setting up`),
+            searchTokens: [firstName.toLowerCase(), lastName.toLowerCase(), memberNumber.toLowerCase(), ...(d.email ? [d.email.toLowerCase()] : [])],
+            createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    });
+    await writeAudit(request.auth.uid, 'member.young_person.add', 'member', memberRef.id, null, { memberNumber, guardianMemberId: guardian.id });
+    return { memberId: memberRef.id, memberNumber, firstName };
+});
+// Security rules only let a member read their own record, so a parent cannot
+// read their teen's. Rather than widen the rules (which needs a manual publish),
+// the server returns just the handful of fields the family panel shows.
+export const myFamily = onCall({ enforceAppCheck: true }, async (request) => {
+    if (!request.auth)
+        throw new HttpsError('unauthenticated', 'Please sign in first.');
+    const db = getFirestore();
+    const mine = await db.collection('members').where('authUid', '==', request.auth.uid).limit(1).get();
+    const me = mine.docs[0];
+    if (!me)
+        return { members: [], guardian: null };
+    const linked = await db.collection('members').where('linkedAdultMemberId', '==', me.id).get();
+    let guardian = null;
+    const guardianId = me.get('linkedAdultMemberId');
+    if (guardianId) {
+        const g = await db.collection('members').doc(String(guardianId)).get();
+        if (g.exists)
+            guardian = { name: `${g.get('firstName') || ''} ${g.get('lastName') || ''}`.trim() };
+    }
+    return { guardian, members: linked.docs.map(d => ({
+            id: d.id, firstName: String(d.get('firstName') || ''), lastName: String(d.get('lastName') || ''),
+            memberNumber: String(d.get('memberNumber') || ''), status: String(d.get('membershipStatus') || ''),
+            classCredits: Number(d.get('classCredits') || 0), hasLogin: Boolean(d.get('authUid'))
+        })) };
+});
 import '../config.js';

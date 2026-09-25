@@ -18,6 +18,8 @@ export type Member = {
   reviewRequestedAt?: { toDate(): Date } | Date | null
   paymentProvider?: string
   priceMinor?: number | null
+  linkedAdultMemberId?: string | null
+  relationshipToGuardian?: string | null
   legacyPlanLabel?: string
   cashSchedule?: CashSchedule
   dob?: string
@@ -29,6 +31,13 @@ export type Member = {
   parq?: Record<string, boolean>
   guardianEmail?: string
   cancellationAcknowledged?: boolean
+  needsDirectDebit?: boolean
+  cardFirstMonthPaidAt?: { toDate(): Date } | Date | null
+  directDebitStartsOn?: string | null
+  suspendedAt?: { toDate(): Date } | Date | null
+  suspendReason?: string | null
+  cancelledAt?: { toDate(): Date } | Date | null
+  cancelReason?: string | null
   goal?: string
   firstVisitAt?: { toDate(): Date } | Date
   classCredits?: number

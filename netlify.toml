@@ -20,6 +20,11 @@
   SECRETS_SCAN_ENABLED = "false"
 
 [[redirects]]
+  from = "/timetable"
+  to = "/.netlify/functions/public-timetable"
+  status = 200
+
+[[redirects]]
   from = "/share/event/*"
   to = "/.netlify/functions/event-share?id=:splat"
   status = 200
