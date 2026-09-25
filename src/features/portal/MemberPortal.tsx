@@ -34,6 +34,9 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   // the first month on a card, so the money is in on the day rather than a week
   // later on a brand new Direct Debit that may well bounce.
   async function payFirstMonth(){if(!memberId)return;setCardBusy(true);setCardError('');try{const{data}=await httpsCallable<{memberId:string;embedded:boolean},{url?:string|null;clientSecret?:string|null}>(functions,'startMembershipCardCheckout')({memberId,embedded:canPayInsideTheApp});if(data.clientSecret){setCardSecret(data.clientSecret);setCardBusy(false);return}if(!data.url)throw new Error('The payment page could not be opened.');window.location.href=data.url}catch(err){setCardError(err instanceof Error?err.message:'The card payment could not be started. Please try again.');setCardBusy(false)}}
+  // Last resort if the in-app form will not load: the hosted Stripe page. It drops
+  // out of the app, which is what we were avoiding, but it beats being stuck.
+  async function securePage(){if(!memberId)return;setCardError('');try{const{data}=await httpsCallable<{memberId:string;embedded:boolean},{url?:string|null}>(functions,'startMembershipCardCheckout')({memberId,embedded:false});if(data.url){window.location.href=data.url;return}setCardError('The payment page could not be opened. Give us a shout and we will take it at the gym.')}catch(err){setCardError(err instanceof Error?err.message:'The payment page could not be opened.')}}
   async function setupDD(){if(!memberId)return;setDdBusy(true);setDdError('');try{const{data}=await httpsCallable<{memberId:string},{authorisationUrl?:string}>(functions,'startDirectDebit')({memberId});if(data?.authorisationUrl){window.location.href=data.authorisationUrl}else{setDdError('Could not start Direct Debit setup.');setDdBusy(false)}}catch{setDdError('Could not start Direct Debit setup. Please try again.');setDdBusy(false)}}
   const heading=cardPaid?'You’re in'
     :awaitingFirstPayment?'One payment and you’re in'
@@ -49,7 +52,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
     :failed?'Your last payment didn’t go through. It will retry automatically and you can carry on training as normal, so it is only worth checking your bank details are up to date so it doesn’t bounce again.'
     :name==='Gym Plus'?'Gym access and unlimited classes are all included.'
     :'Your gym access is active. You can book classes using your available passes.'
-  return <>{cardSecret&&!cardPaid&&<JoinCheckout clientSecret={cardSecret} onPaid={()=>{setCardPaid(true);setCardSecret(null)}} onClose={()=>{setCardSecret(null);setCardBusy(false)}}/>}
+  return <>{cardSecret&&!cardPaid&&<JoinCheckout clientSecret={cardSecret} onPaid={()=>{setCardPaid(true);setCardSecret(null)}} onClose={()=>{setCardSecret(null);setCardBusy(false)}} onUseSecurePage={securePage}/>}
     <article className={`panel membership-summary ${['active','payment_failed'].includes(status)||cardPaid?'is-active':'needs-action'}`}>
       <div><p className="eyebrow">Your membership</p><h2>{heading}</h2><p>{words}</p>
         {cardError&&<p className="form-error">{cardError}</p>}{ddError&&<p className="form-error">{ddError}</p>}</div>

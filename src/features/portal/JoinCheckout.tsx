@@ -14,10 +14,19 @@ const publishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | u
 export const canPayInsideTheApp = Boolean(publishableKey)
 const stripeReady = publishableKey ? loadStripe(publishableKey) : null
 
-export function JoinCheckout({ clientSecret, onPaid, onClose }: { clientSecret: string; onPaid(): void; onClose(): void }) {
+export function JoinCheckout({ clientSecret, onPaid, onClose, onUseSecurePage }: { clientSecret: string; onPaid(): void; onClose(): void; onUseSecurePage?(): void }) {
   const holder = useRef<HTMLDivElement | null>(null)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
+  const [slow, setSlow] = useState(false)
+
+  // The card form is built once per payment and left alone. It used to be rebuilt
+  // whenever anything else on the screen changed, because the "paid" callback is a
+  // fresh function on every render: Stripe's form was pulled down mid-payment and
+  // the rebuild failed, which left the member looking at an empty box. Holding the
+  // callback in a ref keeps the form up while still calling the latest one.
+  const paid = useRef(onPaid)
+  paid.current = onPaid
 
   useEffect(() => {
     let live = true
@@ -26,17 +35,26 @@ export function JoinCheckout({ clientSecret, onPaid, onClose }: { clientSecret: 
       try {
         const stripe = await stripeReady
         if (!stripe || !live || !holder.current) return
-        checkout = await stripe.createEmbeddedCheckoutPage({ clientSecret, onComplete: () => { if (live) onPaid() } })
+        checkout = await stripe.createEmbeddedCheckoutPage({ clientSecret, onComplete: () => paid.current() })
         const mounted = checkout
         if (!live) { mounted.destroy(); return }
         mounted.mount(holder.current)
         setReady(true)
       } catch {
-        if (live) setError('We couldn’t open the card form just now. Please try again, or give us a shout.')
+        if (live) setError('We couldn’t open the card form just now.')
       }
     })()
-    return () => { live = false; checkout?.destroy() }
-  }, [clientSecret, onPaid])
+    return () => { live = false; try { checkout?.destroy() } catch { /* already gone */ } }
+  }, [clientSecret])
+
+  // Nobody gets stranded on a blank box. If the form has not appeared in a few
+  // seconds, the way out is on screen.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 6000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  const stuck = Boolean(error) || (slow && !ready)
 
   return <div className="modal-backdrop">
     <section className="modal checkout-modal">
@@ -46,6 +64,11 @@ export function JoinCheckout({ clientSecret, onPaid, onClose }: { clientSecret: 
       <p className="field-hint">Paid securely by card. Your Direct Debit takes over next month.</p>
       {error ? <p className="form-error">{error}</p> : null}
       {!ready && !error && <p className="muted">Loading the card form…</p>}
+      {stuck && <p className="field-hint">
+        {onUseSecurePage
+          ? <>Not loading? <button className="link-button" onClick={onUseSecurePage}>Open the secure payment page instead</button>. It leaves the app for a moment, so you may need to sign in again afterwards.</>
+          : <>Close this and try again, or give us a shout and we’ll take it at the gym.</>}
+      </p>}
       <div ref={holder} className="checkout-holder" />
     </section>
   </div>
