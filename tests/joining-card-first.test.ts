@@ -162,3 +162,15 @@ describe('the payment paths, tightened',()=>{
     expect(dd).not.toContain("'https://ryfields-gym.netlify.app'")
   })
 })
+
+// Nothing on the site should still promise a first payment in a few days.
+describe('what we tell people',()=>{
+  it('does not promise a first collection within 7 working days any more',()=>{
+    for(const source of ['src/features/portal/MemberPortal.tsx','src/features/portal/MemberShopPage.tsx','src/features/legal/LegalPages.tsx','netlify/functions/email-dispatch.ts'])
+      expect(readFileSync(source,'utf8')).not.toContain('first payment can take up to 7 working days')
+  })
+  it('tells a card joiner the Direct Debit is for next month',()=>{
+    expect(portal).toContain('Your first month is already paid')
+    expect(readFileSync('src/features/legal/LegalPages.tsx','utf8')).toContain('your first month is paid by card so your membership starts the same day')
+  })
+})
