@@ -23,7 +23,12 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
     const member = await db.collection('members').doc(input.data.memberId).get();
     if (!member.exists)
         throw new HttpsError('not-found', 'Member not found.');
-    if (member.get('authUid') !== request.auth.uid)
+    const callerMemberId = String(request.auth.token.memberId || '');
+    const isTheirOwn = member.get('authUid') === request.auth.uid;
+    // A teen's membership is paid for by the adult it sits under, who is the one
+    // being billed for it. Same rule as setting up their Direct Debit.
+    const isResponsibleAdult = Boolean(callerMemberId) && member.get('linkedAdultMemberId') === callerMemberId;
+    if (!isTheirOwn && !isResponsibleAdult && !['staff', 'admin'].includes(String(request.auth.token.role)))
         throw new HttpsError('permission-denied', 'You cannot pay for this account.');
     const typeId = String(member.get('membershipTypeId') || '');
     const type = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null;
@@ -38,13 +43,20 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
     if (!secret)
         throw new HttpsError('failed-precondition', 'Card payments are not set up on this site.');
     const base = (process.env.CONTEXT === 'dev' ? 'http://localhost:8888' : process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '');
+    // The card receipt goes to whoever is paying, not to the young person.
+    let payerEmail = String(member.get('email') || '');
+    if (!isTheirOwn && callerMemberId) {
+        const payer = await db.collection('members').doc(callerMemberId).get();
+        if (payer.exists && payer.get('email'))
+            payerEmail = String(payer.get('email'));
+    }
     const embedded = input.data.embedded === true;
     const form = new URLSearchParams({
         mode: 'subscription',
         ...(embedded
             ? { ui_mode: 'embedded', redirect_on_completion: 'never' }
             : { success_url: `${base}/?joined=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/shop?joined=cancelled` }),
-        customer_email: String(member.get('email') || ''),
+        customer_email: payerEmail,
         'line_items[0][quantity]': '1',
         'line_items[0][price_data][currency]': 'gbp',
         'line_items[0][price_data][unit_amount]': String(amount),
@@ -53,6 +65,7 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
         'metadata[kind]': 'membership_start',
         'metadata[member_id]': member.id,
         'metadata[membership_type_id]': typeId,
+        'metadata[paid_by_member_id]': isTheirOwn ? '' : callerMemberId,
         'subscription_data[metadata][kind]': 'membership_start',
         'subscription_data[metadata][member_id]': member.id,
         'subscription_data[metadata][membership_type_id]': typeId,

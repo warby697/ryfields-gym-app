@@ -162,7 +162,7 @@ export const addYoungPersonToMyAccount=onCall({enforceAppCheck:true},async reque
       relationshipToGuardian:d.relationship||'',source:'added_by_member',
       responsibilityAcceptedAt:FieldValue.serverTimestamp(),responsibilityAcceptedByMemberId:guardian.id,
       responsibilityStatement:'I confirm I am this young person’s parent or guardian, or have their parent or guardian’s permission. I accept responsibility for them at the gym and for paying their membership.',
-      ...reviewUpdate(`Added by ${guardian.get('firstName')} ${guardian.get('lastName')} - needs a Direct Debit setting up`),
+      ...reviewUpdate(`Added by ${guardian.get('firstName')} ${guardian.get('lastName')} - needs their first month paying by card`),
       searchTokens:[firstName.toLowerCase(),lastName.toLowerCase(),memberNumber.toLowerCase(),...(d.email?[d.email.toLowerCase()]:[])],
       createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()})
   })
@@ -187,6 +187,6 @@ export const myFamily=onCall({enforceAppCheck:true},async request=>{
   return{guardian,members:linked.docs.map(d=>({
     id:d.id,firstName:String(d.get('firstName')||''),lastName:String(d.get('lastName')||''),
     memberNumber:String(d.get('memberNumber')||''),status:String(d.get('membershipStatus')||''),
-    classCredits:Number(d.get('classCredits')||0),hasLogin:Boolean(d.get('authUid'))}))}
+    classCredits:Number(d.get('classCredits')||0),hasLogin:Boolean(d.get('authUid')),needsDirectDebit:d.get('needsDirectDebit')===true}))}
 })
 import '../config.js'

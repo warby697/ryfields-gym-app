@@ -260,7 +260,7 @@ describe('family accounts',()=>{
     const dd=readFileSync("functions/src/callable/directDebit.ts","utf8")
     expect(dd).toContain("const isResponsibleAdult")
     expect(dd).toContain("snap.get('linkedAdultMemberId') === callerMemberId")
-    expect(readFileSync("src/features/portal/MemberPortal.tsx","utf8")).toContain("Set up their payment")
+    expect(readFileSync("src/features/portal/MemberPortal.tsx","utf8")).toContain("Set up their Direct Debit")
   })
   it('holds the teen age range',()=>{
     expect(membersFn).toContain('age<13||age>17')

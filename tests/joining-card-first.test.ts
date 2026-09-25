@@ -66,7 +66,7 @@ describe('rejoining',()=>{
 // wanted back in. Both skipped the card, so both meant a week with no money.
 describe('rejoining and finishing a signup',()=>{
   it('asks a half finished signup for the card, not a Direct Debit',()=>{
-    const from=portal.indexOf('<h2>Pay your first month</h2>')
+    const from=portal.indexOf('eyebrow">Almost there<')
     const panel=portal.slice(from,portal.indexOf('</article>',from))
     expect(panel).toContain('payFirstMonth')
     expect(panel).not.toContain('setupDD')
@@ -96,5 +96,29 @@ describe('the card subscription ending at handover',()=>{
   })
   it('ignores the card winding down on the updated event too',()=>{
     expect(stripeHook).toContain("cur !== 'cancelled' && !member.get('gocardlessSubscriptionId')")
+  })
+})
+
+// A teen goes the same way as an adult, except the grown-up on the account is the
+// one paying: £10 on the card now, then it joins their Direct Debit.
+describe('teens',()=>{
+  const members=readFileSync('functions/src/callable/members.ts','utf8')
+  it('lets the adult on the account pay for them',()=>{
+    expect(joining).toContain("member.get('linkedAdultMemberId') === callerMemberId")
+    expect(joining).toContain('customer_email: payerEmail')
+  })
+  it('sends the receipt to whoever paid',()=>{
+    expect(joining).toContain("if (!isTheirOwn && callerMemberId)")
+    expect(joining).toContain("'metadata[paid_by_member_id]'")
+  })
+  it('asks the family panel for the card first, Direct Debit after',()=>{
+    const list=portal.slice(portal.indexOf('className="family-list"'))
+    const row=list.slice(0,list.indexOf('</ul>'))
+    expect(row).toContain('Pay their first month')
+    expect(row).toContain('Set up their Direct Debit')
+    expect(members).toContain("needsDirectDebit:d.get('needsDirectDebit')===true")
+  })
+  it('does not ask a young person for a card themselves',()=>{
+    expect(portal).toContain('The grown-up on your account pays this one')
   })
 })
