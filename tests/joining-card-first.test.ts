@@ -177,3 +177,16 @@ describe('what we tell people',()=>{
     expect(readFileSync('src/features/legal/LegalPages.tsx','utf8')).toContain('your first month is paid by card so your membership starts the same day')
   })
 })
+
+// Money has to be counted once, and a refund has to find the payment it refunds.
+describe('the books',()=>{
+  it('records one payment per payment, not one per Stripe event',()=>{
+    // Joining wrote a record keyed by the subscription and Stripe's invoice event
+    // then wrote another for the same money. Both key on the invoice now.
+    expect(stripeHook).toContain("doc(String(obj.invoice||obj.subscription||obj.id))")
+    expect(stripeHook).not.toContain("doc(String(obj.subscription||obj.id))")
+  })
+  it('finds the payment when a membership card payment is refunded',()=>{
+    expect(stripeHook).toContain("if((!payments||payments.empty)&&invoiceId)")
+  })
+})

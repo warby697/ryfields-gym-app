@@ -75,7 +75,7 @@ async function processEvent(db: Firestore, event: StripeEvent) {
     case 'checkout.session.async_payment_succeeded': {
       if(obj.payment_status==='unpaid')break
       if(metadata.kind==='membership_start'){
-        await db.collection('payments').doc(String(obj.subscription||obj.id)).set({provider:'stripe',providerPaymentId:obj.subscription||obj.id,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:Number(obj.amount_total||0),currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:'membership_first_month',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
+        await db.collection('payments').doc(String(obj.invoice||obj.subscription||obj.id)).set({provider:'stripe',providerPaymentId:obj.invoice||obj.subscription||obj.id,stripeSubscriptionId:obj.subscription||null,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:Number(obj.amount_total||0),currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:'membership_first_month',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
         await member.ref.update({membershipStatus:'active',paymentProvider:'stripe',stripeCustomerId:obj.customer||null,stripeSubscriptionId:obj.subscription||null,cardFirstMonthPaidAt:FieldValue.serverTimestamp(),needsDirectDebit:true,needsReview:false,reviewReason:null,updatedAt:FieldValue.serverTimestamp()})
         await member.ref.collection('statusHistory').add({from:cur,to:'active',reason:'First month paid by card. Direct Debit still to set up.',source:'stripe_webhook',effectiveAt:FieldValue.serverTimestamp()})
         await queueEmail(db,`membership-started-${member.id}-${String(obj.id)}`,{kind:'membership_started',to:billingEmail(member),firstName:String(member.get('firstName')||''),signoff:'Paul & Becky',variables:{plan:String(member.get('membershipTypeName')||'Ryfields Gym')}})
@@ -109,7 +109,10 @@ async function processEvent(db: Firestore, event: StripeEvent) {
       break
     case 'charge.refunded': {
       const paymentIntent=typeof obj.payment_intent==='string'?obj.payment_intent:''
-      const payments=paymentIntent?await db.collection('payments').where('providerPaymentId','==',paymentIntent).limit(1).get():null
+      const invoiceId=typeof obj.invoice==='string'?obj.invoice:''
+      let payments=paymentIntent?await db.collection('payments').where('providerPaymentId','==',paymentIntent).limit(1).get():null
+      // Membership money is recorded against the invoice, not a payment intent.
+      if((!payments||payments.empty)&&invoiceId)payments=await db.collection('payments').where('providerPaymentId','==',invoiceId).limit(1).get()
       const payment=payments?.docs[0],sessionId=String(payment?.get('checkoutSessionId')||'')
       if(payment)await payment.ref.set({status:obj.refunded?'refunded':'partially_refunded',amountRefundedMinor:Number(obj.amount_refunded||0),updatedAt:FieldValue.serverTimestamp()},{merge:true})
       if(sessionId)await db.collection('shopOrders').doc(sessionId).set({status:obj.refunded?'refunded':'partially_refunded',amountRefundedMinor:Number(obj.amount_refunded||0),requiresReview:true,updatedAt:FieldValue.serverTimestamp()},{merge:true})
