@@ -47,7 +47,7 @@ case'finish_signup':return{subject:'Your Ryfields membership is still waiting fo
 
 You set up an account with us, but we never got your membership finished off. Everything is ready when you are.
 
-Sign in at app.ryfieldsgym.com with this email address and you can set your Direct Debit up in a couple of minutes. Forgotten your password? Tap Forgot password and we will send you a reset.
+Sign in at app.ryfieldsgym.com with this email address and you can pay your first month by card in a couple of minutes. That activates your membership there and then, and your Direct Debit takes over from next month. Forgotten your password? Tap Forgot password and we will send you a reset.
 
 If you would rather sort it in person, or you have changed your mind, just let us know either way.
 

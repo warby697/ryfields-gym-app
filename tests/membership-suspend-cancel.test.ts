@@ -63,3 +63,29 @@ describe('the goodbye email',()=>{
     expect(control).toContain('queueEmail')
   })
 })
+
+// Joining by card means a member can be on a card subscription and a Direct
+// Debit at once for one month, while the handover happens. Acting on only one of
+// them would leave money still going out of somebody's account.
+describe('members who are mid handover',()=>{
+  const control=readFileSync('functions/src/callable/membershipControl.ts','utf8')
+  const scan=readFileSync('netlify/functions/email-trigger-scan.ts','utf8')
+  it('pauses, cancels and restarts both the Direct Debit and the card',()=>{
+    for(const block of ['pausePayments','stopPayments']){
+      const body=control.slice(control.indexOf(`async function ${block}`),control.indexOf('}\n\n',control.indexOf(`async function ${block}`)))
+      expect(body).toContain('liveCard(member)')
+      // Not "else if": both have to be dealt with, not whichever comes first.
+      expect(body).not.toContain('} else if (stripeId)')
+    }
+    expect(control).toContain('const card = await liveCard(member)')
+    expect(control).toContain('resumeStripe(card)')
+  })
+  it('leaves a card subscription that has already finished alone',()=>{
+    expect(control).toContain("const STRIPE_DONE = ['canceled', 'incomplete_expired']")
+    expect(control).toContain('readStripe(id).catch(() => null)')
+  })
+  it('stops chasing a cancelled member for a Direct Debit',()=>{
+    expect(control).toContain('needsDirectDebit: false,')
+    expect(scan).toContain("if(!['active','payment_failed'].includes(String(person.get('membershipStatus')||'')))continue")
+  })
+})

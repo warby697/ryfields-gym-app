@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { writeAudit } from '../shared/audit.js'
 import { requireStaff } from '../shared/auth.js'
 import { queueEmail } from '../shared/emailOutbox.js'
-import { cancelGoCardless, cancelStripe, pauseGoCardless, pauseStripe, readGoCardless, resumeGoCardless, resumeStripe } from '../shared/paymentProviders.js'
+import { cancelGoCardless, cancelStripe, pauseGoCardless, pauseStripe, readGoCardless, readStripe, resumeGoCardless, resumeStripe } from '../shared/paymentProviders.js'
 
 // Suspending and cancelling a membership from the staff area.
 //
@@ -21,31 +21,51 @@ const schema = z.object({ memberId: z.string().min(1), reason: z.string().trim()
 
 type Outcome = { paymentsHandled: boolean; note: string }
 
+// A member part way through the handover has both: a card subscription covering
+// the month they have paid for, and a Direct Debit waiting to take over. Whatever
+// happens to one has to happen to the other, or we carry on taking money from
+// somebody who has just been told their membership is paused or finished.
+const STRIPE_DONE = ['canceled', 'incomplete_expired']
+
+async function liveCard(member: DocumentSnapshot): Promise<string | null> {
+  const id = String(member.get('stripeSubscriptionId') || '')
+  if (!id) return null
+  // A card subscription that has already run its course is not a problem, and a
+  // provider having a bad day should not stop staff pausing somebody.
+  const current = await readStripe(id).catch(() => null)
+  return current && !STRIPE_DONE.includes(String(current.status)) ? id : null
+}
+
 async function pausePayments(member: DocumentSnapshot): Promise<Outcome> {
+  const notes: string[] = []
+  let handled = false
   const gc = String(member.get('gocardlessSubscriptionId') || '')
   if (gc) {
     const current = await readGoCardless(gc)
-    if (current.status === 'paused') return { paymentsHandled: true, note: 'Direct Debit was already paused' }
-    if (current.status !== 'active') return { paymentsHandled: false, note: `Direct Debit is "${current.status}", so nothing was paused` }
-    await pauseGoCardless(gc)
-    return { paymentsHandled: true, note: 'Direct Debit paused until they come back' }
+    if (current.status === 'paused') { notes.push('Direct Debit was already paused'); handled = true }
+    else if (current.status !== 'active') notes.push(`Direct Debit is "${current.status}", so nothing was paused`)
+    else { await pauseGoCardless(gc); notes.push('Direct Debit paused until they come back'); handled = true }
   }
-  const stripeId = String(member.get('stripeSubscriptionId') || '')
-  if (stripeId) { await pauseStripe(stripeId); return { paymentsHandled: true, note: 'Card payments paused until they come back' } }
-  return { paymentsHandled: false, note: 'Nothing to pause: they do not pay by Direct Debit or card here' }
+  const card = await liveCard(member)
+  if (card) { await pauseStripe(card); notes.push('card payments paused too'); handled = true }
+  if (!notes.length) return { paymentsHandled: false, note: 'Nothing to pause: they do not pay by Direct Debit or card here' }
+  return { paymentsHandled: handled, note: notes.join(', ') }
 }
 
 async function stopPayments(member: DocumentSnapshot): Promise<Outcome> {
+  const notes: string[] = []
+  let handled = false
   const gc = String(member.get('gocardlessSubscriptionId') || '')
   if (gc) {
     const current = await readGoCardless(gc)
-    if (['cancelled', 'finished'].includes(current.status)) return { paymentsHandled: true, note: 'Direct Debit had already stopped' }
-    await cancelGoCardless(gc)
-    return { paymentsHandled: true, note: 'Direct Debit cancelled' }
+    if (['cancelled', 'finished'].includes(current.status)) notes.push('Direct Debit had already stopped')
+    else { await cancelGoCardless(gc); notes.push('Direct Debit cancelled') }
+    handled = true
   }
-  const stripeId = String(member.get('stripeSubscriptionId') || '')
-  if (stripeId) { await cancelStripe(stripeId); return { paymentsHandled: true, note: 'Card subscription cancelled' } }
-  return { paymentsHandled: false, note: 'Nothing to cancel: they do not pay by Direct Debit or card here' }
+  const card = await liveCard(member)
+  if (card) { await cancelStripe(card); notes.push('card subscription cancelled too'); handled = true }
+  if (!notes.length) return { paymentsHandled: false, note: 'Nothing to cancel: they do not pay by Direct Debit or card here' }
+  return { paymentsHandled: handled, note: notes.join(', ') }
 }
 
 // Used by the staff button and by the door when a suspended member scans in.
@@ -56,12 +76,15 @@ export async function restartMembership(memberId: string, why: string, actorUid:
   let note = 'Nothing to restart: they do not pay by Direct Debit or card here', ok = false
   try {
     const gc = String(member.get('gocardlessSubscriptionId') || '')
-    const stripeId = String(member.get('stripeSubscriptionId') || '')
+    const notes: string[] = []
     if (gc) {
       const current = await readGoCardless(gc)
-      if (current.status === 'paused') { await resumeGoCardless(gc); note = 'Direct Debit restarted'; ok = true }
-      else { note = `Direct Debit is "${current.status}", so it was left alone`; ok = current.status === 'active' }
-    } else if (stripeId) { await resumeStripe(stripeId); note = 'Card payments restarted'; ok = true }
+      if (current.status === 'paused') { await resumeGoCardless(gc); notes.push('Direct Debit restarted'); ok = true }
+      else { notes.push(`Direct Debit is "${current.status}", so it was left alone`); ok = current.status === 'active' }
+    }
+    const card = await liveCard(member)
+    if (card) { await resumeStripe(card); notes.push('card payments restarted'); ok = true }
+    if (notes.length) note = notes.join(', ')
   } catch (error) {
     // Never keep somebody standing at the door because a payment provider is
     // slow or unhappy. Let them in, and put it in front of staff instead.
@@ -129,7 +152,7 @@ export const cancelMembership = onCall({ enforceAppCheck: true }, async request 
     membershipStatus: 'cancelled', cancelledAt: FieldValue.serverTimestamp(), cancelledByUid: request.auth!.uid,
     cancelReason: reason, suspendedAt: null,
     // Staff did this on purpose, so it does not need chasing on the dashboard.
-    cancellationAcknowledged: true, needsReview: false, reviewReason: null,
+    cancellationAcknowledged: true, needsReview: false, reviewReason: null, needsDirectDebit: false,
     updatedAt: FieldValue.serverTimestamp(),
   })
   // The status history entry is what triggers the goodbye email.

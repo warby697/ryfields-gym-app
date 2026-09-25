@@ -48,4 +48,5 @@ export const cancelGoCardless = (id) => goCardless(`/subscriptions/${id}/actions
 export const readGoCardless = (id) => goCardless(`/subscriptions/${id}`);
 export const pauseStripe = (id) => stripe(`/subscriptions/${id}`, { 'pause_collection[behavior]': 'void' });
 export const resumeStripe = (id) => stripe(`/subscriptions/${id}`, { pause_collection: '' });
+export const readStripe = (id) => stripe(`/subscriptions/${id}`, undefined, 'GET');
 export const cancelStripe = (id) => stripe(`/subscriptions/${id}`, undefined, 'DELETE');

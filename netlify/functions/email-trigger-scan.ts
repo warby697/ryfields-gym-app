@@ -41,6 +41,8 @@ export default async()=>{const db=getFirestore(),cutoff=Timestamp.fromMillis(Dat
   for(const person of (await safe('direct debit still to set up',()=>db.collection('members').where('needsDirectDebit','==',true).get(),{docs:[]} as never)).docs){
     const paid=person.get('cardFirstMonthPaidAt')?.toMillis?.()||0
     if(!paid||paid>ddSettled)continue
+    // Cancelled and paused members are not chased for a Direct Debit they no longer need.
+    if(!['active','payment_failed'].includes(String(person.get('membershipStatus')||'')))continue
     await queueEmail(db,`finish-dd-${person.id}`,{kind:'finish_direct_debit',to:String(person.get('email')||''),
       firstName:String(person.get('firstName')||''),signoff:'Paul & Becky',variables:{}})
   }

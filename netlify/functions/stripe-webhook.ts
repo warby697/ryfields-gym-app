@@ -145,10 +145,16 @@ async function processEvent(db: Firestore, event: StripeEvent) {
       if (obj.id) await db.collection('payments').doc(String(obj.id)).set({ provider: 'stripe', providerPaymentId: obj.id, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: obj.amount_paid ?? obj.amount_due ?? null, currency: (obj.currency || 'gbp').toUpperCase(), status: 'confirmed', method: 'stripe', providerCreatedAt: event.created ? new Date(event.created * 1000).toISOString() : null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
       break
     case 'customer.subscription.deleted':
-      if (cur !== 'cancelled') { to = 'cancelled'; reason = 'Stripe subscription cancelled'; updates.needsReview = true }
+      // Expected at handover: the card subscription was told to stop at the end of
+      // the month already paid for, because the Direct Debit takes over from there.
+      // That is the system working, not somebody leaving, so the membership stands.
+      if (member.get('gocardlessSubscriptionId')) { updates.stripeSubscriptionId = null; updates.cardFirstMonthEnded = FieldValue.serverTimestamp() }
+      else if (cur !== 'cancelled') { to = 'cancelled'; reason = 'Stripe subscription cancelled'; updates.needsReview = true }
       break
     case 'customer.subscription.updated':
-      if (['canceled', 'unpaid', 'incomplete_expired'].includes(String(obj.status)) && cur !== 'cancelled') { to = obj.status === 'unpaid' ? 'payment_failed' : 'cancelled'; reason = `Stripe subscription ${obj.status}`; updates.needsReview = true }
+      // Same again: once a Direct Debit is running, the old card subscription
+      // winding down says nothing about the membership.
+      if (['canceled', 'unpaid', 'incomplete_expired'].includes(String(obj.status)) && cur !== 'cancelled' && !member.get('gocardlessSubscriptionId')) { to = obj.status === 'unpaid' ? 'payment_failed' : 'cancelled'; reason = `Stripe subscription ${obj.status}`; updates.needsReview = true }
       break
   }
   if (to) updates.membershipStatus = to

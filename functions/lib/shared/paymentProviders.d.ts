@@ -14,4 +14,5 @@ export declare const cancelGoCardless: (id: string) => Promise<Subscription>;
 export declare const readGoCardless: (id: string) => Promise<Subscription>;
 export declare const pauseStripe: (id: string) => Promise<Subscription>;
 export declare const resumeStripe: (id: string) => Promise<Subscription>;
+export declare const readStripe: (id: string) => Promise<Subscription>;
 export declare const cancelStripe: (id: string) => Promise<Subscription>;

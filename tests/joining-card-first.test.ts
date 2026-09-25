@@ -83,3 +83,18 @@ describe('rejoining and finishing a signup',()=>{
     expect(portal).toContain('<JoinCheckout')
   })
 })
+
+// The card subscription is meant to die at the end of the month it covered.
+// Stripe announces that as "subscription deleted", which used to mean cancel the
+// membership: every card joiner would have cancelled themselves a month later.
+describe('the card subscription ending at handover',()=>{
+  it('does not cancel a member who now pays by Direct Debit',()=>{
+    const block=stripeHook.slice(stripeHook.indexOf("case 'customer.subscription.deleted'"))
+    const body=block.slice(0,block.indexOf('break'))
+    expect(body).toContain("member.get('gocardlessSubscriptionId')")
+    expect(body).toContain('updates.stripeSubscriptionId = null')
+  })
+  it('ignores the card winding down on the updated event too',()=>{
+    expect(stripeHook).toContain("cur !== 'cancelled' && !member.get('gocardlessSubscriptionId')")
+  })
+})
