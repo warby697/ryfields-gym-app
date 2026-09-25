@@ -60,3 +60,26 @@ describe('rejoining',()=>{
     expect(gcHook).toContain("!['cancelled', 'finished'].includes(String(current.status))")
   })
 })
+
+// Two older panels on the member's home screen still sent people straight to a
+// Direct Debit: one for a half finished signup, one for a cancelled member who
+// wanted back in. Both skipped the card, so both meant a week with no money.
+describe('rejoining and finishing a signup',()=>{
+  it('asks a half finished signup for the card, not a Direct Debit',()=>{
+    const from=portal.indexOf('<h2>Pay your first month</h2>')
+    const panel=portal.slice(from,portal.indexOf('</article>',from))
+    expect(panel).toContain('payFirstMonth')
+    expect(panel).not.toContain('setupDD')
+  })
+  it('gives a cancelled member one prompt, not two',()=>{
+    // The summary box at the top already says where they stand, so the second
+    // panel underneath was saying the same thing twice.
+    expect(portal).not.toContain('payment-retry cancelled')
+    expect(portal).toContain("cancelled?'Restart my membership':'Set up membership'")
+    expect(portal).not.toContain('Your membership is on hold')
+  })
+  it('pays inside the app from the home screen too',()=>{
+    expect(portal).toContain("'startMembershipCardCheckout'")
+    expect(portal).toContain('<JoinCheckout')
+  })
+})
