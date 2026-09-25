@@ -50,8 +50,8 @@ describe('chasing the Direct Debit',()=>{
     expect(scan).toContain('3*86400000')
   })
   it('tells them in the app too',()=>{
-    expect(portal).toContain('member.needsDirectDebit===true')
-    expect(portal).toContain('your card will simply be charged again')
+    expect(portal).toContain('needsDD=member.needsDirectDebit===true')
+    expect(portal).toContain('your card is simply charged again on the same date each month')
   })
 })
 
@@ -67,10 +67,13 @@ describe('rejoining',()=>{
 // wanted back in. Both skipped the card, so both meant a week with no money.
 describe('rejoining and finishing a signup',()=>{
   it('asks a half finished signup for the card, not a Direct Debit',()=>{
-    const from=portal.indexOf('eyebrow">Almost there<')
-    const panel=portal.slice(from,portal.indexOf('</article>',from))
-    expect(panel).toContain('payFirstMonth')
-    expect(panel).not.toContain('setupDD')
+    expect(portal).toContain('awaitingFirstPayment?(grownUpPays?')
+    expect(portal).toContain('onClick={payFirstMonth}')
+    // One box for the membership, carrying its own next step. Not a summary plus
+    // a panel underneath repeating it.
+    expect(portal.split('panel membership-summary').length-1).toBe(1)
+    expect(portal).not.toContain('panel dd-setup')
+    expect(portal).not.toContain('panel payment-retry')
   })
   it('gives a cancelled member one prompt, not two',()=>{
     // The summary box at the top already says where they stand, so the second
