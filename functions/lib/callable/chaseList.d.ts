@@ -6,3 +6,7 @@ export declare const chaseList: import("firebase-functions/v2/https").CallableFu
 export declare const markChased: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
 }>, unknown>;
+export declare const sendChaseEmail: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+    sentTo: string;
+}>, unknown>;

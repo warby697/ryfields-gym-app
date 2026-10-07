@@ -50,7 +50,7 @@ describe('the chase list',()=>{
   })
   it('sends from his phone, so replies come back to him',()=>{
     expect(page).toContain('https://wa.me/${row.whatsapp}?text=')
-    expect(page).toContain('Email instead')
+    expect(page).toContain('Send email')
   })
   it('says when a young person is on the list, so the adult gets the message',()=>{
     expect(page).toContain('message the adult on their account')
@@ -124,5 +124,57 @@ describe('which WhatsApp opens',()=>{
     expect(page).toContain('whichever WhatsApp your phone chooses')
     expect(page).toContain('Copy message')
     expect(page).toContain('navigator.clipboard?.writeText')
+  })
+})
+
+// Class pass buyers and duplicate records were showing up as people who never
+// finished signing up. Dannii had two accounts, one with purchases and one empty,
+// and it was the empty one on the list to chase.
+describe('who is really an abandoned signup',()=>{
+  it('counts anyone who has bought or paid anything as a customer',()=>{
+    expect(chase).toContain("db.collection('shopOrders').get()")
+    expect(chase).toContain("db.collection('payments').get()")
+    expect(chase).toContain('const used = (id: string, credits: number) => visitCount.has(id) || spent.has(id) || credits > 0')
+  })
+  it('spots a second, empty record for somebody who already has one',()=>{
+    expect(chase).toContain('looksLikeADuplicate')
+    expect(chase).toContain("? 'tidy_up' : 'unfinished'")
+  })
+  it('does not call a young person a duplicate of the parent whose number they share',()=>{
+    // A shared mobile only counts when the surname matches as well.
+    expect(chase).toContain("if (!sameName && tidy(other.get('lastName')) !== surname) continue")
+  })
+  it('offers nothing to send for a record that just needs tidying',()=>{
+    expect(page).toContain("id: 'tidy_up'")
+    expect(page).toContain('Nothing to send. Check whether this is the same person as another record')
+    expect(page).toContain('{row.tidyOnly ? null : row.whatsapp')
+  })
+})
+
+// Louise has no WhatsApp, and a button that opens his mail app meant the message
+// sat in drafts.
+describe('sending the email from the app',()=>{
+  it('sends it itself rather than opening his mail app',()=>{
+    expect(page).toContain("'sendChaseEmail'")
+    expect(page).not.toContain('href={`mailto:')
+    expect(api).toContain("'sendChaseEmail'")
+  })
+  it('does not greet them twice',()=>{
+    expect(chase).toContain("input.data.message.replace(")
+  })
+  it('sends a young person\u2019s to the adult who pays',()=>{
+    const fn=chase.slice(chase.indexOf('export const sendChaseEmail'))
+    expect(fn).toContain('billingEmail(member)')
+  })
+  it('gives the email a subject that suits the reason',()=>{
+    expect(page).toContain('const SUBJECTS')
+    expect(page).toContain("payment_stuck: 'Your Ryfields Gym payment'")
+  })
+})
+
+// Once two records are merged, the spare is nobody's job.
+describe('records already merged',()=>{
+  it('drops off the list entirely',()=>{
+    expect(chase).toContain("if (member.get('duplicateOfMemberId')) continue")
   })
 })

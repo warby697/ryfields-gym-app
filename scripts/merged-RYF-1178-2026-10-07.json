@@ -1,0 +1,73 @@
+{
+  "droppedFrom": "RYF-1178",
+  "keptAs": "RYF-1206",
+  "at": "2026-10-07T16:39:10.692Z",
+  "member": {
+    "authUid": "CduWvOmFzySDzJsKRw5s0WFbemK2",
+    "memberNumber": "RYF-1178",
+    "firstName": "Dannii",
+    "lastName": "Delooze",
+    "email": "danniidelooze123@gmail.com",
+    "membershipTypeId": "",
+    "membershipTypeName": "",
+    "membershipStatus": "none",
+    "classCredits": 0,
+    "staffChecked": false,
+    "source": "free_account",
+    "searchTokens": [
+      "dannii",
+      "delooze",
+      "danniidelooze123@gmail.com",
+      "ryf-1178"
+    ],
+    "createdAt": {
+      "_seconds": 1785009588,
+      "_nanoseconds": 737000000
+    },
+    "termsAcceptedAt": {
+      "_seconds": 1785009588,
+      "_nanoseconds": 737000000
+    },
+    "appWelcomeSeenAt": {
+      "_seconds": 1785009593,
+      "_nanoseconds": 48000000
+    },
+    "nextOfKin": {
+      "name": "Mike Stuart",
+      "relationship": "Partner",
+      "phone": "07902001113"
+    },
+    "parq": {
+      "q1": false,
+      "q2": false,
+      "q3": false,
+      "q4": false,
+      "q5": false,
+      "q6": true,
+      "q7": false
+    },
+    "phone": "07383437804",
+    "dob": "1993-07-20",
+    "medicalDetails": "Lostartan 50mg for high blood pressure",
+    "postcode": "Wa29ng",
+    "addressLine": "34 Honister Avenue",
+    "medicalFlag": true,
+    "visitCount90d": 0,
+    "activityRank": null,
+    "staffCheckedBy": null,
+    "needsReview": true,
+    "reviewReason": "New account created",
+    "staffCheckedAt": null,
+    "reviewRequestedAt": {
+      "_seconds": 1785068312,
+      "_nanoseconds": 628000000
+    },
+    "updatedAt": {
+      "_seconds": 1785068312,
+      "_nanoseconds": 628000000
+    },
+    "activityRankOutOf": 68
+  },
+  "notes": [],
+  "statusHistory": []
+}

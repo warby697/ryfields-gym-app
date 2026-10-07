@@ -3,6 +3,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 import { writeAudit } from '../shared/audit.js';
 import { requireStaff } from '../shared/auth.js';
+import { billingEmail, queueEmail } from '../shared/emailOutbox.js';
 // Who needs a word, and a message ready to send them.
 //
 // On 2026-10-07 we found 95 of 151 paying members had never scanned in since
@@ -42,6 +43,8 @@ function suggestion(group, member) {
             return `Hi ${name}, it's Paul from Ryfields Gym. Your card payment hasn't gone through, which is normally just a card that's expired or been replaced. I can send you a link to put a new one on, takes a minute and you don't need to log in. Want me to send it over?`;
         case 'payment_stuck':
             return `Hi ${name}, Paul from Ryfields Gym here. Your membership payment has bounced a few times now and I wanted to check nothing's up before it goes any further. If you've changed banks or the details need updating, I can get that sorted in a couple of minutes. And if money's a bit tight at the moment, tell me and we'll pause it rather than you having failed payments stacking up.`;
+        case 'tidy_up':
+            return '';
         case 'unfinished':
             return `Hi ${name}, Paul from Ryfields Gym. You started setting an account up with us but never finished it off. Did you still want to join? Takes about two minutes and I can help you through it.`;
         default:
@@ -53,10 +56,11 @@ const DAY = 86400000;
 export const chaseList = onCall({ enforceAppCheck: true }, async (request) => {
     requireStaff(request);
     const db = getFirestore();
-    const [members, visits, orders] = await Promise.all([
+    const [members, visits, orders, payments] = await Promise.all([
         db.collection('members').get(),
         db.collection('visits').get(),
-        db.collection('shopOrders').where('status', '==', 'paid').get(),
+        db.collection('shopOrders').get(),
+        db.collection('payments').get(),
     ]);
     const lastVisit = new Map();
     const visitCount = new Map();
@@ -69,10 +73,55 @@ export const chaseList = onCall({ enforceAppCheck: true }, async (request) => {
         if (at > (lastVisit.get(id) || 0))
             lastVisit.set(id, at);
     }
-    const buyers = new Set(orders.docs.map(order => String(order.get('memberId') || '')));
+    // Anyone who has bought anything or paid us anything is a customer, not an
+    // abandoned signup. Class pass buyers were turning up on the list to chase.
+    const spent = new Set();
+    for (const order of orders.docs)
+        spent.add(String(order.get('memberId') || ''));
+    for (const payment of payments.docs)
+        spent.add(String(payment.get('memberId') || ''));
+    // Two records for the same person, one of them empty, is the other reason
+    // somebody shows up as never having joined. Dannii had exactly that.
+    const tidy = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const used = (id, credits) => visitCount.has(id) || spent.has(id) || credits > 0;
+    const byName = new Map();
+    const byMobile = new Map();
+    for (const person of members.docs) {
+        const fullName = tidy(`${person.get('firstName') || ''} ${person.get('lastName') || ''}`);
+        const mobile = whatsappNumber(person.get('phone'));
+        if (fullName)
+            byName.set(fullName, [...(byName.get(fullName) || []), person.id]);
+        if (mobile)
+            byMobile.set(mobile, [...(byMobile.get(mobile) || []), person.id]);
+    }
+    const record = new Map(members.docs.map(person => [person.id, person]));
+    const looksLikeADuplicate = (person) => {
+        const fullName = tidy(`${person.get('firstName') || ''} ${person.get('lastName') || ''}`);
+        const surname = tidy(person.get('lastName'));
+        const mobile = whatsappNumber(person.get('phone'));
+        const siblings = new Set([...(byName.get(fullName) || []), ...(mobile ? byMobile.get(mobile) || [] : [])]);
+        for (const id of siblings) {
+            if (id === person.id)
+                continue;
+            const other = record.get(id);
+            if (!other)
+                continue;
+            // A shared mobile is often a parent's number on a young person's record, so
+            // that only counts when the surname matches too.
+            const sameName = tidy(`${other.get('firstName') || ''} ${other.get('lastName') || ''}`) === fullName;
+            if (!sameName && tidy(other.get('lastName')) !== surname)
+                continue;
+            if (used(id, Number(other.get('classCredits') || 0)) || other.get('membershipTypeId'))
+                return true;
+        }
+        return false;
+    };
     const now = Date.now();
     const rows = [];
     for (const member of members.docs) {
+        // A record already merged into another one is nobody's job any more.
+        if (member.get('duplicateOfMemberId'))
+            continue;
         const status = String(member.get('membershipStatus') || '');
         const joined = member.get('createdAt')?.toMillis?.() || 0;
         const seen = lastVisit.get(member.id) || 0;
@@ -94,8 +143,8 @@ export const chaseList = onCall({ enforceAppCheck: true }, async (request) => {
             group = 'never_been';
         else if (paying && seen && seen < now - 21 * DAY)
             group = 'quiet';
-        else if (status === 'none' && !visited && !buyers.has(member.id) && joined < now - 3 * DAY)
-            group = 'unfinished';
+        else if (status === 'none' && !used(member.id, Number(member.get('classCredits') || 0)) && joined < now - 3 * DAY)
+            group = looksLikeADuplicate(member) || /\btest\b/i.test(String(member.get('firstName') || '')) ? 'tidy_up' : 'unfinished';
         if (!group)
             continue;
         // Somebody spoken to recently is left alone for a month.
@@ -115,6 +164,7 @@ export const chaseList = onCall({ enforceAppCheck: true }, async (request) => {
             lastBounceOn: lastBounce ? new Date(lastBounce).toISOString().slice(0, 10) : null,
             payingSince: paying && joined ? Math.round((now - joined) / DAY) : null,
             isYoungPerson: Boolean(member.get('linkedAdultMemberId')),
+            tidyOnly: group === 'tidy_up',
             message: suggestion(group, member),
         });
     }
@@ -146,4 +196,41 @@ export const markChased = onCall({ enforceAppCheck: true }, async (request) => {
     });
     await writeAudit(request.auth.uid, 'member.chased', 'member', ref.id, null, { outcome });
     return { ok: true };
+});
+// Sending the same message as an email, for the ones who are not on WhatsApp.
+//
+// The app sends it itself rather than opening his mail app, because half the
+// point is that he can work down the list on his phone in one go.
+const emailSchema = z.object({ memberId: z.string().min(1), message: z.string().trim().min(10).max(2000), subject: z.string().trim().max(200).optional() });
+export const sendChaseEmail = onCall({ enforceAppCheck: true }, async (request) => {
+    requireStaff(request);
+    const input = emailSchema.safeParse(request.data);
+    if (!input.success)
+        throw new HttpsError('invalid-argument', 'That message cannot be sent as it is.');
+    const db = getFirestore(), ref = db.collection('members').doc(input.data.memberId);
+    const member = await ref.get();
+    if (!member.exists)
+        throw new HttpsError('not-found', 'Member not found.');
+    // A young person's membership is paid for by the adult on their account, so
+    // that is who hears about it.
+    const to = billingEmail(member);
+    if (!to)
+        throw new HttpsError('failed-precondition', 'There is no email address on this account.');
+    // The message is written as a WhatsApp message, opening with "Hi Dave,". The
+    // email template adds that greeting itself, so it would say it twice.
+    const body = input.data.message.replace(/^\s*Hi\b[^,]*,\s*/i, '');
+    await queueEmail(db, `chase-${ref.id}-${Date.now()}`, {
+        kind: 'urgent_notice', to, firstName: first(member), signoff: 'Paul & Becky',
+        variables: { subject: input.data.subject || 'A quick word from Ryfields Gym', message: body },
+    });
+    await ref.update({
+        lastChasedAt: FieldValue.serverTimestamp(), lastChaseOutcome: 'emailed',
+        lastChaseNote: null, updatedAt: FieldValue.serverTimestamp(),
+    });
+    await ref.collection('notes').add({
+        body: `Emailed about not coming in or paying: "${body.slice(0, 200)}"`,
+        source: 'chase_list', authorUid: request.auth.uid, createdAt: FieldValue.serverTimestamp(),
+    });
+    await writeAudit(request.auth.uid, 'member.chased.email', 'member', ref.id, null, { to });
+    return { ok: true, sentTo: to };
 });

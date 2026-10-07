@@ -1,5 +1,5 @@
 import './config.js';
-export { chaseList, markChased } from './callable/chaseList.js';
+export { chaseList, markChased, sendChaseEmail } from './callable/chaseList.js';
 export { myFamily, addYoungPersonToMyAccount, setResponsibleAdult, acknowledgeCancellation, addMemberNote, claimMembership, completeRegistration, createFreeAccount, createMember, dismissAppWelcome, grantClassCredits, linkMemberAccount, selectMembershipPlan, setMemberChecked, setMemberJourney, updateGoalProgress, updateMember, updateOwnProfile } from './callable/members.js';
 export { changeMembershipStatus, saveMembershipType } from './callable/memberships.js';
 export { cancelMembership, restartMembershipForMember, suspendMembership } from './callable/membershipControl.js';

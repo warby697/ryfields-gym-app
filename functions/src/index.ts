@@ -2,7 +2,7 @@ import './config.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 const projectId=process.env.FIREBASE_ADMIN_PROJECT_ID,clientEmail=process.env.FIREBASE_ADMIN_CLIENT_EMAIL,privateKey=process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g,'\n')
 if(!getApps().length)initializeApp(projectId&&clientEmail&&privateKey?{credential:cert({projectId,clientEmail,privateKey})}:undefined)
-export { chaseList,markChased } from './callable/chaseList.js'
+export { chaseList,markChased,sendChaseEmail } from './callable/chaseList.js'
 export { myFamily,addYoungPersonToMyAccount,setResponsibleAdult,acknowledgeCancellation,addMemberNote,claimMembership,completeRegistration,createFreeAccount,createMember,dismissAppWelcome,grantClassCredits,linkMemberAccount,selectMembershipPlan,setMemberChecked,setMemberJourney,updateGoalProgress,updateMember,updateOwnProfile } from './callable/members.js'
 export { changeMembershipStatus, saveMembershipType } from './callable/memberships.js'
 export { cancelMembership,restartMembershipForMember,suspendMembership } from './callable/membershipControl.js'

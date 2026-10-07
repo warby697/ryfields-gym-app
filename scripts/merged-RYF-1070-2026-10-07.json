@@ -1,0 +1,66 @@
+{
+  "droppedFrom": "RYF-1070",
+  "keptAs": "RYF-1187",
+  "at": "2026-10-07T16:39:11.526Z",
+  "member": {
+    "firstName": "Gary",
+    "lastName": "Jones",
+    "email": "",
+    "phone": "",
+    "dob": "",
+    "addressLine": "",
+    "postcode": "",
+    "membershipTypeId": "gym",
+    "membershipTypeName": "Gym Membership",
+    "priceMinor": 2050,
+    "legacyPlanLabel": "£20.50",
+    "paymentProvider": "gocardless",
+    "paymentNote": "",
+    "memberNumber": "RYF-1070",
+    "source": "import",
+    "reviewFlags": [
+      "no_email"
+    ],
+    "searchTokens": [
+      "gary",
+      "jones",
+      "ryf-1070"
+    ],
+    "createdAt": {
+      "_seconds": 1784479230,
+      "_nanoseconds": 628000000
+    },
+    "visitCount90d": 0,
+    "activityRank": null,
+    "lastWeeklyCreditKey": "2026-08-02",
+    "classCredits": 3,
+    "needsReview": false,
+    "mergedIntoMemberId": "feaVu8IeMzkimppfUZ4s",
+    "reviewReason": "Membership ended 2026-08-24: buys day passes instead",
+    "membershipStatus": "cancelled",
+    "cancellationAcknowledged": true,
+    "cancellationAcknowledgedAt": {
+      "_seconds": 1787674483,
+      "_nanoseconds": 551000000
+    },
+    "cancellationAcknowledgedBy": "paul",
+    "updatedAt": {
+      "_seconds": 1787674483,
+      "_nanoseconds": 551000000
+    },
+    "activityRankOutOf": 68
+  },
+  "notes": [],
+  "statusHistory": [
+    {
+      "from": "active",
+      "to": "cancelled",
+      "reason": "Does not want a membership, buys day passes",
+      "source": "manual",
+      "effectiveAt": {
+        "_seconds": 1787589587,
+        "_nanoseconds": 946000000
+      }
+    }
+  ]
+}
