@@ -513,3 +513,22 @@ img,svg{max-width:100%}
 .checkout-modal{width:min(560px,100%);max-height:92vh;overflow-y:auto}
 .checkout-modal .field-hint{margin:0 0 14px;color:var(--muted)}
 .checkout-holder{min-height:360px;margin-top:6px}
+
+/* Who needs a word (Oct 2026): the chase list, grouped and collapsible. */
+.chase-group{padding:0;overflow:hidden}
+.chase-group-head{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:16px 18px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.chase-group-head h2{margin:0 0 4px;font-size:18px}
+.chase-group-head p{margin:0;font-size:13px;opacity:.75;line-height:1.45}
+.chase-count{flex:0 0 auto;min-width:40px;text-align:center;padding:6px 10px;border-radius:999px;background:#e2f0d4;color:#2f5720;font-size:16px}
+.chase-count.none{background:#eceee8;color:#5c6657}
+.chase-list{list-style:none;margin:0;padding:0 18px 18px;display:flex;flex-direction:column;gap:12px}
+.chase-list li{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line,#e2e7dd);border-radius:14px}
+.chase-who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.chase-who strong{font-size:16px}
+.chase-message{width:100%;min-height:92px;resize:vertical;font:inherit;font-size:14px;line-height:1.5;padding:10px 12px;border:1px solid var(--line,#e2e7dd);border-radius:10px;background:var(--panel,#fff);color:inherit}
+.chase-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chase-actions .primary,.chase-actions .secondary{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.chase-actions svg{width:16px;height:16px}
+@media (max-width:620px){.chase-group-head{padding:14px}.chase-list{padding:0 14px 14px}}
+
+.chase-tip{margin:-6px 0 14px;line-height:1.5;max-width:70ch}

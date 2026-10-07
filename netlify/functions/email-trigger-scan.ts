@@ -46,6 +46,27 @@ export default async()=>{const db=getFirestore(),cutoff=Timestamp.fromMillis(Dat
     await queueEmail(db,`finish-dd-${person.id}`,{kind:'finish_direct_debit',to:billingEmail(person),
       firstName:String(person.get('firstName')||''),signoff:'Paul & Becky',variables:{}})
   }
+  // Getting a new member through the door in their first fortnight is the whole
+  // game: the ones who came twice early are the ones still training now, and 24
+  // of the 28 who cancelled in September had never been in once.
+  const fortnight=Timestamp.fromMillis(Date.now()-14*86400000)
+  for(const person of (await safe('new members',()=>db.collection('members').where('createdAt','>=',fortnight).get(),{docs:[]} as never)).docs){
+    const status=String(person.get('membershipStatus')||''),joined=person.get('createdAt')?.toMillis?.()||0
+    const age=Date.now()-joined
+    if(age<3*86400000)continue
+    const beenIn=!(await safe('visits for a new member',()=>db.collection('visits').where('memberId','==',person.id).limit(1).get(),{empty:true} as never)).empty
+    if(beenIn)continue
+    const to=billingEmail(person),firstName=String(person.get('firstName')||'')
+    if(['active','payment_failed'].includes(status)){
+      // One at three days, a straighter one at ten. Never both at once.
+      if(age>10*86400000)await queueEmail(db,`not-been-yet-${person.id}`,{kind:'not_been_yet',to,firstName,signoff:'Paul & Becky',variables:{}})
+      else await queueEmail(db,`first-visit-${person.id}`,{kind:'first_visit_nudge',to,firstName,signoff:'Paul & Becky',variables:{}})
+    }else if(status==='none'){
+      // An account that never picked a membership was chased by nothing at all.
+      const bought=!(await safe('orders for a new account',()=>db.collection('shopOrders').where('memberId','==',person.id).where('status','==','paid').limit(1).get(),{empty:true} as never)).empty
+      if(!bought)await queueEmail(db,`unfinished-account-${person.id}`,{kind:'account_unfinished',to,firstName,signoff:'Paul & Becky',variables:{}})
+    }
+  }
   const joinCutoff=Timestamp.fromMillis(Date.now()-30*86400000)
   const settleWindow=Date.now()-2*86400000
   const spenders=new Set<string>()
