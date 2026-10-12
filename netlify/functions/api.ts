@@ -3,7 +3,7 @@ import { getFirestore,FieldValue } from 'firebase-admin/firestore'
 import * as backend from '../../functions/lib/index.js'
 
 const allowed=new Set([
-  'chaseList','markChased','sendChaseEmail',
+  'chaseList','markChased','sendChaseEmail','blockPerson','unblockPerson',
   'bootstrapAdmin',
   'addMemberNote','claimMembership','completeRegistration','createFreeAccount','createMember','dismissAppWelcome','selectMembershipPlan','updateMember','updateOwnProfile',
   'setMemberChecked','linkMemberAccount','acknowledgeCancellation','setMemberJourney','updateGoalProgress','saveEvent','deleteEvent','submitSessionFeedback','grantClassCredits','setResponsibleAdult','addYoungPersonToMyAccount','myFamily','gymOccupancy','listArticles','getArticle','suspendMembership','cancelMembership','restartMembershipForMember','startMembershipCardCheckout',

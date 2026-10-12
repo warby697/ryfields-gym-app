@@ -10,3 +10,14 @@ export declare const sendChaseEmail: import("firebase-functions/v2/https").Calla
     ok: boolean;
     sentTo: string;
 }>, unknown>;
+export declare const blockPerson: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+    matchedOn: {
+        email: boolean;
+        mobile: boolean;
+        nameAndDob: boolean;
+    };
+}>, unknown>;
+export declare const unblockPerson: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;

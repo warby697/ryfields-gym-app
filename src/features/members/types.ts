@@ -9,6 +9,7 @@ export type Member = {
   phone?: string
   membershipTypeId: string
   membershipTypeName?: string
+  blockedFromRejoining?:boolean
   membershipStatus: MembershipStatus
   createdAt?: { toDate(): Date } | Date
   staffChecked?: boolean

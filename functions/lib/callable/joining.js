@@ -1,6 +1,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
+import { assertNotBlocked } from '../shared/blocked.js';
 // Joining: first month on a card, Direct Debit from then on.
 //
 // A new Direct Debit takes 7 to 10 days to collect anything, so a joiner can be
@@ -30,6 +31,7 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
     const isResponsibleAdult = Boolean(callerMemberId) && member.get('linkedAdultMemberId') === callerMemberId;
     if (!isTheirOwn && !isResponsibleAdult && !['staff', 'admin'].includes(String(request.auth.token.role)))
         throw new HttpsError('permission-denied', 'You cannot pay for this account.');
+    await assertNotBlocked(db, { firstName: member.get('firstName'), lastName: member.get('lastName'), dob: member.get('dob'), email: member.get('email'), phone: member.get('phone') }, 'start a membership');
     const typeId = String(member.get('membershipTypeId') || '');
     const type = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null;
     if (!type?.exists || type.get('active') === false)

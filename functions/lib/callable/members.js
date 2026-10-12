@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
+import { assertNotBlocked } from '../shared/blocked.js';
 import { writeAudit } from '../shared/audit.js';
 import { requireAdmin, requireStaff } from '../shared/auth.js';
 import { getAuth } from 'firebase-admin/auth';
@@ -98,7 +99,7 @@ const selectPlanSchema = z.object({ memberId: z.string().min(1), membershipTypeI
 export const selectMembershipPlan = onCall({ enforceAppCheck: true }, async (request) => { if (!request.auth)
     throw new HttpsError('unauthenticated', 'Sign-in is required.'); const p = selectPlanSchema.safeParse(request.data); if (!p.success)
     throw new HttpsError('invalid-argument', 'Choose a valid membership.'); const db = getFirestore(), ref = db.collection('members').doc(p.data.memberId), [member, type] = await Promise.all([ref.get(), db.collection('membershipTypes').doc(p.data.membershipTypeId).get()]); if (!member.exists || member.get('authUid') !== request.auth.uid)
-    throw new HttpsError('permission-denied', 'You cannot change this account.'); if (!['none', 'cancelled'].includes(String(member.get('membershipStatus') || 'none')))
+    throw new HttpsError('permission-denied', 'You cannot change this account.'); await assertNotBlocked(db, { firstName: member.get('firstName'), lastName: member.get('lastName'), dob: member.get('dob'), email: member.get('email'), phone: member.get('phone') }, 'start a membership'); if (!['none', 'cancelled'].includes(String(member.get('membershipStatus') || 'none')))
     throw new HttpsError('failed-precondition', 'This account already has a membership.'); if (!type.exists || type.get('active') === false)
     throw new HttpsError('failed-precondition', 'That membership is unavailable.'); await ref.update({ membershipTypeId: p.data.membershipTypeId, membershipTypeName: type.get('name') || p.data.membershipTypeId, membershipStatus: 'pending_payment', ...reviewUpdate(`Membership selected: ${String(type.get('name') || p.data.membershipTypeId)}`), updatedAt: FieldValue.serverTimestamp() }); return { ok: true }; });
 export const claimMembership = onCall({ enforceAppCheck: true }, async (request) => { if (!request.auth)

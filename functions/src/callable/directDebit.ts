@@ -38,6 +38,8 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async request 
   if (String(snap.get('membershipStatus') || '') === 'pending_payment' && !snap.get('cardFirstMonthPaidAt'))
     throw new HttpsError('failed-precondition', 'The first month is paid by card, and the Direct Debit is set up after that. Open the app and it will show you the card payment.')
 
+  await assertNotBlocked(db, { firstName:snap.get('firstName'),lastName:snap.get('lastName'),dob:snap.get('dob'),email:snap.get('email'),phone:snap.get('phone') }, 'set up a Direct Debit')
+
   const typeId = String(snap.get('membershipTypeId') || '')
   const type = await db.collection('membershipTypes').doc(typeId).get()
   if (!type.exists) throw new HttpsError('failed-precondition', 'Membership type not found.')
@@ -65,3 +67,4 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async request 
   return { authorisationUrl: flow.authorisation_url }
 })
 import '../config.js'
+import { assertNotBlocked } from '../shared/blocked.js'

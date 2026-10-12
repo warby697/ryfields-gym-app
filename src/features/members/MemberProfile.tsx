@@ -1,6 +1,6 @@
 import { ArrowLeft, Phone, Save } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { cancelMembership, restartMembership, suspendMembership, acknowledgeCancellation, addMemberNote, grantClassCredits, linkMemberAccount, recordCashPayment, setCashSchedule, setMemberChecked, subscribeToMemberFeedback, subscribeToMemberNotes, subscribeToStatusHistory, toDate, updateMember, type FeedbackEntry, type MemberNote, type StatusHistory } from './memberService'
+import { cancelMembership, restartMembership, suspendMembership, acknowledgeCancellation, addMemberNote, grantClassCredits, linkMemberAccount, recordCashPayment, setCashSchedule, setMemberChecked, subscribeToMemberFeedback, subscribeToMemberNotes, subscribeToStatusHistory, toDate, updateMember, type FeedbackEntry, type MemberNote, type StatusHistory, blockFromRejoining, liftBlock } from './memberService'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db, firebaseConfigured, functions } from '../../lib/firebase'
 import { httpsCallable } from '../../lib/netlifyFunctions'
@@ -125,14 +125,29 @@ function ageFrom(dob:string,onTeenPlan:boolean){
 }
 
 function MembershipControls({member,onChange}:{member:Member;onChange(m:Member):void}){
-  const[mode,setMode]=useState<'none'|'suspend'|'cancel'>('none')
+  const[mode,setMode]=useState<'none'|'suspend'|'cancel'|'block'>('none')
   const[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
   const status=member.membershipStatus
   const suspended=status==='suspended',cancelled=status==='cancelled'
+  const blocked=member.blockedFromRejoining===true
   const canAct=['active','payment_failed'].includes(status)
-  async function run(kind:'suspend'|'cancel'|'restart'){
+  async function run(kind:'suspend'|'cancel'|'restart'|'block'|'unblock'){
     setBusy(true);setMessage('')
     try{
+      if(kind==='block'){
+        await blockFromRejoining(member.id,reason.trim()||'Blocked by staff')
+        onChange({...member,blockedFromRejoining:true})
+        setMode('none');setReason('')
+        setMessage('Blocked. They cannot start another membership or scan in, and you will get an email if they try.')
+        return
+      }
+      if(kind==='unblock'){
+        await liftBlock(member.id)
+        onChange({...member,blockedFromRejoining:false})
+        setMode('none');setReason('')
+        setMessage('Block lifted. They can join again.')
+        return
+      }
       const call=kind==='suspend'?suspendMembership:kind==='cancel'?cancelMembership:restartMembership
       const result=await call(member.id,reason.trim()||(kind==='suspend'?'Suspended by staff':kind==='cancel'?'Cancelled by staff':'Restarted by staff'))
       onChange({...member,membershipStatus:kind==='cancel'?'cancelled':kind==='suspend'?'suspended':'active'})
@@ -141,7 +156,16 @@ function MembershipControls({member,onChange}:{member:Member;onChange(m:Member):
     }catch(err){setMessage(err instanceof Error&&err.message?err.message:'That could not be done just now.')}
     finally{setBusy(false)}
   }
-  if(cancelled)return message?<p className="review-note">{message}</p>:null
+  // A cancelled member still needs blocking sometimes, which is the whole point.
+  if(cancelled&&!blocked&&mode!=='block')return <div className="membership-controls">
+    {message&&<p className="review-note">{message}</p>}
+    <div className="head-actions"><button className="secondary subtle" disabled={busy} onClick={()=>setMode('block')}>Block from rejoining</button></div>
+  </div>
+  if(cancelled&&blocked)return <div className="membership-controls">
+    <p className="review-note">Blocked from rejoining. They cannot start another membership or scan in, and you get an email if they try.</p>
+    {message&&<p className="review-note">{message}</p>}
+    <div className="head-actions"><button className="secondary subtle" disabled={busy} onClick={()=>void run('unblock')}>{busy?'Working…':'Lift the block'}</button></div>
+  </div>
   return <div className="membership-controls">
     {suspended&&<p className="review-note">Suspended. Payments are paused and nothing is being collected. It all starts again by itself the next time they scan in at the door.</p>}
     {message&&<p className="review-note">{message}</p>}
@@ -149,13 +173,18 @@ function MembershipControls({member,onChange}:{member:Member;onChange(m:Member):
       {suspended&&<button className="secondary" disabled={busy} onClick={()=>run('restart')}>{busy?'Restarting…':'Restart now'}</button>}
       {canAct&&<button className="secondary" disabled={busy} onClick={()=>setMode('suspend')}>Suspend</button>}
       <button className="secondary subtle" disabled={busy} onClick={()=>setMode('cancel')}>Cancel membership</button>
+      {blocked
+        ? <button className="secondary subtle" disabled={busy} onClick={()=>void run('unblock')}>Lift the block</button>
+        : <button className="secondary subtle" disabled={busy} onClick={()=>setMode('block')}>Block from rejoining</button>}
     </div>:<div className="control-confirm">
       <p>{mode==='suspend'
         ?'Their payments stop until they come back. No email is sent, and they restart automatically when they next scan in.'
+        :mode==='block'
+        ?'They will not be able to start another membership or scan in at the door, and signing up again with a different email address will not get round it. They are told to speak to you or Becky, and you get an email the moment they try. Nothing is sent to them now.'
         :'Their payments stop for good and they get an email confirming it, telling them they are welcome back any time.'}</p>
-      <label>Reason (kept on their record)<input value={reason} onChange={e=>setReason(e.target.value)} placeholder={mode==='suspend'?'Going travelling for a few months':'Moving away'}/></label>
+      <label>Reason (kept on their record)<input value={reason} onChange={e=>setReason(e.target.value)} placeholder={mode==='suspend'?'Going travelling for a few months':mode==='block'?'Fifth membership, trained every time, never paid':'Moving away'}/></label>
       <div className="head-actions">
-        <button className="primary" disabled={busy} onClick={()=>run(mode)}>{busy?'Working…':mode==='suspend'?'Suspend membership':'Cancel and send the email'}</button>
+        <button className="primary" disabled={busy} onClick={()=>void run(mode)}>{busy?'Working…':mode==='suspend'?'Suspend membership':mode==='block'?'Block them':'Cancel and send the email'}</button>
         <button className="secondary subtle" disabled={busy} onClick={()=>{setMode('none');setReason('')}}>Back</button>
       </div>
     </div>}

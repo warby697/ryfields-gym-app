@@ -1,0 +1,70 @@
+{
+  "droppedFrom": "RYF-1225",
+  "keptAs": "RYF-1156",
+  "at": "2026-10-12T10:33:12.495Z",
+  "member": {
+    "authUid": "epJ7zQAoZuXcebLrLNnauJt56j53",
+    "memberNumber": "RYF-1225",
+    "firstName": "Gemma",
+    "lastName": "Christie",
+    "email": "gemmachristie855@gmail.com",
+    "phone": "07428769267",
+    "dob": "1990-03-15",
+    "addressLine": "22 Woodpecker Close",
+    "postcode": "WA36RQ",
+    "membershipTypeId": "gym",
+    "membershipTypeName": "Gym Membership",
+    "membershipStatus": "pending_payment",
+    "nextOfKin": {
+      "name": "Stephen christie",
+      "relationship": "Father",
+      "phone": "07463331076"
+    },
+    "parq": {
+      "q1": false,
+      "q2": false,
+      "q3": false,
+      "q4": false,
+      "q5": false,
+      "q6": false,
+      "q7": false
+    },
+    "medicalFlag": false,
+    "medicalDetails": "",
+    "marketingConsent": true,
+    "staffChecked": false,
+    "staffCheckedAt": null,
+    "staffCheckedBy": null,
+    "needsReview": true,
+    "source": "self_registration",
+    "searchTokens": [
+      "gemma",
+      "christie",
+      "gemmachristie855@gmail.com",
+      "ryf-1225"
+    ],
+    "createdAt": {
+      "_seconds": 1791794451,
+      "_nanoseconds": 621000000
+    },
+    "termsAcceptedAt": {
+      "_seconds": 1791794451,
+      "_nanoseconds": 621000000
+    },
+    "appWelcomeSeenAt": {
+      "_seconds": 1791794455,
+      "_nanoseconds": 205000000
+    },
+    "reviewReason": "Profile updated: first name, last name, email, phone, address, postcode, date of birth, next of kin, health questionnaire, medical details",
+    "reviewRequestedAt": {
+      "_seconds": 1791799935,
+      "_nanoseconds": 322000000
+    },
+    "updatedAt": {
+      "_seconds": 1791799935,
+      "_nanoseconds": 322000000
+    }
+  },
+  "notes": [],
+  "statusHistory": []
+}

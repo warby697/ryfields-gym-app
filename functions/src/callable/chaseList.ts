@@ -3,6 +3,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
 import { writeAudit } from '../shared/audit.js'
 import { requireStaff } from '../shared/auth.js'
+import { blockKeys } from '../shared/blocked.js'
 import { billingEmail, queueEmail } from '../shared/emailOutbox.js'
 
 // Who needs a word, and a message ready to send them.
@@ -229,4 +230,57 @@ export const sendChaseEmail = onCall({ enforceAppCheck: true }, async request =>
   })
   await writeAudit(request.auth!.uid, 'member.chased.email', 'member', ref.id, null, { to })
   return { ok: true, sentTo: to }
+})
+
+// Blocking somebody from coming back, and letting them back in again.
+//
+// The block is held against their details rather than their record, because a
+// new signup with a different email address makes a brand new record.
+const blockSchema = z.object({ memberId: z.string().min(1), reason: z.string().trim().min(3).max(500) })
+
+export const blockPerson = onCall({ enforceAppCheck: true }, async request => {
+  requireStaff(request)
+  const input = blockSchema.safeParse(request.data)
+  if (!input.success) throw new HttpsError('invalid-argument', 'Say why they are being blocked.')
+  const db = getFirestore(), ref = db.collection('members').doc(input.data.memberId)
+  const member = await ref.get()
+  if (!member.exists) throw new HttpsError('not-found', 'Member not found.')
+  const keys = blockKeys({
+    firstName: member.get('firstName'), lastName: member.get('lastName'),
+    dob: member.get('dob'), email: member.get('email'), phone: member.get('phone'),
+  })
+  if (!keys.emailKey && !keys.phoneKey && !(keys.nameKey && keys.dob))
+    throw new HttpsError('failed-precondition', 'We need an email, a mobile number, or a date of birth on their record first, or there is nothing to recognise them by next time.')
+
+  const block = await db.collection('blockedPeople').add({
+    firstName: String(member.get('firstName') || ''), lastName: String(member.get('lastName') || ''),
+    nameKey: keys.nameKey, dob: keys.dob,
+    emails: keys.emailKey ? [keys.emailKey] : [], phones: keys.phoneKey ? [keys.phoneKey] : [],
+    memberIds: [ref.id], memberNumbers: [String(member.get('memberNumber') || '')],
+    reason: input.data.reason, blockedByUid: request.auth!.uid,
+    blockedAt: FieldValue.serverTimestamp(), liftedAt: null,
+  })
+  await ref.update({ blockedFromRejoining: true, blockId: block.id, updatedAt: FieldValue.serverTimestamp() })
+  await ref.collection('notes').add({
+    body: `Blocked from rejoining: ${input.data.reason}`,
+    source: 'block', authorUid: request.auth!.uid, createdAt: FieldValue.serverTimestamp(),
+  })
+  await writeAudit(request.auth!.uid, 'member.block', 'member', ref.id, null, { reason: input.data.reason, matchedOn: keys })
+  return { ok: true, matchedOn: { email: Boolean(keys.emailKey), mobile: Boolean(keys.phoneKey), nameAndDob: Boolean(keys.nameKey && keys.dob) } }
+})
+
+export const unblockPerson = onCall({ enforceAppCheck: true }, async request => {
+  requireStaff(request)
+  const input = z.object({ memberId: z.string().min(1) }).safeParse(request.data)
+  if (!input.success) throw new HttpsError('invalid-argument', 'Which member?')
+  const db = getFirestore(), ref = db.collection('members').doc(input.data.memberId)
+  const member = await ref.get()
+  if (!member.exists) throw new HttpsError('not-found', 'Member not found.')
+  const blockId = String(member.get('blockId') || '')
+  // Lifted rather than deleted, so there is a record that it happened at all.
+  if (blockId) await db.collection('blockedPeople').doc(blockId).update({ liftedAt: FieldValue.serverTimestamp(), liftedByUid: request.auth!.uid })
+  await ref.update({ blockedFromRejoining: false, blockId: null, updatedAt: FieldValue.serverTimestamp() })
+  await ref.collection('notes').add({ body: 'Block lifted. They can join again.', source: 'block', authorUid: request.auth!.uid, createdAt: FieldValue.serverTimestamp() })
+  await writeAudit(request.auth!.uid, 'member.unblock', 'member', ref.id, null, null)
+  return { ok: true }
 })

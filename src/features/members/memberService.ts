@@ -26,6 +26,17 @@ export const suspendMembership = control('suspendMembership')
 export const cancelMembership = control('cancelMembership')
 // Staff doing by hand what the door does automatically when they next scan in.
 export const restartMembership = control('restartMembershipForMember')
+// Stops them starting another membership, and stops them at the door. Held
+// against their details rather than this record, because a new signup with a
+// different email address would otherwise walk straight round it.
+export async function blockFromRejoining(memberId: string, reason: string) {
+  if (!firebaseConfigured) return { ok: true }
+  return (await httpsCallable<{ memberId: string; reason: string }, { ok: boolean }>(functions, 'blockPerson')({ memberId, reason })).data
+}
+export async function liftBlock(memberId: string) {
+  if (!firebaseConfigured) return { ok: true }
+  return (await httpsCallable<{ memberId: string }, { ok: boolean }>(functions, 'unblockPerson')({ memberId })).data
+}
 
 export async function updateMember(memberId: string, changes: Partial<Pick<Member, 'firstName'|'lastName'|'email'|'phone'|'dob'>>) {
   if (!firebaseConfigured) return
