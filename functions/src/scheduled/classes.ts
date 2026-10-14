@@ -14,6 +14,11 @@ type Template = {
   bookingOpenDays: number
   cancellationCutoffMinutes: number
   active: boolean
+  // A class that starts later than today. Without this, adding next month’s
+  // class puts one in the diary this week.
+  startsFrom?: string
+  // And one that has finished, without having to remember to switch it off.
+  endsAfter?: string
 }
 
 function londonDateTime(dateKey: string, time: string) {
@@ -43,11 +48,15 @@ export const generateClassSessions = onSchedule(
     const candidates: Array<{ ref: DocumentReference; data: Record<string, unknown> }> = []
     for (const templateDoc of templates.docs) {
       const template = templateDoc.data() as Template
-      for (let offset = 0; offset < 21; offset++) {
+      // Five weeks of diary, so that members can book four weeks ahead and the
+      // sessions are already there when booking opens.
+      for (let offset = 0; offset < 35; offset++) {
         const date = new Date(today)
         date.setUTCDate(today.getUTCDate() + offset)
         if (date.getUTCDay() !== template.dayOfWeek) continue
         const key = dateKey(date)
+        if (template.startsFrom && key < template.startsFrom) continue
+        if (template.endsAfter && key > template.endsAfter) continue
         const startsMs = londonDateTime(key, template.startTime)
         const startsAt = Timestamp.fromMillis(startsMs)
         candidates.push({

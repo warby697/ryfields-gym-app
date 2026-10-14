@@ -23,12 +23,18 @@ export const generateClassSessions = onSchedule({ schedule: 'every day 01:15', t
     const candidates = [];
     for (const templateDoc of templates.docs) {
         const template = templateDoc.data();
-        for (let offset = 0; offset < 21; offset++) {
+        // Five weeks of diary, so that members can book four weeks ahead and the
+        // sessions are already there when booking opens.
+        for (let offset = 0; offset < 35; offset++) {
             const date = new Date(today);
             date.setUTCDate(today.getUTCDate() + offset);
             if (date.getUTCDay() !== template.dayOfWeek)
                 continue;
             const key = dateKey(date);
+            if (template.startsFrom && key < template.startsFrom)
+                continue;
+            if (template.endsAfter && key > template.endsAfter)
+                continue;
             const startsMs = londonDateTime(key, template.startTime);
             const startsAt = Timestamp.fromMillis(startsMs);
             candidates.push({

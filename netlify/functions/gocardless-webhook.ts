@@ -82,7 +82,7 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
         const card = await stripeCall(`/subscriptions/${cardSubscription}`)
         if (card?.current_period_end) startDate = new Date(Number(card.current_period_end) * 1000).toISOString().slice(0, 10)
       }
-      const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
+      const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: String(type.get('billingInterval') || 'monthly') === 'annual' ? 'yearly' : 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
       // A brand new Direct Debit cannot collect for several working days, so somebody
       // who leaves this until the end of their paid month asks for a date GoCardless
       // will refuse. Take its earliest date instead: a couple of free days is far

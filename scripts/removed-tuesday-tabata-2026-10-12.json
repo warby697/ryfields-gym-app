@@ -1,0 +1,258 @@
+{
+  "removedOn": "2026-10-12T13:15:14.485Z",
+  "changeover": "2026-10-20",
+  "template": {
+    "location": "Ryfields Gym",
+    "defaultCapacity": 20,
+    "cancellationCutoffMinutes": 120,
+    "active": true,
+    "dayOfWeek": 2,
+    "startTime": "18:00",
+    "createdAt": {
+      "_seconds": 1784586708,
+      "_nanoseconds": 304000000
+    },
+    "instructorNames": [
+      "Becky"
+    ],
+    "durationMinutes": 45,
+    "name": "Tabata",
+    "description": "Tabata is simple in design but powerful in results. Short bursts of 20 seconds work followed by 10 seconds rest, repeated across a variety of exercises that target strength, cardio and endurance.\n\nYou do not need to be at peak fitness to join in. Every exercise has options, and you go at a level that suits you.\n\nIt is challenging, it is sweaty, but it is over before you know it - and the results are worth it.\n\nCome and see how much you can get done in such a short time.",
+    "bookingOpenDays": 28,
+    "updatedAt": {
+      "_seconds": 1791810449,
+      "_nanoseconds": 254000000
+    }
+  },
+  "sessions": [
+    {
+      "id": "indoor-bootcamp_2026-10-20",
+      "data": {
+        "templateId": "indoor-bootcamp",
+        "nameSnapshot": "Tabata",
+        "descriptionSnapshot": "Tabata is simple in design but powerful in results. Short bursts of 20 seconds work followed by 10 seconds rest, repeated across a variety of exercises that target strength, cardio and endurance.\n\nYou do not need to be at peak fitness to join in. Every exercise has options, and you go at a level that suits you.\n\nIt is challenging, it is sweaty, but it is over before you know it - and the results are worth it.\n\nCome and see how much you can get done in such a short time.",
+        "startsAt": {
+          "_seconds": 1792515600,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1792518300,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "waitlistCount": 0,
+        "status": "scheduled",
+        "bookingClosesAt": {
+          "_seconds": 1792515600,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1792508400,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1790730914,
+          "_nanoseconds": 292000000
+        },
+        "bookedCount": 3,
+        "bookingOpensAt": {
+          "_seconds": 1790096400,
+          "_nanoseconds": 0
+        },
+        "updatedAt": {
+          "_seconds": 1791810450,
+          "_nanoseconds": 695000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "m3FXAsOrp9mnpNh1nb4L",
+          "data": {
+            "memberId": "m3FXAsOrp9mnpNh1nb4L",
+            "memberName": "Nina Dunwoody",
+            "memberNumber": "RYF-1092",
+            "status": "confirmed",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1791774136,
+              "_nanoseconds": 563000000
+            }
+          }
+        },
+        {
+          "id": "pCImKdVRk1bqXHMiadw1",
+          "data": {
+            "memberId": "pCImKdVRk1bqXHMiadw1",
+            "memberName": "Lorraine Bate",
+            "memberNumber": "RYF-1089",
+            "status": "confirmed",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1791641958,
+              "_nanoseconds": 50000000
+            }
+          }
+        },
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "status": "confirmed",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1791455076,
+              "_nanoseconds": 323000000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "indoor-bootcamp_2026-10-27",
+      "data": {
+        "templateId": "indoor-bootcamp",
+        "nameSnapshot": "Tabata",
+        "descriptionSnapshot": "Tabata is simple in design but powerful in results. Short bursts of 20 seconds work followed by 10 seconds rest, repeated across a variety of exercises that target strength, cardio and endurance.\n\nYou do not need to be at peak fitness to join in. Every exercise has options, and you go at a level that suits you.\n\nIt is challenging, it is sweaty, but it is over before you know it - and the results are worth it.\n\nCome and see how much you can get done in such a short time.",
+        "startsAt": {
+          "_seconds": 1793124000,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1793126700,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "status": "scheduled",
+        "bookingClosesAt": {
+          "_seconds": 1793124000,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1793116800,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1791335713,
+          "_nanoseconds": 589000000
+        },
+        "bookingOpensAt": {
+          "_seconds": 1790704800,
+          "_nanoseconds": 0
+        },
+        "updatedAt": {
+          "_seconds": 1791810451,
+          "_nanoseconds": 389000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "indoor-bootcamp_2026-11-03",
+      "data": {
+        "templateId": "indoor-bootcamp",
+        "nameSnapshot": "Tabata",
+        "descriptionSnapshot": "Tabata is simple in design but powerful in results. Short bursts of 20 seconds work followed by 10 seconds rest, repeated across a variety of exercises that target strength, cardio and endurance.\n\nYou do not need to be at peak fitness to join in. Every exercise has options, and you go at a level that suits you.\n\nIt is challenging, it is sweaty, but it is over before you know it - and the results are worth it.\n\nCome and see how much you can get done in such a short time.",
+        "startsAt": {
+          "_seconds": 1793728800,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1793731500,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "status": "scheduled",
+        "bookingOpensAt": {
+          "_seconds": 1791309600,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1793728800,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1793721600,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1791810712,
+          "_nanoseconds": 480000000
+        },
+        "updatedAt": {
+          "_seconds": 1791810712,
+          "_nanoseconds": 480000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "indoor-bootcamp_2026-11-10",
+      "data": {
+        "templateId": "indoor-bootcamp",
+        "nameSnapshot": "Tabata",
+        "descriptionSnapshot": "Tabata is simple in design but powerful in results. Short bursts of 20 seconds work followed by 10 seconds rest, repeated across a variety of exercises that target strength, cardio and endurance.\n\nYou do not need to be at peak fitness to join in. Every exercise has options, and you go at a level that suits you.\n\nIt is challenging, it is sweaty, but it is over before you know it - and the results are worth it.\n\nCome and see how much you can get done in such a short time.",
+        "startsAt": {
+          "_seconds": 1794333600,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1794336300,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "status": "scheduled",
+        "bookingOpensAt": {
+          "_seconds": 1791914400,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1794333600,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1794326400,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1791810712,
+          "_nanoseconds": 480000000
+        },
+        "updatedAt": {
+          "_seconds": 1791810712,
+          "_nanoseconds": 480000000
+        }
+      },
+      "bookings": []
+    }
+  ]
+}

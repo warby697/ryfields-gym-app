@@ -1,0 +1,1028 @@
+{
+  "removedOn": "2026-10-12T13:07:22.377Z",
+  "template": {
+    "durationMinutes": 60,
+    "location": "Ryfields Gym",
+    "defaultCapacity": 20,
+    "bookingOpenDays": 14,
+    "cancellationCutoffMinutes": 120,
+    "name": "Step",
+    "dayOfWeek": 4,
+    "startTime": "18:00",
+    "createdAt": {
+      "_seconds": 1784586709,
+      "_nanoseconds": 108000000
+    },
+    "instructorNames": [
+      "Becky"
+    ],
+    "description": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+    "endsAfter": "2026-10-14",
+    "active": false,
+    "updatedAt": {
+      "_seconds": 1791809116,
+      "_nanoseconds": 386000000
+    }
+  },
+  "sessions": [
+    {
+      "id": "step_2026-07-23",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1784826000,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1784829600,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1783616400,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1784826000,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1784818800,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784586716,
+          "_nanoseconds": 585000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "cancelledAt": {
+          "_seconds": 1784821527,
+          "_nanoseconds": 409000000
+        },
+        "cancelReason": "low_numbers",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1784821527,
+          "_nanoseconds": 409000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-07-30",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1785430800,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1785434400,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1784221200,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1785430800,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1785423600,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784586716,
+          "_nanoseconds": 758000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "cancelledAt": {
+          "_seconds": 1785426362,
+          "_nanoseconds": 478000000
+        },
+        "bookedCount": 0,
+        "cancelReason": "low_numbers",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1785426362,
+          "_nanoseconds": 478000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1784999142,
+              "_nanoseconds": 291000000
+            },
+            "cancelledAt": {
+              "_seconds": 1785426362,
+              "_nanoseconds": 478000000
+            },
+            "cancelReason": "class_cancelled_low_numbers",
+            "creditForfeited": false,
+            "status": "cancelled",
+            "cancellationEmail": {
+              "providerMessageId": "b1698815-be46-4959-a4d3-c42ccd202abd",
+              "recipient": "simba25@hotmail.co.uk",
+              "sentAt": {
+                "_seconds": 1785426363,
+                "_nanoseconds": 248000000
+              },
+              "status": "sent"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-08-06",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1786035600,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1786039200,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1784826000,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1786035600,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1786028400,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784586716,
+          "_nanoseconds": 891000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "cancelledAt": {
+          "_seconds": 1786031118,
+          "_nanoseconds": 554000000
+        },
+        "bookedCount": 0,
+        "cancelReason": "low_numbers",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1786031118,
+          "_nanoseconds": 554000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1784999179,
+              "_nanoseconds": 330000000
+            },
+            "cancelledAt": {
+              "_seconds": 1786031118,
+              "_nanoseconds": 554000000
+            },
+            "cancelReason": "class_cancelled_low_numbers",
+            "creditForfeited": false,
+            "status": "cancelled",
+            "cancellationEmail": {
+              "providerMessageId": "d6c4fef7-68d0-4381-bb1b-1fe26e203daa",
+              "recipient": "simba25@hotmail.co.uk",
+              "sentAt": {
+                "_seconds": 1786031119,
+                "_nanoseconds": 247000000
+              },
+              "status": "sent"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-08-13",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1786640400,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1786644000,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1785430800,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1786640400,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1786633200,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784596556,
+          "_nanoseconds": 898000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "cancelledByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+        "cancelledAt": {
+          "_seconds": 1784642490,
+          "_nanoseconds": 913000000
+        },
+        "cancelReason": "staff_absence",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1784642490,
+          "_nanoseconds": 913000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-08-20",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1787245200,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1787248800,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1786035600,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1787245200,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1787238000,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784596556,
+          "_nanoseconds": 898000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "cancelledByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+        "cancelledAt": {
+          "_seconds": 1787232539,
+          "_nanoseconds": 257000000
+        },
+        "cancelReason": "staff_absence",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1787232539,
+          "_nanoseconds": 257000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-08-27",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1787850000,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1787853600,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1786640400,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1787850000,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1787842800,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784596556,
+          "_nanoseconds": 898000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "cancelledByUid": "ubocCuRvxfejGlClq7v7xPt4MKp1",
+        "cancelledAt": {
+          "_seconds": 1787507079,
+          "_nanoseconds": 520000000
+        },
+        "cancelReason": "staff_absence",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1787507079,
+          "_nanoseconds": 520000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-09-03",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1788454800,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1788458400,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1787245200,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1788454800,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1788447600,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784596556,
+          "_nanoseconds": 898000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "bookedCount": 0,
+        "cancelledByUid": "oUZ22nSNwnbLOrc5xpqEGA6zPTg1",
+        "cancelledAt": {
+          "_seconds": 1788452112,
+          "_nanoseconds": 664000000
+        },
+        "cancelReason": "staff_absence",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1788452112,
+          "_nanoseconds": 664000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "GeIkNB1j1Eh4cymhebF1",
+          "data": {
+            "memberId": "GeIkNB1j1Eh4cymhebF1",
+            "memberName": "Emily Holford",
+            "memberNumber": "RYF-1194",
+            "position": null,
+            "usedCredit": true,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1788424326,
+              "_nanoseconds": 172000000
+            },
+            "creditRefunded": true,
+            "cancelledAt": {
+              "_seconds": 1788452106,
+              "_nanoseconds": 967000000
+            },
+            "cancelReason": "Removed from class register",
+            "cancelledByStaff": true,
+            "creditForfeited": false,
+            "status": "cancelled"
+          }
+        },
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1787507227,
+              "_nanoseconds": 712000000
+            },
+            "creditRefunded": false,
+            "cancelledAt": {
+              "_seconds": 1788452101,
+              "_nanoseconds": 80000000
+            },
+            "cancelReason": "Removed from class register",
+            "cancelledByStaff": true,
+            "creditForfeited": false,
+            "status": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-09-10",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "startsAt": {
+          "_seconds": 1789059600,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1789063200,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "capacity": 20,
+        "waitlistCount": 0,
+        "status": "scheduled",
+        "bookingOpensAt": {
+          "_seconds": 1787850000,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1789059600,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1789052400,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1784596556,
+          "_nanoseconds": 898000000
+        },
+        "instructorNames": [
+          "Becky"
+        ],
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "bookedCount": 3,
+        "updatedAt": {
+          "_seconds": 1789055699,
+          "_nanoseconds": 347000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "GeIkNB1j1Eh4cymhebF1",
+          "data": {
+            "memberId": "GeIkNB1j1Eh4cymhebF1",
+            "memberName": "Emily Holford",
+            "memberNumber": "RYF-1194",
+            "position": null,
+            "usedCredit": true,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1788949578,
+              "_nanoseconds": 942000000
+            },
+            "status": "attended"
+          }
+        },
+        {
+          "id": "LXEt3A9cykheqix7pJhB",
+          "data": {
+            "memberId": "LXEt3A9cykheqix7pJhB",
+            "memberName": "Nikki Barnett",
+            "memberNumber": "RYF-1001",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1789055699,
+              "_nanoseconds": 347000000
+            },
+            "status": "attended",
+            "updatedAt": {
+              "_seconds": 1789059064,
+              "_nanoseconds": 347000000
+            }
+          }
+        },
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1788203106,
+              "_nanoseconds": 282000000
+            },
+            "status": "attended",
+            "updatedAt": {
+              "_seconds": 1789058496,
+              "_nanoseconds": 141000000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-09-17",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1789664400,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1789668000,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1788454800,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1789664400,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1789657200,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1787879715,
+          "_nanoseconds": 774000000
+        },
+        "cancelledByUid": "paul",
+        "cancelledAt": {
+          "_seconds": 1789585770,
+          "_nanoseconds": 565000000
+        },
+        "bookedCount": 0,
+        "cancelReason": "staff",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1789585770,
+          "_nanoseconds": 565000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1788456617,
+              "_nanoseconds": 575000000
+            },
+            "cancellationEmail": {
+              "status": "sent",
+              "suppressed": true,
+              "reason": "Paul asked for no emails"
+            },
+            "cancelledAt": {
+              "_seconds": 1789585770,
+              "_nanoseconds": 565000000
+            },
+            "cancelReason": "staff",
+            "cancelledByStaff": true,
+            "creditForfeited": false,
+            "status": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-09-24",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1790269200,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1790272800,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1789059600,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1790269200,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1790262000,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1788484511,
+          "_nanoseconds": 526000000
+        },
+        "cancelledByUid": "admin-script",
+        "cancelledAt": {
+          "_seconds": 1790243338,
+          "_nanoseconds": 987000000
+        },
+        "bookedCount": 0,
+        "cancelReason": "Timetable change: Step cancelled this week",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1790243338,
+          "_nanoseconds": 987000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1789403980,
+              "_nanoseconds": 90000000
+            },
+            "cancelledAt": {
+              "_seconds": 1790243338,
+              "_nanoseconds": 987000000
+            },
+            "cancelReason": "Timetable change: Step cancelled this week",
+            "cancelledByStaff": true,
+            "creditForfeited": false,
+            "status": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-10-01",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1790874000,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1790877600,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1789664400,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1790874000,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1790866800,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1789089313,
+          "_nanoseconds": 353000000
+        },
+        "cancelledByUid": "admin-script",
+        "cancelledAt": {
+          "_seconds": 1790243339,
+          "_nanoseconds": 425000000
+        },
+        "bookedCount": 0,
+        "cancelReason": "Timetable change: Step cancelled this week",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1790243339,
+          "_nanoseconds": 425000000
+        }
+      },
+      "bookings": [
+        {
+          "id": "qedLDErbPy7FvvCqdsIa",
+          "data": {
+            "memberId": "qedLDErbPy7FvvCqdsIa",
+            "memberName": "Samantha Leigh",
+            "memberNumber": "RYF-1038",
+            "position": null,
+            "usedCredit": false,
+            "source": "portal",
+            "bookedAt": {
+              "_seconds": 1789804992,
+              "_nanoseconds": 542000000
+            },
+            "cancelledAt": {
+              "_seconds": 1790243339,
+              "_nanoseconds": 425000000
+            },
+            "cancelReason": "Timetable change: Step cancelled this week",
+            "cancelledByStaff": true,
+            "creditForfeited": false,
+            "status": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_2026-10-08",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1791478800,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1791482400,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1790269200,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1791478800,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1791471600,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1789694117,
+          "_nanoseconds": 330000000
+        },
+        "cancelledByUid": "admin-script",
+        "cancelledAt": {
+          "_seconds": 1790243339,
+          "_nanoseconds": 907000000
+        },
+        "cancelReason": "Timetable change: Step cancelled this week",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1790243339,
+          "_nanoseconds": 907000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-10-15",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1792083600,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1792087200,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1790874000,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1792083600,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1792076400,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1790298917,
+          "_nanoseconds": 372000000
+        },
+        "cancelledAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 515000000
+        },
+        "cancelReason": "Step has finished. Thursday evenings are now LBT at 6pm and Dance and Tone at 7pm.",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 515000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-10-22",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1792688400,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1792692000,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1791478800,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1792688400,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1792681200,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1790903713,
+          "_nanoseconds": 228000000
+        },
+        "cancelledAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 664000000
+        },
+        "cancelReason": "Step has finished. Thursday evenings are now LBT at 6pm and Dance and Tone at 7pm.",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 664000000
+        }
+      },
+      "bookings": []
+    },
+    {
+      "id": "step_2026-10-29",
+      "data": {
+        "templateId": "step",
+        "nameSnapshot": "Step",
+        "descriptionSnapshot": "Step is a fun, fast-paced cardio workout that gets your heart rate up without needing to run or jump about too much.\n\nYou’ll be guided through simple routines using a step platform, set to music that keeps the energy high and the mood upbeat.\n\nBecky breaks everything down so it’s easy to follow, whether you’re brand new or have done it before.\n\nYou’ll build fitness, improve coordination and burn calories, all while having a laugh and moving at your own pace. It’s one of those classes where time flies and you leave feeling proud of yourself.",
+        "startsAt": {
+          "_seconds": 1793296800,
+          "_nanoseconds": 0
+        },
+        "endsAt": {
+          "_seconds": 1793300400,
+          "_nanoseconds": 0
+        },
+        "locationSnapshot": "Ryfields Gym",
+        "instructorNames": [
+          "Becky"
+        ],
+        "capacity": 20,
+        "bookedCount": 0,
+        "waitlistCount": 0,
+        "bookingOpensAt": {
+          "_seconds": 1792087200,
+          "_nanoseconds": 0
+        },
+        "bookingClosesAt": {
+          "_seconds": 1793296800,
+          "_nanoseconds": 0
+        },
+        "cancellationCutoffAt": {
+          "_seconds": 1793289600,
+          "_nanoseconds": 0
+        },
+        "createdAt": {
+          "_seconds": 1791508520,
+          "_nanoseconds": 188000000
+        },
+        "cancelledAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 753000000
+        },
+        "cancelReason": "Step has finished. Thursday evenings are now LBT at 6pm and Dance and Tone at 7pm.",
+        "status": "cancelled",
+        "updatedAt": {
+          "_seconds": 1791809116,
+          "_nanoseconds": 753000000
+        }
+      },
+      "bookings": []
+    }
+  ]
+}
