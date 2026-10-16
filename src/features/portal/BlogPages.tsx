@@ -10,7 +10,7 @@ type Article = Summary & { author?: string; blocks: Block[] }
 
 const demo: Article = {
   slug: 'demo', title: 'Welcome to the Ryfields blog', summary: 'News, advice and honest talk from the gym.',
-  imageUrl: '/blog-images/glp1-banner.webp', publishedAt: Date.now(), author: 'Paul', blocks: [{ t: 'p', text: 'Articles from the team will appear here.' }],
+  imageUrl: '/logo.png', publishedAt: Date.now(), author: 'Paul', blocks: [{ t: 'p', text: 'Articles from the team will appear here.' }],
 }
 const when = (ms: number | null) => ms ? new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
