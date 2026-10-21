@@ -25,3 +25,22 @@ describe('how often a Direct Debit collects',()=>{
     for(const source of [live,older]) expect(source).toContain("billingInterval") && expect(source).toContain("'monthly'")
   })
 })
+
+// Lynda paid for a year in August. On 15 October her Direct Debit instruction was
+// cancelled and the app cancelled her membership with it, even though she had
+// already paid for the time she was getting.
+describe('somebody who has paid a year up front',()=>{
+  const hook=readFileSync('netlify/functions/gocardless-webhook.ts','utf8')
+  it('keeps their membership when the Direct Debit goes',()=>{
+    expect(hook).toContain("const paidUpTo = String(member.get('paidUpTo') || '')")
+    expect(hook).toContain('if (prepaid) {')
+  })
+  it('flags it instead, saying when they will need a new one',()=>{
+    expect(hook).toContain('they are paid up to')
+    expect(hook).toContain('They will need a new Direct Debit before then')
+  })
+  it('still cancels a monthly member whose Direct Debit has gone',()=>{
+    expect(hook).toContain("to = 'cancelled'")
+    expect(hook).toContain('GoCardless mandate ${event.action}')
+  })
+})

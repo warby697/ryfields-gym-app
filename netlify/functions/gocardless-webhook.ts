@@ -175,7 +175,18 @@ async function processEvent(db: Firestore, event: GcEvent) {
     // log the payment itself into the shared payments collection
     if (event.links.payment) await db.collection('payments').doc(event.links.payment).set({ provider: 'gocardless', providerPaymentId: event.links.payment, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: amountMinor ?? null, currency: 'GBP', status: event.action, method: 'gocardless', providerCreatedAt: event.created_at || null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   } else if (event.resource_type === 'mandates') {
-    if (['cancelled', 'expired'].includes(event.action) && cur !== 'cancelled') { to = 'cancelled'; reason = `GoCardless mandate ${event.action}`; updates.needsReview = true }
+    if (['cancelled', 'expired'].includes(event.action) && cur !== 'cancelled') {
+      const paidUpTo = String(member.get('paidUpTo') || '')
+      const prepaid = paidUpTo && paidUpTo >= new Date().toISOString().slice(0, 10)
+      if (prepaid) {
+        updates.needsReview = true
+        updates.reviewReason = `Direct Debit ${event.action}, but they are paid up to ${paidUpTo}. Membership left alone. They will need a new Direct Debit before then.`
+      } else {
+        to = 'cancelled'
+        reason = `GoCardless mandate ${event.action}`
+        updates.needsReview = true
+      }
+    }
     else if (event.action === 'failed' && cur !== 'cancelled') { to = 'payment_failed'; reason = 'GoCardless mandate failed'; updates.needsReview = true; updates.reviewReason = 'Direct Debit instruction failed and needs setting up again' }
   } else if (event.resource_type === 'subscriptions') {
     const eventSubscriptionId=String(event.links.subscription||''),currentSubscriptionId=String(member.get('gocardlessSubscriptionId')||'')
