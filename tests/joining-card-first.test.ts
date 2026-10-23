@@ -190,3 +190,21 @@ describe('the books',()=>{
     expect(stripeHook).toContain("if((!payments||payments.empty)&&invoiceId)")
   })
 })
+
+// Sheila Eyres joined and paid on 15 October 2026. The next morning two checkout
+// attempts she had abandoned expired, Stripe said so, and the app cancelled the
+// membership she had paid for.
+describe('abandoned payment attempts',()=>{
+  it('only lets the subscription they pay on change their membership',()=>{
+    expect(stripeHook).toContain("if (event.type.startsWith('customer.subscription.'))")
+    expect(stripeHook).toContain("const theirs = String(member.get('stripeSubscriptionId') || '')")
+    expect(stripeHook).toContain('if (theirs && thisOne && theirs !== thisOne)')
+  })
+  it('checks before anything is decided, not after',()=>{
+    expect(stripeHook.indexOf("event.type.startsWith('customer.subscription.')")).toBeLessThan(stripeHook.indexOf('switch (event.type)'))
+  })
+  it('records which subscription an event was about',()=>{
+    // Nobody could tell from the records which subscription expired.
+    expect(stripeHook).toContain('objectId: obj.id || null')
+  })
+})

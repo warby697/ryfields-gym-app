@@ -63,12 +63,23 @@ async function processEvent(db: Firestore, event: StripeEvent) {
   const linkedPaymentIntent=typeof obj.payment_intent==='string'?obj.payment_intent:''
   if(!member&&linkedPaymentIntent){const linked=await db.collection('payments').where('providerPaymentId','==',linkedPaymentIntent).limit(1).get(),linkedMemberId=String(linked.docs[0]?.get('memberId')||'');if(linkedMemberId)member=await db.collection('members').doc(linkedMemberId).get()}
 
-  await eventRef.set({ provider: 'stripe', type: event.type, customerId: customerId || null, memberId: member?.id || null, matched: !!member, processingStatus:'processing',receivedAt: FieldValue.serverTimestamp(), providerCreatedAt: event.created ? new Date(event.created * 1000).toISOString() : null },{merge:true})
+  await eventRef.set({ provider: 'stripe', type: event.type, customerId: customerId || null, objectId: obj.id || null, memberId: member?.id || null, matched: !!member, processingStatus:'processing',receivedAt: FieldValue.serverTimestamp(), providerCreatedAt: event.created ? new Date(event.created * 1000).toISOString() : null },{merge:true})
   if(!member){await eventRef.set({processingStatus:'processed',processedAt:FieldValue.serverTimestamp(),note:'No matching member.'},{merge:true});return}
 
   const cur = String(member.get('membershipStatus') || '')
   const updates: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() }
   let to: string | null = null, reason = ''
+
+  // Only the subscription they actually pay on can change their membership. An
+  // abandoned attempt expiring is Stripe tidying up after itself, nothing more.
+  if (event.type.startsWith('customer.subscription.')) {
+    const theirs = String(member.get('stripeSubscriptionId') || '')
+    const thisOne = String(obj.id || '')
+    if (theirs && thisOne && theirs !== thisOne) {
+      await eventRef.set({ processingStatus: 'processed', processedAt: FieldValue.serverTimestamp(), note: 'Not the subscription they pay on, so left alone.' }, { merge: true })
+      return
+    }
+  }
 
   switch (event.type) {
     case 'checkout.session.completed':
