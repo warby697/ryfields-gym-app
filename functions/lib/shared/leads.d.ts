@@ -2,10 +2,16 @@ import { type Firestore } from 'firebase-admin/firestore';
 export declare const LEAD_STATUSES: readonly ["new", "contacted", "booked", "trial", "joined", "lost"];
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export declare function ukMobile(raw: unknown): string | null;
+export type Keenness = 'hot' | 'warm' | 'cold' | '';
+export declare const KEEN_QUESTION: RegExp;
+export declare const TIME_QUESTION: RegExp;
+export declare function keenFromAnswer(answer: string): Keenness;
 export declare function parseMetaFields(fieldData: Array<{
     name?: string;
     values?: string[];
 }>): {
+    keenness: Keenness;
+    bestTime: string;
     firstName: string;
     lastName: string;
     email: string;
@@ -24,6 +30,8 @@ export type NewLead = {
     formName?: string;
     metaLeadId?: string;
     createdBy?: string;
+    keenness?: Keenness;
+    bestTime?: string;
     imported?: boolean;
     createdAtMs?: number | null;
 };

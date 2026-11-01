@@ -3,8 +3,10 @@
 // or tab separated, phone numbers starting "p:", ids starting "l:", and a
 // question column per form field. This copes with all of those.
 
+import { keenFromAnswer, KEEN_QUESTION, TIME_QUESTION, type Keenness } from './leads.js'
+
 export type ImportedLead = {
-  firstName: string; lastName: string; email: string; phone: string; goal: string
+  firstName: string; lastName: string; email: string; phone: string; goal: string; keenness: Keenness; bestTime: string
   campaign: string; adName: string; formName: string; metaLeadId: string; createdAtMs: number | null
 }
 
@@ -44,7 +46,7 @@ function parseDate(value: string): number | null {
   return Number.isFinite(parsed) && parsed > 0 && parsed <= Date.now() + 86400000 ? parsed : null
 }
 
-const GOAL_HEADER = /goal|looking|interest|want|main|train|fitness|help/
+const GOAL_HEADER = /goal|looking|interest|want|main|train|fitness|help|^(what|how|which|why|do|are|would|when|where|is|can)_/
 
 export function parseLeadFile(text: string): { leads: ImportedLead[]; skipped: number; problem?: string } {
   const rows = parseDelimited(text)
@@ -58,7 +60,8 @@ export function parseLeadFile(text: string): { leads: ImportedLead[]; skipped: n
     campaign: col('campaign_name', 'campaign'), ad: col('ad_name', 'ad'), form: col('form_name', 'form'),
   }
   if (at.email < 0 && at.phone < 0) return { leads: [], skipped: 0, problem: 'I could not find an email or phone column in that file.' }
-  const goalColumns = headers.map((header, index) => ({ header, index })).filter(({ header }) => GOAL_HEADER.test(header) && !/^(ad|adset|campaign|form)_/.test(header))
+  const keenAt = headers.findIndex(header => KEEN_QUESTION.test(header)), timeAt = headers.findIndex(header => TIME_QUESTION.test(header))
+  const goalColumns = headers.map((header, index) => ({ header, index })).filter(({ header, index }) => GOAL_HEADER.test(header) && !/^(ad|adset|campaign|form)_/.test(header) && index !== keenAt && index !== timeAt)
   const cell = (row: string[], index: number) => (index >= 0 ? String(row[index] ?? '').trim() : '')
   const leads: ImportedLead[] = []
   let skipped = 0
@@ -71,6 +74,7 @@ export function parseLeadFile(text: string): { leads: ImportedLead[]; skipped: n
     leads.push({
       firstName: titleCase(firstName), lastName: titleCase(lastName), email, phone,
       goal: goalColumns.map(({ index }) => cell(row, index).replace(/_/g, ' ')).filter(Boolean).join(', '),
+      keenness: keenAt >= 0 ? keenFromAnswer(cell(row, keenAt)) : '', bestTime: timeAt >= 0 ? cell(row, timeAt).replace(/_/g, ' ') : '',
       campaign: cell(row, at.campaign), adName: cell(row, at.ad), formName: cell(row, at.form),
       metaLeadId: cell(row, at.id).replace(/^l:/i, '').replace(/[^0-9A-Za-z_-]/g, ''), createdAtMs: parseDate(cell(row, at.created)),
     })

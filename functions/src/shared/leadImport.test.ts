@@ -42,3 +42,14 @@ describe('parseLeadFile', () => {
     expect(parseLeadFile('first_name,city\nSam,Warrington').problem).toContain('email or phone')
   })
 })
+
+describe('how keen and best time to call, in a spreadsheet', () => {
+  it('reads both columns and keeps them out of the goal', () => {
+    const file = [
+      'id,created_time,full_name,phone_number,email,what_would_you_most_like_from_a_gym?,how_keen_are_you_to_get_started?,when\'s_the_best_time_to_call_you?',
+      'l:555,2026-11-01T10:00:00+00:00,Pat Lee,p:07700 900123,pat@example.com,Somewhere quiet to train,"Keen, within the next month",Afternoon',
+    ].join('\n')
+    const { leads } = parseLeadFile(file)
+    expect(leads[0]).toMatchObject({ goal: 'Somewhere quiet to train', keenness: 'warm', bestTime: 'Afternoon' })
+  })
+})

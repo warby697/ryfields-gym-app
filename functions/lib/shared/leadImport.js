@@ -2,6 +2,7 @@
 // or an Ads Manager export) into rows ready for saveLead. Meta's files vary: comma
 // or tab separated, phone numbers starting "p:", ids starting "l:", and a
 // question column per form field. This copes with all of those.
+import { keenFromAnswer, KEEN_QUESTION, TIME_QUESTION } from './leads.js';
 // A small delimited-text parser that understands quoted fields and quoted line breaks.
 export function parseDelimited(text) {
     const clean = text.replace(/^\uFEFF/, '');
@@ -56,7 +57,7 @@ function parseDate(value) {
     const parsed = uk ? Date.UTC(Number(uk[3]), Number(uk[2]) - 1, Number(uk[1]), Number(uk[4] || 0), Number(uk[5] || 0)) : Date.parse(text);
     return Number.isFinite(parsed) && parsed > 0 && parsed <= Date.now() + 86400000 ? parsed : null;
 }
-const GOAL_HEADER = /goal|looking|interest|want|main|train|fitness|help/;
+const GOAL_HEADER = /goal|looking|interest|want|main|train|fitness|help|^(what|how|which|why|do|are|would|when|where|is|can)_/;
 export function parseLeadFile(text) {
     const rows = parseDelimited(text);
     if (rows.length < 2)
@@ -71,7 +72,8 @@ export function parseLeadFile(text) {
     };
     if (at.email < 0 && at.phone < 0)
         return { leads: [], skipped: 0, problem: 'I could not find an email or phone column in that file.' };
-    const goalColumns = headers.map((header, index) => ({ header, index })).filter(({ header }) => GOAL_HEADER.test(header) && !/^(ad|adset|campaign|form)_/.test(header));
+    const keenAt = headers.findIndex(header => KEEN_QUESTION.test(header)), timeAt = headers.findIndex(header => TIME_QUESTION.test(header));
+    const goalColumns = headers.map((header, index) => ({ header, index })).filter(({ header, index }) => GOAL_HEADER.test(header) && !/^(ad|adset|campaign|form)_/.test(header) && index !== keenAt && index !== timeAt);
     const cell = (row, index) => (index >= 0 ? String(row[index] ?? '').trim() : '');
     const leads = [];
     let skipped = 0;
@@ -91,6 +93,7 @@ export function parseLeadFile(text) {
         leads.push({
             firstName: titleCase(firstName), lastName: titleCase(lastName), email, phone,
             goal: goalColumns.map(({ index }) => cell(row, index).replace(/_/g, ' ')).filter(Boolean).join(', '),
+            keenness: keenAt >= 0 ? keenFromAnswer(cell(row, keenAt)) : '', bestTime: timeAt >= 0 ? cell(row, timeAt).replace(/_/g, ' ') : '',
             campaign: cell(row, at.campaign), adName: cell(row, at.ad), formName: cell(row, at.form),
             metaLeadId: cell(row, at.id).replace(/^l:/i, '').replace(/[^0-9A-Za-z_-]/g, ''), createdAtMs: parseDate(cell(row, at.created)),
         });

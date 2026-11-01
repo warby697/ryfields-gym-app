@@ -22,6 +22,19 @@ export function ukMobile(raw: unknown): string | null {
 
 const titleCase = (value: string) => value.trim().toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase())
 
+// How keen someone says they are, from the form question "How keen are you to get started?".
+// The three answers we suggest are matched by their wording; anything unrecognised is left blank.
+export type Keenness = 'hot' | 'warm' | 'cold' | ''
+export const KEEN_QUESTION = /keen|how_soon|ready_to_start|get_started/
+export const TIME_QUESTION = /best_time|time_to_call|call_you|when.*call/
+export function keenFromAnswer(answer: string): Keenness {
+  const text = answer.toLowerCase().replace(/_/g, ' ')
+  if (/this week|very keen|right away|straight away|asap|as soon as/.test(text)) return 'hot'
+  if (/month|soon|fairly|quite|few weeks/.test(text)) return 'warm'
+  if (/look|browsing|not sure|maybe|just|curious|thinking/.test(text)) return 'cold'
+  return ''
+}
+
 // Meta sends answers as [{name, values}]. Names are the field keys on the form,
 // so be forgiving: the standard ones first, then anything else is "the goal".
 export function parseMetaFields(fieldData: Array<{ name?: string; values?: string[] }>) {
@@ -33,9 +46,12 @@ export function parseMetaFields(fieldData: Array<{ name?: string; values?: strin
   let firstName = answers.get('first_name') || '', lastName = answers.get('last_name') || ''
   const full = answers.get('full_name') || ''
   if (!firstName && full) { const [head, ...rest] = full.split(/\s+/); firstName = head || ''; lastName = lastName || rest.join(' ') }
-  const known = new Set(['first_name', 'last_name', 'full_name', 'email', 'phone_number', 'phone', 'city', 'zip_code', 'post_code'])
+  const keenKey = [...answers.keys()].find(key => KEEN_QUESTION.test(key)), timeKey = [...answers.keys()].find(key => TIME_QUESTION.test(key))
+  const known = new Set(['first_name', 'last_name', 'full_name', 'email', 'phone_number', 'phone', 'city', 'zip_code', 'post_code', keenKey, timeKey])
   const goal = [...answers.entries()].filter(([key]) => !known.has(key)).map(([, value]) => value.replace(/_/g, ' ')).join(', ')
   return {
+    keenness: keenKey ? keenFromAnswer(answers.get(keenKey) || '') : '' as Keenness,
+    bestTime: timeKey ? (answers.get(timeKey) || '').replace(/_/g, ' ') : '',
     firstName: titleCase(firstName), lastName: titleCase(lastName),
     email: (answers.get('email') || '').toLowerCase(),
     phone: answers.get('phone_number') || answers.get('phone') || '',
@@ -47,6 +63,7 @@ export type NewLead = {
   firstName: string; lastName?: string; email?: string; phone?: string; goal?: string
   source: 'meta' | 'manual'; campaign?: string; adName?: string; formName?: string
   metaLeadId?: string; createdBy?: string
+  keenness?: Keenness; bestTime?: string
   // For leads brought in from a file: when they really enquired. A lead imported
   // without a date is never sent automatic messages, so an old backlog cannot be mailed in one go.
   imported?: boolean; createdAtMs?: number | null
@@ -75,7 +92,7 @@ export async function saveLead(db: Firestore, input: NewLead): Promise<{ id: str
   const member = lookups[2]?.docs[0]
   const doc = {
     firstName: input.firstName.trim(), lastName: String(input.lastName || '').trim(), email, phone: String(input.phone || '').trim(), whatsapp,
-    goal: String(input.goal || '').trim(), source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
+    goal: String(input.goal || '').trim(), keenness: input.keenness || '', bestTime: String(input.bestTime || '').trim(), source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
     status: 'new' as LeadStatus, notes: [] as unknown[], optedOut: false, repeatEnquiries: 0,
     alreadyMemberId: member?.id || null, createdBy: input.createdBy || null,
     unsubscribeToken: randomBytes(16).toString('hex'),

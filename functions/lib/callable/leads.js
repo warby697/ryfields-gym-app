@@ -22,6 +22,7 @@ export const listLeads = onCall({ enforceAppCheck: true }, async (request) => {
             whatsapp: doc.get('whatsapp') || null, goal: doc.get('goal') || '', source: doc.get('source') || '', campaign: doc.get('campaign') || '', adName: doc.get('adName') || '',
             status: doc.get('status') || 'new', notes: doc.get('notes') || [], optedOut: doc.get('optedOut') === true, repeatEnquiries: Number(doc.get('repeatEnquiries') || 0),
             nextCallAt: ms(doc.get('nextCallAt')), trialEndsAt: ms(doc.get('trialEndsAt')), lastCalledAt: ms(doc.get('lastCalledAt')), callAttempts: Number(doc.get('callAttempts') || 0),
+            keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''),
             joinRef: leadJoinRef(doc.id, doc.get('unsubscribeToken')), joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
             alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
         })),

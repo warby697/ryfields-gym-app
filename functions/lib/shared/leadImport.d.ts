@@ -1,9 +1,12 @@
+import { type Keenness } from './leads.js';
 export type ImportedLead = {
     firstName: string;
     lastName: string;
     email: string;
     phone: string;
     goal: string;
+    keenness: Keenness;
+    bestTime: string;
     campaign: string;
     adName: string;
     formName: string;

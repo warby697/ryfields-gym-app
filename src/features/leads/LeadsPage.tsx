@@ -15,6 +15,7 @@ type Lead = {
   notes: Array<{ at: number; by: string; text: string }>; optedOut: boolean; repeatEnquiries: number
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
+  keenness: '' | 'hot' | 'warm' | 'cold'; bestTime: string
   joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number
 }
 type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
@@ -40,6 +41,9 @@ const ago = (at: number | null) => {
 }
 // Whoever's time has come: open, not asked to stop, next call date passed. Same rule the backend uses.
 const isDue = (lead: Lead, now: number) => Boolean(lead.nextCallAt) && (lead.nextCallAt as number) <= now && !['joined', 'lost'].includes(lead.status) && !lead.optedOut
+// The keenest go first, people just having a look last; within each group, whoever has waited longest.
+const keenRank = (lead: Lead) => ({ hot: 0, warm: 1, '': 2, cold: 3 }[lead.keenness] ?? 2)
+const KEEN_LABEL: Record<string, string> = { hot: 'Very keen: wants to start this week', warm: 'Keen: within the next month', cold: 'Just having a look' }
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 // One line telling the caller why this person is on the list and what to say.
 function callReason(lead: Lead, now: number): string {
@@ -107,7 +111,7 @@ export function LeadsPage() {
   }
 
   const now = Date.now()
-  const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
+  const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => keenRank(a) - keenRank(b) || (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
   const counts = useMemo(() => {
     const result: Record<string, number> = { all: leads.length, tocall: due.length }
     for (const lead of leads) result[lead.status] = (result[lead.status] || 0) + 1
@@ -229,6 +233,7 @@ export function LeadsPage() {
       <div className="lead-who">
         <strong>{lead.firstName} {lead.lastName}</strong>
         <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
+        {lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
         {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
         {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}
         {lead.followUpFailures > 0 && <span className="fam-pill wait">an auto email failed</span>}
@@ -238,6 +243,7 @@ export function LeadsPage() {
       </div>
       <div className="fam-meta">
         {lead.goal && <span className="fam-fact">goal: {lead.goal}</span>}
+        {lead.bestTime && <span className="fam-fact">best time to call: {lead.bestTime}</span>}
         {lead.phone && <span className="fam-fact">{lead.phone}</span>}
         {lead.email && <span className="fam-fact">{lead.email}</span>}
         {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
