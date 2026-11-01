@@ -15,7 +15,7 @@ type Lead = {
   notes: Array<{ at: number; by: string; text: string }>; optedOut: boolean; repeatEnquiries: number
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
-  nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number
+  joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number
 }
 type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
 
@@ -50,7 +50,7 @@ function callReason(lead: Lead, now: number): string {
   return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are looking for, and offer the free week.`
 }
 const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Thanks for your interest in joining us. When's a good time to pop in and have a look around?`
-const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to sign up online whenever you're ready: ${window.location.origin}/register`
+const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
 
 export function LeadsPage() {
   const { role } = useAuth()

@@ -5,6 +5,7 @@ import { requireAdmin, requireLeadsAccess } from '../shared/auth.js'
 import { sendEmail } from '../shared/email.js'
 import { DEFAULT_OFFER, FOLLOW_UP_STEPS, leadEmailHtml, leadEmailText, leadMessage } from '../shared/leadMessages.js'
 import { smsText } from '../shared/leadSms.js'
+import { leadJoinRef } from '../shared/trialEligibility.js'
 import { parseLeadFile } from '../shared/leadImport.js'
 import { CALL_OUTCOMES, callOutcomeUpdate } from '../shared/leadCalls.js'
 import { LEAD_STATUSES, saveLead, syncJoinedLeads } from '../shared/leads.js'
@@ -24,7 +25,7 @@ export const listLeads = onCall({ enforceAppCheck: true }, async request => {
       whatsapp: doc.get('whatsapp') || null, goal: doc.get('goal') || '', source: doc.get('source') || '', campaign: doc.get('campaign') || '', adName: doc.get('adName') || '',
       status: doc.get('status') || 'new', notes: doc.get('notes') || [], optedOut: doc.get('optedOut') === true, repeatEnquiries: Number(doc.get('repeatEnquiries') || 0),
       nextCallAt: ms(doc.get('nextCallAt')), trialEndsAt: ms(doc.get('trialEndsAt')), lastCalledAt: ms(doc.get('lastCalledAt')), callAttempts: Number(doc.get('callAttempts') || 0),
-      joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
+      joinRef: leadJoinRef(doc.id, doc.get('unsubscribeToken')), joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
       alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
     })),
   }

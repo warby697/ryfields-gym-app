@@ -7,6 +7,7 @@ export type TrialMember = {
     membershipStatus?: unknown;
     trialStartedAt?: unknown;
     trialEndsAt?: Millis;
+    trialEligible?: unknown;
 };
 export declare function trialState(member: TrialMember, now: number): 'none' | 'active' | 'ended';
 export declare function canStartTrial(member: TrialMember): {

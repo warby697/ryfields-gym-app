@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
+import { requireStaff } from '../shared/auth.js'
 import { canStartTrial, TRIAL_CLASS_CREDITS, trialEndsAtFrom } from '../domain/trial.js'
 import { writeAudit } from '../shared/audit.js'
 import { assertNotBlocked } from '../shared/blocked.js'
@@ -31,7 +32,7 @@ export const startFreeTrial = onCall({ enforceAppCheck: true }, async request =>
   if (!snap.exists || snap.get('authUid') !== request.auth.uid) throw new HttpsError('permission-denied', 'You cannot start a free week on this account.')
   const person = { firstName: snap.get('firstName'), lastName: snap.get('lastName'), dob: snap.get('dob'), email: snap.get('email'), phone: snap.get('phone') }
   await assertNotBlocked(db, person, 'start a free week')
-  const can = canStartTrial({ membershipStatus: snap.get('membershipStatus'), trialStartedAt: snap.get('trialStartedAt') })
+  const can = canStartTrial({ membershipStatus: snap.get('membershipStatus'), trialStartedAt: snap.get('trialStartedAt'), trialEligible: snap.get('trialEligible') })
   if (!can.ok) throw new HttpsError('failed-precondition', can.reason)
   // A gym should know who is training and have their health questions answered.
   if (!(snap.get('dob') && snap.get('phone') && snap.get('parq') && snap.get('nextOfKin')?.name)) {
@@ -58,4 +59,20 @@ export const startFreeTrial = onCall({ enforceAppCheck: true }, async request =>
   const base = (process.env.APP_BASE_URL || 'https://app.ryfieldsgym.com').replace(/\/$/, '')
   await queueEmail(db, `trial-started-${ref.id}`, { kind: 'trial_started', to: String(snap.get('email') || ''), firstName: String(snap.get('firstName') || ''), variables: { endsOn: when(endsMs), link: base } })
   return { endsAt: endsMs }
+})
+
+// Staff choose to offer someone a free week, for example a referral from a friend.
+// It only makes the offer appear on their home screen: they still start it
+// themselves, after their health questions.
+export const offerFreeWeek = onCall({ enforceAppCheck: true }, async request => {
+  requireStaff(request)
+  const parsed = schema.safeParse(request.data)
+  if (!parsed.success) throw new HttpsError('invalid-argument', 'That request is not valid.')
+  const ref = getFirestore().collection('members').doc(parsed.data.memberId), snap = await ref.get()
+  if (!snap.exists) throw new HttpsError('not-found', 'Member not found.')
+  if (snap.get('trialStartedAt')) throw new HttpsError('failed-precondition', 'They have already had their free week.')
+  if (!['', 'none'].includes(String(snap.get('membershipStatus') || ''))) throw new HttpsError('failed-precondition', 'They already have, or have had, a membership.')
+  await ref.update({ trialEligible: true, trialOfferedByUid: request.auth!.uid, updatedAt: FieldValue.serverTimestamp() })
+  await writeAudit(request.auth!.uid, 'member.trial.offer', 'member', ref.id, null, {})
+  return { ok: true }
 })

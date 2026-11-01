@@ -17,6 +17,8 @@ export function trialState(member, now) {
 export function canStartTrial(member) {
     if (member.trialStartedAt)
         return { ok: false, reason: 'You have already had your free week.' };
+    if (member.trialEligible !== true)
+        return { ok: false, reason: 'The free week is for people who come to us through our adverts, or when we offer it to you. Give Paul or Becky a shout and we will see what we can do.' };
     if (!CAN_TRY.includes(String(member.membershipStatus || '')))
         return { ok: false, reason: 'You already have a membership, so there is no need for a free week.' };
     return { ok: true };

@@ -20,13 +20,19 @@ describe('the free week', () => {
   })
 
   it('is open to brand new accounts, once', () => {
-    expect(canStartTrial({ membershipStatus: undefined }).ok).toBe(true)
-    expect(canStartTrial({ membershipStatus: 'none' }).ok).toBe(true)
-    expect(canStartTrial({ membershipStatus: 'none', trialStartedAt: at(NOW) }).ok).toBe(false)
+    expect(canStartTrial({ membershipStatus: undefined, trialEligible: true }).ok).toBe(true)
+    expect(canStartTrial({ membershipStatus: 'none', trialEligible: true }).ok).toBe(true)
+    expect(canStartTrial({ membershipStatus: 'none', trialEligible: true, trialStartedAt: at(NOW) }).ok).toBe(false)
   })
 
   it('is not for anyone who pays, is paused, is about to pay, or has left', () => {
-    for (const membershipStatus of ['active', 'payment_failed', 'pending_payment', 'suspended', 'cancelled']) expect(canStartTrial({ membershipStatus }).ok).toBe(false)
+    for (const membershipStatus of ['active', 'payment_failed', 'pending_payment', 'suspended', 'cancelled']) expect(canStartTrial({ membershipStatus, trialEligible: true }).ok).toBe(false)
+  })
+
+  it('is only for people who came through the ads or were offered it', () => {
+    expect(canStartTrial({ membershipStatus: 'none' }).ok).toBe(false)
+    expect(canStartTrial({ membershipStatus: 'none', trialEligible: false }).ok).toBe(false)
+    expect(canStartTrial({ membershipStatus: 'none', trialEligible: 'yes' }).ok).toBe(false)
   })
 })
 

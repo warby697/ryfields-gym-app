@@ -25,10 +25,11 @@ export function Onboarding(){
   const [terms,setTerms]=useState(false)
   const [plans,setPlans]=useState<MembershipType[]>([])
   const [busy,setBusy]=useState(false),[error,setError]=useState('')
+  const leadRef=(()=>{try{return localStorage.getItem('ryfieldsLeadRef')}catch{return null}})()
   useEffect(()=>{if(!firebaseConfigured)return;return onSnapshot(query(collection(db,'membershipTypes'),orderBy('name')),s=>setPlans(s.docs.map(d=>({id:d.id,...d.data()}) as MembershipType).filter(p=>p.active!==false)))},[])
 
   const refresh=async()=>{await user?.getIdToken(true)} // picks up the new member role and swaps to the portal
-  async function continueWithoutMembership(){if(!parts[0]||!parts.slice(1).join(' ')){setError('Please sign out and create your account again with your full name.');return}setBusy(true);setError('');try{await httpsCallable(functions,'createFreeAccount')({firstName:parts[0],lastName:parts.slice(1).join(' ')});await refresh()}catch(err){setError(err instanceof Error&&err.message?err.message:'We couldn’t open your account just now.')}finally{setBusy(false)}}
+  async function continueWithoutMembership(){if(!parts[0]||!parts.slice(1).join(' ')){setError('Please sign out and create your account again with your full name.');return}setBusy(true);setError('');try{await httpsCallable(functions,'createFreeAccount')({firstName:parts[0],lastName:parts.slice(1).join(' '),leadRef:leadRef||undefined});await refresh()}catch(err){setError(err instanceof Error&&err.message?err.message:'We couldn’t open your account just now.')}finally{setBusy(false)}}
 
   async function submitClaim(e:FormEvent){e.preventDefault();setBusy(true);setError('')
     try{await httpsCallable(functions,'claimMembership')(claim);await refresh()}
@@ -52,7 +53,7 @@ export function Onboarding(){
       <div className="onboard-choices">
         <button type="button" className="panel onboard-choice" onClick={()=>{setError('');setMode('claim')}}><strong>I’m already a member</strong><span>Claim your existing membership using the details we hold for you.</span></button>
         <button type="button" className="panel onboard-choice" onClick={()=>{setError('');setMode('join')}}><strong>I’m new here</strong><span>Join Ryfields Gym and pick the plan that suits you.</span></button>
-        <button type="button" className="panel onboard-choice" disabled={busy} onClick={continueWithoutMembership}><strong>Continue without a membership</strong><span>Browse classes, visit the Shop and buy a flexible day pass. Join whenever you’re ready.</span></button>
+        <button type="button" className="panel onboard-choice" disabled={busy} onClick={continueWithoutMembership}><strong>{leadRef?'Start with a free week':'Continue without a membership'}</strong><span>{leadRef?'Try the gym for seven days with nothing to pay. Join whenever you’re ready.':'Browse classes, visit the Shop and buy a flexible day pass. Join whenever you’re ready.'}</span></button>
       </div>
       {error&&<p className="form-error">{error}</p>}
       <p className="login-link"><button type="button" className="link-button" onClick={()=>logout()}>Sign out</button></p>

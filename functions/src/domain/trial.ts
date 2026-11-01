@@ -11,6 +11,7 @@ export type TrialMember = {
   membershipStatus?: unknown
   trialStartedAt?: unknown
   trialEndsAt?: Millis
+  trialEligible?: unknown
 }
 
 // Only for a brand new account. Someone who has held a membership, even one they
@@ -26,6 +27,7 @@ export function trialState(member: TrialMember, now: number): 'none' | 'active' 
 
 export function canStartTrial(member: TrialMember): { ok: true } | { ok: false; reason: string } {
   if (member.trialStartedAt) return { ok: false, reason: 'You have already had your free week.' }
+  if (member.trialEligible !== true) return { ok: false, reason: 'The free week is for people who come to us through our adverts, or when we offer it to you. Give Paul or Becky a shout and we will see what we can do.' }
   if (!CAN_TRY.includes(String(member.membershipStatus || ''))) return { ok: false, reason: 'You already have a membership, so there is no need for a free week.' }
   return { ok: true }
 }

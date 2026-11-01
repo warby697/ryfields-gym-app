@@ -13,7 +13,7 @@ import { useMemberBookings } from './useMemberBookings'
 import { reportDataError } from '../../lib/appStatus'
 
 type CashSchedule={amountMinor:number;nextDueAt?:{toDate():Date}|Date;lastPaidAt?:{toDate():Date}|Date;lastAmountMinor?:number}
-type Member={firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;_loaded?:boolean}
+type Member={firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};trialEligible?:boolean;phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;_loaded?:boolean}
 type Session={id:string;nameSnapshot:string;descriptionSnapshot?:string;startsAt:Date;locationSnapshot:string;capacity:number;bookedCount:number;waitlistCount:number;status?:string;cancelReason?:string}
 type Payment={id:string;amountMinor:number;status:string;chargeDate?:string;providerPaymentId:string}
 type Visit={id:string;checkedInAt:Date;checkedOutAt?:Date|null;scheduledCheckoutAt:Date;locationId:string}
@@ -31,7 +31,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   // The free week: seven days with no payment, for a brand new account that has not had one.
   const trialEnd=member.trialEndsAt?.toDate?.(),noPlan=!hasPlan&&!awaitingFirstPayment&&!suspended
   const trialActive=noPlan&&!!trialEnd&&trialEnd.getTime()>Date.now(),trialOver=noPlan&&!!member.trialStartedAt&&!trialActive
-  const detailsDone=Boolean(member.dob&&member.phone&&member.parq&&member.nextOfKin?.name),canTryFree=noPlan&&!cancelled&&!member.trialStartedAt&&!grownUpPays
+  const detailsDone=Boolean(member.dob&&member.phone&&member.parq&&member.nextOfKin?.name),canTryFree=noPlan&&!cancelled&&!member.trialStartedAt&&!grownUpPays&&member.trialEligible===true
   const[trialBusy,setTrialBusy]=useState(false),[trialError,setTrialError]=useState('')
   async function startTrial(){if(!memberId)return;setTrialBusy(true);setTrialError('');try{await httpsCallable(functions,'startFreeTrial')({memberId})}catch(err){setTrialError(err instanceof Error&&err.message?err.message:'We could not start your free week just now. Please try again.')}finally{setTrialBusy(false)}}
   const[cardBusy,setCardBusy]=useState(false),[cardError,setCardError]=useState(''),[cardSecret,setCardSecret]=useState<string|null>(null),[cardPaid,setCardPaid]=useState(false)

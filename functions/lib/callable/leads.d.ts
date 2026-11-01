@@ -18,6 +18,7 @@ export declare const listLeads: import("firebase-functions/v2/https").CallableFu
         trialEndsAt: number | null;
         lastCalledAt: number | null;
         callAttempts: number;
+        joinRef: string;
         joinedMemberNumber: any;
         followUpStep: number;
         followUpFailures: number;

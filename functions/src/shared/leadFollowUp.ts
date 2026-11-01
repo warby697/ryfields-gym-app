@@ -1,5 +1,6 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { syncJoinedLeads, ukMobile } from './leads.js'
+import { leadJoinRef } from './trialEligibility.js'
 import { DEFAULT_OFFER, FOLLOW_UP_DELAYS_DAYS, FOLLOW_UP_STEPS, leadEmailHtml, leadEmailText, leadMessage } from './leadMessages.js'
 import { SMS_STEPS_WHEN_EMAIL_TOO, SmsOptedOut, smsText, type SendSms } from './leadSms.js'
 
@@ -44,7 +45,6 @@ export async function runLeadFollowUps(db: Firestore, deps: { now: number; baseU
   if (settings.get('enabled') !== true) return { enabled: false, sent: 0, skipped: 0, failed: 0 }
   const offer = String(settings.get('offer') || DEFAULT_OFFER)
   const canSms = Boolean(deps.sendSms)
-  const joinUrl = `${deps.baseUrl.replace(/\/$/, '')}/register`
   const result = { enabled: true, sent: 0, skipped: 0, failed: 0 }
   const open = await db.collection('leads').where('status', '==', 'new').get()
   for (const doc of open.docs) {
@@ -66,6 +66,8 @@ export async function runLeadFollowUps(db: Firestore, deps: { now: number; baseU
     if (todo.action === 'skip') { result.skipped++; continue }
 
     const way = channelsFor(lead, todo.step, canSms)
+    // A personal link: signing up through it is how we know this person came from the ad.
+    const joinUrl = `${deps.baseUrl.replace(/\/$/, '')}/register?lead=${encodeURIComponent(leadJoinRef(doc.id, doc.get('unsubscribeToken')))}`
     const firstName = String(doc.get('firstName') || '')
     const delivered: string[] = []
     let optedOut = false, problem: unknown = null
