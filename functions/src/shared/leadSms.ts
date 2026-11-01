@@ -12,12 +12,13 @@ export const SMS_STEPS_WHEN_EMAIL_TOO = [0, 2]
 export function smsText(step: number, input: { firstName: string; offer: string; joinUrl?: string }): string {
   const name = input.firstName.trim() || 'there'
   const offer = input.offer.trim() || DEFAULT_OFFER
+  const link = input.joinUrl ? ` Start it here: ${input.joinUrl}` : ''
   const stop = ' Reply STOP to opt out.'
   switch (step) {
-    case 0: return `Hi ${name}, it's Paul at Ryfields Gym. Thanks for your interest! Reply with a day and time to come in for ${offer}.${stop}`
-    case 1: return `Hi ${name}, Paul at Ryfields Gym again. Still keen on ${offer}? Reply with a day and time and we'll book you in.${stop}`
-    case 2: return `Hi ${name}, Paul at Ryfields Gym. We'd still love to see you for ${offer}. Pick a day and we'll look after you.${input.joinUrl ? ` Join online: ${input.joinUrl}` : ''}${stop}`
-    default: return `Hi ${name}, last message from Ryfields Gym. ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is still yours if you want it. Just reply with a time.${stop}`
+    case 0: return `Hi ${name}, it's Paul at Ryfields Gym. Thanks for your interest! Try our quiet, friendly gym for ${offer}, nothing to pay.${link}${stop}`
+    case 1: return `Hi ${name}, Paul at Ryfields Gym again. Still keen? ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is there whenever you want it, no pressure.${link}${stop}`
+    case 2: return `Hi ${name}, Paul at Ryfields Gym. We'd still love to see you for ${offer}. Ask us anything about classes or what to expect.${link}${stop}`
+    default: return `Hi ${name}, last message from Ryfields Gym. ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is still yours if you want it.${link}${stop}`
   }
 }
 

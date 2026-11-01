@@ -13,7 +13,7 @@ import { useMemberBookings } from './useMemberBookings'
 import { reportDataError } from '../../lib/appStatus'
 
 type CashSchedule={amountMinor:number;nextDueAt?:{toDate():Date}|Date;lastPaidAt?:{toDate():Date}|Date;lastAmountMinor?:number}
-type Member={firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;_loaded?:boolean}
+type Member={firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;_loaded?:boolean}
 type Session={id:string;nameSnapshot:string;descriptionSnapshot?:string;startsAt:Date;locationSnapshot:string;capacity:number;bookedCount:number;waitlistCount:number;status?:string;cancelReason?:string}
 type Payment={id:string;amountMinor:number;status:string;chargeDate?:string;providerPaymentId:string}
 type Visit={id:string;checkedInAt:Date;checkedOutAt?:Date|null;scheduledCheckoutAt:Date;locationId:string}
@@ -28,6 +28,12 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   const hasPlan=!!name&&!cancelled&&!awaitingFirstPayment
   const needsDD=member.needsDirectDebit===true,failed=status==='payment_failed'
   const grownUpPays=Boolean(member.linkedAdultMemberId)
+  // The free week: seven days with no payment, for a brand new account that has not had one.
+  const trialEnd=member.trialEndsAt?.toDate?.(),noPlan=!hasPlan&&!awaitingFirstPayment&&!suspended
+  const trialActive=noPlan&&!!trialEnd&&trialEnd.getTime()>Date.now(),trialOver=noPlan&&!!member.trialStartedAt&&!trialActive
+  const detailsDone=Boolean(member.dob&&member.phone&&member.parq&&member.nextOfKin?.name),canTryFree=noPlan&&!cancelled&&!member.trialStartedAt&&!grownUpPays
+  const[trialBusy,setTrialBusy]=useState(false),[trialError,setTrialError]=useState('')
+  async function startTrial(){if(!memberId)return;setTrialBusy(true);setTrialError('');try{await httpsCallable(functions,'startFreeTrial')({memberId})}catch(err){setTrialError(err instanceof Error&&err.message?err.message:'We could not start your free week just now. Please try again.')}finally{setTrialBusy(false)}}
   const[cardBusy,setCardBusy]=useState(false),[cardError,setCardError]=useState(''),[cardSecret,setCardSecret]=useState<string|null>(null),[cardPaid,setCardPaid]=useState(false)
   const[ddBusy,setDdBusy]=useState(false),[ddError,setDdError]=useState('')
   // Joining, rejoining and finishing a half done signup all start the same way:
@@ -41,11 +47,17 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   const heading=cardPaid?'You’re in'
     :awaitingFirstPayment?'One payment and you’re in'
     :cancelled?'Your membership is cancelled'
+    :trialActive?'Your free week is under way'
+    :trialOver?'Your free week has finished'
+    :canTryFree?'Try Ryfields free for a week'
     :!hasPlan?'You don’t currently have an active membership'
     :`You’re currently a ${name} member`
   const words=cardPaid?'Your first month is paid and your membership is active, so you can train today.'
     :awaitingFirstPayment?`Pay your first month and your ${name||'Ryfields Gym'} membership starts today. Your Direct Debit takes over automatically from next month.`
     :cancelled?'Nothing is being collected from you. Choose a membership again and you’ll be training the same day: one card payment starts you off, and a Direct Debit takes over from next month.'
+    :trialActive?`Your free week runs until ${trialEnd?.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}. Come in any day and book your free class. Like it? Join whenever you’re ready.`
+    :trialOver?'We hope you enjoyed it. Choose a membership to keep training. It only takes a couple of minutes.'
+    :canTryFree?(detailsDone?'No payment and no card. You get seven days at the gym plus one class, starting whenever you like.':'First, a few details and a short health check, so we can look after you properly. Then your free week starts straight away.')
     :!hasPlan?'Choose a membership to unlock gym access, then book your first class or plan your first gym session.'
     :suspended?'Your membership is paused at the moment, so nothing is being collected. Pop in and scan at the door and it starts again straight away.'
     :needsDD?'Your first month is paid and you’re good to train. One job left: set your Direct Debit up and it takes over when this month is up. Leave it if you’d rather, and your card is simply charged again on the same date each month.'
@@ -55,12 +67,14 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   return <>{cardSecret&&!cardPaid&&<JoinCheckout clientSecret={cardSecret} onPaid={()=>{setCardPaid(true);setCardSecret(null)}} onClose={()=>{setCardSecret(null);setCardBusy(false)}} onUseSecurePage={securePage}/>}
     <article className={`panel membership-summary ${['active','payment_failed'].includes(status)||cardPaid?'is-active':'needs-action'}`}>
       <div><p className="eyebrow">Your membership</p><h2>{heading}</h2><p>{words}</p>
-        {cardError&&<p className="form-error">{cardError}</p>}{ddError&&<p className="form-error">{ddError}</p>}</div>
+        {cardError&&<p className="form-error">{cardError}</p>}{ddError&&<p className="form-error">{ddError}</p>}{trialError&&<p className="form-error">{trialError}</p>}</div>
       <div className="membership-summary-actions">
         {cardPaid?null
           :awaitingFirstPayment?(grownUpPays?<p className="field-hint">The grown-up on your account pays this one, from their own app.</p>
             :member.membershipTypeId?<button className="primary" disabled={cardBusy} onClick={payFirstMonth}>{cardBusy?'Opening the card form…':'Pay my first month'}</button>
             :<NavLink className="primary" to="/shop">Choose my membership</NavLink>)
+          :trialActive?<><NavLink className="primary" to="/classes">Book my free class</NavLink><NavLink className="secondary" to="/shop">Join now</NavLink></>
+          :canTryFree?<>{detailsDone?<button className="primary" disabled={trialBusy} onClick={startTrial}>{trialBusy?'Starting…':'Start my free week'}</button>:<NavLink className="primary" to="/profile">Add my details to start</NavLink>}<NavLink className="secondary" to="/shop">Join straight away</NavLink></>
           :!hasPlan?<NavLink className="primary" to="/shop">{cancelled?'Restart my membership':'Set up membership'}</NavLink>
           :suspended?null
           :<>{needsDD&&!grownUpPays&&<button className="primary" disabled={ddBusy} onClick={setupDD}>{ddBusy?'Opening secure setup…':'Set up Direct Debit'}</button>}

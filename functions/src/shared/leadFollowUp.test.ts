@@ -46,7 +46,7 @@ describe('leadMessage', () => {
   it('copes with no name or goal', () => {
     const message = leadMessage(0, { firstName: '', goal: '', offer: '' })
     expect(message.text).toContain('Hi there')
-    expect(message.text).toContain('a free trial')
+    expect(message.text).toContain('a free week')
   })
 })
 
@@ -70,11 +70,10 @@ describe('requireLeadsAccess', () => {
 })
 
 describe('join link', () => {
-  it('goes into the later emails when given, and not the first', () => {
+  it('puts the free week sign-up link in every email when given, and leaves it out otherwise', () => {
     const input = { firstName: 'Sam', goal: '', offer: 'a free trial', joinUrl: 'https://app.example.com/register' }
-    expect(leadMessage(0, input).text).not.toContain('register')
-    for (const step of [1, 2, 3]) expect(leadMessage(step, input).text).toContain('https://app.example.com/register')
-    for (const step of [1, 2, 3]) expect(leadMessage(step, { ...input, joinUrl: undefined }).text).not.toContain('sign up online')
+    for (const step of [0, 1, 2, 3]) expect(leadMessage(step, input).text).toContain('https://app.example.com/register')
+    for (const step of [0, 1, 2, 3]) expect(leadMessage(step, { ...input, joinUrl: undefined }).text).not.toContain('Start your free week here')
   })
 })
 

@@ -86,10 +86,20 @@ export async function saveLead(db: Firestore, input: NewLead): Promise<{ id: str
   return { id: ref.id, duplicate: false }
 }
 
-// A lead who then registers with the same email has joined. Mark them so, link
-// the member, and the automatic emails stop (they only run while a lead is "new").
-// Only members created after the lead count, so an old member who happened to
-// enquire is not mistaken for a new join.
+// What a lead has become, judged from the member record they created. Registering
+// alone is not enough to count: someone who signs up and never starts the free week
+// or pays is still just a lead. Paying (or being an active member) is "joined".
+export function leadStatusFromMember(member: { membershipStatus?: unknown; cardFirstMonthPaidAt?: unknown; trialStartedAt?: unknown }): 'joined' | 'trial' | null {
+  if (['active', 'payment_failed'].includes(String(member.membershipStatus || '')) || member.cardFirstMonthPaidAt) return 'joined'
+  if (member.trialStartedAt) return 'trial'
+  return null
+}
+
+// A lead who then registers with the same email has moved on: onto the free week,
+// or all the way to paying. Update them and link the member. The automatic emails
+// only run while a lead is "new", so they stop at the same moment. Only members
+// created after the lead count, so an old member who happened to enquire is not
+// mistaken for a new join.
 export async function syncJoinedLeads(db: Firestore): Promise<number> {
   const open = await db.collection('leads').where('status', 'in', ['new', 'contacted', 'booked', 'trial']).get()
   const byEmail = new Map<string, FirebaseFirestore.QueryDocumentSnapshot[]>()
@@ -98,17 +108,22 @@ export async function syncJoinedLeads(db: Firestore): Promise<number> {
     if (email) byEmail.set(email, [...(byEmail.get(email) || []), lead])
   }
   const emails = [...byEmail.keys()]
-  let joined = 0
+  let changed = 0
   for (let i = 0; i < emails.length; i += 30) {
     const members = await db.collection('members').where('email', 'in', emails.slice(i, i + 30)).get()
     for (const member of members.docs) {
       const madeAt = member.get('createdAt')?.toMillis?.() || 0
+      const next = leadStatusFromMember(member.data())
+      if (!next) continue
       for (const lead of byEmail.get(String(member.get('email') || '').toLowerCase()) || []) {
-        if (lead.get('status') === 'joined' || madeAt < (lead.get('createdAt')?.toMillis?.() || Infinity)) continue
-        await lead.ref.update({ status: 'joined', joinedMemberId: member.id, joinedMemberNumber: member.get('memberNumber') || null, joinedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() })
-        joined++
+        if (lead.get('status') === next || lead.get('status') === 'joined' || madeAt < (lead.get('createdAt')?.toMillis?.() || Infinity)) continue
+        await lead.ref.update({
+          status: next, joinedMemberId: member.id, joinedMemberNumber: member.get('memberNumber') || null, updatedAt: FieldValue.serverTimestamp(),
+          ...(next === 'joined' ? { joinedAt: FieldValue.serverTimestamp() } : { trialStartedAt: FieldValue.serverTimestamp() }),
+        })
+        changed++
       }
     }
   }
-  return joined
+  return changed
 }

@@ -5,6 +5,39 @@ if(!getApps().length){const projectId=process.env.FIREBASE_ADMIN_PROJECT_ID,clie
 export const config={schedule:'* * * * *'}
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]!))
 function content(kind:string,firstName:string,v:Record<string,string|number|boolean|null>,signoff:string){const hi=`Hi ${firstName||'there'},`,when=String(v.when||''),name=String(v.className||'your class'),amount=String(v.amount||'');switch(kind){
+case'trial_started':return{subject:'Your free week at Ryfields Gym has started',body:`${hi}
+
+Welcome to Ryfields Gym. Your free week runs until ${String(v.endsOn||'next week')}, with no payment and nothing to set up.
+
+Come in any day and use everything. One class is included too, and you can book it in the app. If it is your first visit, ask for a quick look round and we will show you where everything is.
+
+If you like it, you can join from the app whenever you are ready. There is no rush and no pressure.
+
+${v.link?`Open the app: ${String(v.link)}
+
+`:''}${signoff}`}
+case'trial_ending':return{subject:'Your free week ends soon',body:`${hi}
+
+Just a quick note to say your free week ends on ${String(v.endsOn||'soon')}.
+
+If you have enjoyed it and would like to carry on, joining takes a couple of minutes in the app. Choose Gym membership, and you are straight back to training.
+
+If it is not for you, no problem at all. And if there is anything we could do better, just reply and tell us.
+
+${v.link?`Open the app: ${String(v.link)}
+
+`:''}${signoff}`}
+case'trial_ended':return{subject:'How was your free week?',body:`${hi}
+
+Your free week at Ryfields Gym has finished, and we hope you enjoyed it.
+
+If you would like to carry on, you can join in the app in a couple of minutes. Choose Gym membership and you can train again straight away.
+
+If you decided it is not for you, thank you for trying us. We would really like to hear what we could do better, so just reply to this email.
+
+${v.link?`Open the app: ${String(v.link)}
+
+`:''}${signoff}`}
 case'class_cancelled':return{subject:`We’re sorry — ${name} has been cancelled`,body:`${hi}\n\nWe’re really sorry to let you down, but ${name}${when?` on ${when}`:''} has been cancelled. ${v.lowNumbers?'There aren’t quite enough people booked to create the atmosphere and energy we want from the session.':''}\n\n${v.refunded?'Any class credit used has already been returned to your account.':'No class credit was affected.'}\n\nPlease check the app for your latest bookings.\n\n${signoff}`}
 case'class_changed':return{subject:`A change to your ${name} booking`,body:`${hi}\n\nThere has been an important change to ${name}${when?` on ${when}`:''}.\n\n${String(v.change||'Please open the app to see the latest class details.')}\n\n${signoff}`}
 case'waitlist_promoted':return{subject:`You’re in — a place has opened on ${name}`,body:`${hi}\n\nGood news — a place has opened up and you’re now booked onto ${name}${when?` on ${when}`:''}.\n\nYou’ll find the confirmed booking in the app.\n\n${signoff}`}

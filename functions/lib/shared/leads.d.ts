@@ -31,4 +31,9 @@ export declare function saveLead(db: Firestore, input: NewLead): Promise<{
     id: string;
     duplicate: boolean;
 }>;
+export declare function leadStatusFromMember(member: {
+    membershipStatus?: unknown;
+    cardFirstMonthPaidAt?: unknown;
+    trialStartedAt?: unknown;
+}): 'joined' | 'trial' | null;
 export declare function syncJoinedLeads(db: Firestore): Promise<number>;

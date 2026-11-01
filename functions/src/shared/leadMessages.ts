@@ -4,27 +4,40 @@
 
 export const FOLLOW_UP_DELAYS_DAYS = [0, 2, 5, 7]
 export const FOLLOW_UP_STEPS = FOLLOW_UP_DELAYS_DAYS.length
-export const DEFAULT_OFFER = 'a free trial'
+export const DEFAULT_OFFER = 'a free week'
 
 export type LeadMessage = { subject: string; text: string }
 
 export function leadMessage(step: number, input: { firstName: string; goal: string; offer: string; joinUrl?: string }): LeadMessage {
   const name = input.firstName.trim() || 'there'
   const offer = input.offer.trim() || DEFAULT_OFFER
+  const Offer = `${offer.charAt(0).toUpperCase()}${offer.slice(1)}`
   const goal = input.goal.trim().toLowerCase()
-  const goalLine = goal ? `You told us your main goal is ${goal}, and we can help with that.\n\n` : ''
+  const goalLine = goal ? `You said you're after: ${goal}. We'd be happy to help with that.\n\n` : ''
   const hello = `Hi ${name},\n\n`
-  const join = input.joinUrl ? `\n\nPrefer to sign up online? You can do it here: ${input.joinUrl}` : ''
-  const signoff = '\n\nPaul & Becky\nRyfields Gym & Fitness, Warrington'
+  const start = input.joinUrl ? `Start your free week here, it only takes a couple of minutes: ${input.joinUrl}\n\n` : ''
+  const signoff = 'Paul & Becky\nRyfields Gym & Fitness, Warrington'
   switch (step) {
     case 0:
-      return { subject: `Thanks for getting in touch, ${name}`, text: `${hello}Thanks for your interest in Ryfields Gym.\n\n${goalLine}We'd love to show you around and get you started with ${offer}. Just reply to this email with a day and time that suits you and we'll book you in.${signoff}` }
+      return {
+        subject: `Thanks for getting in touch, ${name}`,
+        text: `${hello}Thanks for your interest in Ryfields Gym.\n\n${goalLine}We're a quiet, relaxed gym with everything you need and no crowds, so it's a lovely place to train if big busy gyms aren't your thing.\n\nYou're welcome to try us for ${offer}, with nothing to pay and no card needed.\n\n${start}Or if you'd rather have a look round first, just reply with a day and time and we'll be happy to show you around.\n\n${signoff}`,
+      }
     case 1:
-      return { subject: 'Still keen to get started?', text: `${hello}Just a quick nudge in case my first email got lost. We'd still love to welcome you in for ${offer}.\n\nReply with a day and time that works and we'll get you booked.${join}${signoff}` }
+      return {
+        subject: 'Still thinking about it?',
+        text: `${hello}Just a quick nudge in case my first email got lost. ${Offer} is there whenever you want it, and there's no pressure at all.\n\n${start}Or reply and we'll arrange a quiet look round for you.\n\n${signoff}`,
+      }
     case 2:
-      return { subject: 'Your visit to Ryfields Gym', text: `${hello}It can be hard to take the first step, so I'll make it easy: pick a day, tell us roughly what time, and we'll be there to show you around and look after you.\n\nIf it helps, ask us anything about classes, prices or what to wear.${join}${signoff}` }
+      return {
+        subject: 'Come and see for yourself',
+        text: `${hello}The best way to know whether a gym suits you is to spend a little time in it. Ours is quiet and friendly, and your first week is free.\n\nIf it helps, ask us anything about classes, opening times or what to expect.\n\n${start}${signoff}`,
+      }
     default:
-      return { subject: 'Last chance to take us up on it', text: `${hello}This is our last email about it, so we don't clog up your inbox. ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is still yours if you'd like it. Just reply and we'll sort a time.\n\nEither way, good luck with your training.${join}${signoff}` }
+      return {
+        subject: 'Last note from us',
+        text: `${hello}This is our last email about it, so we don't clog up your inbox. ${Offer} is still yours if you'd like it.\n\n${start}Either way, good luck with your training.\n\n${signoff}`,
+      }
   }
 }
 
