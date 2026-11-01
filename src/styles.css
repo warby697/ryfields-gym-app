@@ -560,3 +560,8 @@ img,svg{max-width:100%}
 .leads-texts summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 .leads-texts{display:flex;flex-direction:column;gap:10px}
 .leads-texts[open] summary{margin-bottom:10px}
+.lead-reason{margin:0;padding:10px 14px;border-radius:10px;background:#fdf3d8;color:#5c4510;font-size:15px;line-height:1.5;font-weight:600}
+.lead-call{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.lead-call .field-hint{margin:0}
+.lead-call-button{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-size:18px;padding:16px 20px}
+.lead-call-button svg{width:22px;height:22px}

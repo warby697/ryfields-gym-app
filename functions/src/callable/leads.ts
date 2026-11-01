@@ -1,4 +1,4 @@
-import { FieldValue, getFirestore } from 'firebase-admin/firestore'
+import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
 import { requireAdmin, requireLeadsAccess } from '../shared/auth.js'
@@ -6,6 +6,7 @@ import { sendEmail } from '../shared/email.js'
 import { DEFAULT_OFFER, FOLLOW_UP_STEPS, leadEmailHtml, leadEmailText, leadMessage } from '../shared/leadMessages.js'
 import { smsText } from '../shared/leadSms.js'
 import { parseLeadFile } from '../shared/leadImport.js'
+import { CALL_OUTCOMES, callOutcomeUpdate } from '../shared/leadCalls.js'
 import { LEAD_STATUSES, saveLead, syncJoinedLeads } from '../shared/leads.js'
 
 // Reads and writes go through here rather than the browser, so the leads
@@ -22,6 +23,7 @@ export const listLeads = onCall({ enforceAppCheck: true }, async request => {
       id: doc.id, firstName: doc.get('firstName') || '', lastName: doc.get('lastName') || '', email: doc.get('email') || '', phone: doc.get('phone') || '',
       whatsapp: doc.get('whatsapp') || null, goal: doc.get('goal') || '', source: doc.get('source') || '', campaign: doc.get('campaign') || '', adName: doc.get('adName') || '',
       status: doc.get('status') || 'new', notes: doc.get('notes') || [], optedOut: doc.get('optedOut') === true, repeatEnquiries: Number(doc.get('repeatEnquiries') || 0),
+      nextCallAt: ms(doc.get('nextCallAt')), trialEndsAt: ms(doc.get('trialEndsAt')), lastCalledAt: ms(doc.get('lastCalledAt')), callAttempts: Number(doc.get('callAttempts') || 0),
       joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
       alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
     })),
@@ -53,7 +55,12 @@ export const updateLead = onCall({ enforceAppCheck: true }, async request => {
   const ref = getFirestore().collection('leads').doc(id), snapshot = await ref.get()
   if (!snapshot.exists) throw new HttpsError('not-found', 'That lead no longer exists.')
   const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() }
-  if (status) { update.status = status; if (status === 'contacted') update.lastContactedAt = FieldValue.serverTimestamp() }
+  if (status) {
+    update.status = status
+    if (status === 'contacted') update.lastContactedAt = FieldValue.serverTimestamp()
+    if (status === 'joined' || status === 'lost') update.nextCallAt = null
+    if (status === 'new') { update.nextCallAt = Timestamp.now(); update.callAttempts = 0 }
+  }
   if (typeof optedOut === 'boolean') update.optedOut = optedOut
   if (note) update.notes = FieldValue.arrayUnion({ at: Date.now(), by: String(request.auth!.token.email || request.auth!.uid), text: note })
   await ref.update(update)
@@ -114,4 +121,24 @@ export const importLeads = onCall({ enforceAppCheck: true }, async request => {
     if (saved.duplicate) alreadyHad++; else added++
   }
   return { added, alreadyHad, skipped }
+})
+
+// "I called them, and this is what happened." The caller taps one outcome; the app
+// works out the status, the next call date and the note.
+const callSchema = z.object({ id: z.string().min(1).max(100), outcome: z.enum(CALL_OUTCOMES), days: z.number().int().min(1).max(14).optional() })
+export const logCall = onCall({ enforceAppCheck: true }, async request => {
+  requireLeadsAccess(request)
+  const parsed = callSchema.safeParse(request.data)
+  if (!parsed.success) throw new HttpsError('invalid-argument', 'That call could not be recorded.')
+  const ref = getFirestore().collection('leads').doc(parsed.data.id), snapshot = await ref.get()
+  if (!snapshot.exists) throw new HttpsError('not-found', 'That lead no longer exists.')
+  const result = callOutcomeUpdate({ status: String(snapshot.get('status') || 'new'), callAttempts: Number(snapshot.get('callAttempts') || 0) }, parsed.data.outcome, parsed.data.days ?? 1, Date.now())
+  const by = String(request.auth!.token.email || request.auth!.uid)
+  await ref.update({
+    ...(result.status ? { status: result.status } : {}),
+    ...(result.status === 'contacted' ? { lastContactedAt: FieldValue.serverTimestamp() } : {}),
+    nextCallAt: result.nextCallAt === null ? null : Timestamp.fromMillis(result.nextCallAt), callAttempts: result.callAttempts,
+    lastCalledAt: FieldValue.serverTimestamp(), notes: FieldValue.arrayUnion({ at: Date.now(), by, text: result.note }), updatedAt: FieldValue.serverTimestamp(),
+  })
+  return { ok: true }
 })

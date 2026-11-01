@@ -78,7 +78,9 @@ export async function saveLead(db: Firestore, input: NewLead): Promise<{ id: str
     goal: String(input.goal || '').trim(), source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
     status: 'new' as LeadStatus, notes: [] as unknown[], optedOut: false, repeatEnquiries: 0,
     alreadyMemberId: member?.id || null, createdBy: input.createdBy || null,
-    unsubscribeToken: randomBytes(16).toString('hex'), followUpStep: input.imported && !input.createdAtMs ? FOLLOW_UP_STEPS : 0, followUpFailures: 0,
+    unsubscribeToken: randomBytes(16).toString('hex'),
+    // On the call list straight away, unless it is an old imported lead (only recent ones are worth chasing).
+    nextCallAt: input.imported ? (input.createdAtMs && Date.now() - input.createdAtMs < 7 * 86400000 ? Timestamp.fromMillis(input.createdAtMs) : null) : Timestamp.now(), callAttempts: 0, followUpStep: input.imported && !input.createdAtMs ? FOLLOW_UP_STEPS : 0, followUpFailures: 0,
     createdAt: input.createdAtMs ? Timestamp.fromMillis(input.createdAtMs) : FieldValue.serverTimestamp(), lastEnquiryAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
   }
   const ref = input.metaLeadId ? leads.doc(`meta_${input.metaLeadId}`) : leads.doc()
@@ -119,7 +121,8 @@ export async function syncJoinedLeads(db: Firestore): Promise<number> {
         if (lead.get('status') === next || lead.get('status') === 'joined' || madeAt < (lead.get('createdAt')?.toMillis?.() || Infinity)) continue
         await lead.ref.update({
           status: next, joinedMemberId: member.id, joinedMemberNumber: member.get('memberNumber') || null, updatedAt: FieldValue.serverTimestamp(),
-          ...(next === 'joined' ? { joinedAt: FieldValue.serverTimestamp() } : { trialStartedAt: FieldValue.serverTimestamp() }),
+          // On the free week, call two days before it ends. Once they have paid, there is nobody left to call.
+          ...(next === 'joined' ? { joinedAt: FieldValue.serverTimestamp(), nextCallAt: null } : { trialStartedAt: FieldValue.serverTimestamp(), trialEndsAt: member.get('trialEndsAt') || null, nextCallAt: Timestamp.fromMillis(Math.max(Date.now(), (member.get('trialEndsAt')?.toMillis?.() || Date.now()) - 2 * 86400000)) }),
         })
         changed++
       }

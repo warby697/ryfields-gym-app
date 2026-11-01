@@ -14,6 +14,10 @@ export declare const listLeads: import("firebase-functions/v2/https").CallableFu
         notes: any;
         optedOut: boolean;
         repeatEnquiries: number;
+        nextCallAt: number | null;
+        trialEndsAt: number | null;
+        lastCalledAt: number | null;
+        callAttempts: number;
         joinedMemberNumber: any;
         followUpStep: number;
         followUpFailures: number;
@@ -45,4 +49,7 @@ export declare const importLeads: import("firebase-functions/v2/https").Callable
     added: number;
     alreadyHad: number;
     skipped: number;
+}>, unknown>;
+export declare const logCall: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
 }>, unknown>;

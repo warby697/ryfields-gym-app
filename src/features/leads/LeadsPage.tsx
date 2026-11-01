@@ -15,10 +15,12 @@ type Lead = {
   notes: Array<{ at: number; by: string; text: string }>; optedOut: boolean; repeatEnquiries: number
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
+  nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number
 }
+type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
 
-const TABS: Array<{ id: Status | 'all'; label: string }> = [
-  { id: 'new', label: 'New' }, { id: 'contacted', label: 'Contacted' }, { id: 'booked', label: 'Booked' },
+const TABS: Array<{ id: Status | 'all' | 'tocall'; label: string }> = [
+  { id: 'tocall', label: 'To call' }, { id: 'new', label: 'New' }, { id: 'contacted', label: 'Contacted' }, { id: 'booked', label: 'Booked' },
   { id: 'trial', label: 'On trial' }, { id: 'joined', label: 'Joined' }, { id: 'lost', label: 'Lost' }, { id: 'all', label: 'All' },
 ]
 const NEXT: Partial<Record<Status, Array<{ to: Status; label: string }>>> = {
@@ -36,13 +38,25 @@ const ago = (at: number | null) => {
   if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`
   return `${Math.round(minutes / 1440)}d ago`
 }
+// Whoever's time has come: open, not asked to stop, next call date passed. Same rule the backend uses.
+const isDue = (lead: Lead, now: number) => Boolean(lead.nextCallAt) && (lead.nextCallAt as number) <= now && !['joined', 'lost'].includes(lead.status) && !lead.optedOut
+const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+// One line telling the caller why this person is on the list and what to say.
+function callReason(lead: Lead, now: number): string {
+  if (lead.status === 'trial') return lead.trialEndsAt && lead.trialEndsAt > now ? `On their free week, which ends ${day(lead.trialEndsAt)}. Ask how it is going and if they would like to join.` : 'Their free week has finished. Ask how it went and if they would like to join.'
+  if (lead.status === 'booked') return 'Booked in for a visit. Ask how it went.'
+  if (lead.status === 'contacted') return 'You agreed to call them back.'
+  if (lead.callAttempts > 0) return `Tried ${lead.callAttempts} time${lead.callAttempts === 1 ? '' : 's'} already with no answer. Try again.`
+  return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are looking for, and offer the free week.`
+}
 const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Thanks for your interest in joining us. When's a good time to pop in and have a look around?`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to sign up online whenever you're ready: ${window.location.origin}/register`
 
 export function LeadsPage() {
   const { role } = useAuth()
   const [leads, setLeads] = useState<Lead[]>([])
-  const [tab, setTab] = useState<Status | 'all'>('new')
+  const [tab, setTab] = useState<Status | 'all' | 'tocall'>('tocall')
+  const [callback, setCallback] = useState('')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState('')
   const [error, setError] = useState('')
@@ -92,12 +106,24 @@ export function LeadsPage() {
     } finally { setSaving('') }
   }
 
+  const now = Date.now()
+  const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
   const counts = useMemo(() => {
-    const result: Record<string, number> = { all: leads.length }
+    const result: Record<string, number> = { all: leads.length, tocall: due.length }
     for (const lead of leads) result[lead.status] = (result[lead.status] || 0) + 1
     return result
-  }, [leads])
-  const shown = leads.filter(lead => tab === 'all' || lead.status === tab)
+  }, [leads, due])
+  const shown = tab === 'tocall' ? due : leads.filter(lead => tab === 'all' || lead.status === tab)
+
+  async function logCall(lead: Lead, outcome: Outcome, days?: number) {
+    setSaving(lead.id); setError(''); setCallback('')
+    try {
+      await httpsCallable(functions, 'logCall')({ id: lead.id, outcome, days })
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That call could not be saved.')
+    } finally { setSaving('') }
+  }
 
   async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean }) {
     setSaving(lead.id); setError('')
@@ -197,7 +223,7 @@ export function LeadsPage() {
     </div>
 
     {busy && !leads.length && <p className="muted">Loading leads…</p>}
-    {!busy && !shown.length && <article className="panel"><p className="muted">{leads.length ? 'Nobody in this list.' : 'No leads yet. They will appear here as soon as someone fills in the form, or you can add one by hand.'}</p></article>}
+    {!busy && !shown.length && <article className="panel"><p className="muted">{tab === 'tocall' ? 'All caught up. Nobody needs a call right now.' : leads.length ? 'Nobody in this list.' : 'No leads yet. They will appear here as soon as someone fills in the form, or you can add one by hand.'}</p></article>}
 
     <ul className="leads-list">{shown.map(lead => <li className="panel lead-card" key={lead.id}>
       <div className="lead-who">
@@ -216,14 +242,27 @@ export function LeadsPage() {
         {lead.email && <span className="fam-fact">{lead.email}</span>}
         {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
       </div>
+      {tab === 'tocall' && <p className="lead-reason">{callReason(lead, now)}</p>}
       {lead.notes.map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
+      {tab === 'tocall' && <div className="lead-call">
+        {lead.phone ? <a className="primary lead-call-button" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call {lead.firstName}</a> : <span className="fam-fact">No phone number. Use WhatsApp or email below.</span>}
+        <p className="field-hint">After the call, tap what happened:</p>
+        <div className="leads-row">
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'no_answer')}>No answer</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => setCallback(callback === lead.id ? '' : lead.id)}>Call back later</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'booked')}>Booked a visit</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'starting_trial')}>Starting free week</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'not_interested')}>Not interested</button>
+        </div>
+        {callback === lead.id && <div className="leads-row"><span className="fam-fact">Call back:</span>{[[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week']].map(([d, text]) => <button key={d} className="primary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'callback', Number(d))}>{text}</button>)}</div>}
+      </div>}
       <div className="leads-row">
-        {lead.phone && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
+        {lead.phone && tab !== 'tocall' && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
         {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
         {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
           ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
           : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
-        {(NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
+        {tab !== 'tocall' && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
       </div>
       <div className="leads-row lead-note-form">
