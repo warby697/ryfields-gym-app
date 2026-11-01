@@ -1,0 +1,34 @@
+import { type Firestore } from 'firebase-admin/firestore';
+export declare const LEAD_STATUSES: readonly ["new", "contacted", "booked", "trial", "joined", "lost"];
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+export declare function ukMobile(raw: unknown): string | null;
+export declare function parseMetaFields(fieldData: Array<{
+    name?: string;
+    values?: string[];
+}>): {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    goal: string;
+};
+export type NewLead = {
+    firstName: string;
+    lastName?: string;
+    email?: string;
+    phone?: string;
+    goal?: string;
+    source: 'meta' | 'manual';
+    campaign?: string;
+    adName?: string;
+    formName?: string;
+    metaLeadId?: string;
+    createdBy?: string;
+    imported?: boolean;
+    createdAtMs?: number | null;
+};
+export declare function saveLead(db: Firestore, input: NewLead): Promise<{
+    id: string;
+    duplicate: boolean;
+}>;
+export declare function syncJoinedLeads(db: Firestore): Promise<number>;

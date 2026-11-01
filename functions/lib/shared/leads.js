@@ -1,0 +1,106 @@
+import { randomBytes } from 'node:crypto';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FOLLOW_UP_STEPS } from './leadMessages.js';
+// Sales leads: people who asked about joining (Facebook/Instagram lead forms,
+// or typed in by staff) and are not members yet.
+export const LEAD_STATUSES = ['new', 'contacted', 'booked', 'trial', 'joined', 'lost'];
+// A UK mobile in the form WhatsApp wants (44 then nine digits), or null for anything else.
+export function ukMobile(raw) {
+    const digits = String(raw || '').replace(/[^\d+]/g, '');
+    if (!digits)
+        return null;
+    const national = digits.startsWith('+44') ? digits.slice(3)
+        : digits.startsWith('0044') ? digits.slice(4)
+            : digits.startsWith('44') && digits.length >= 12 ? digits.slice(2)
+                : digits.startsWith('0') ? digits.slice(1)
+                    : digits.replace('+', '');
+    return /^7\d{9}$/.test(national) ? `44${national}` : null;
+}
+const titleCase = (value) => value.trim().toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+// Meta sends answers as [{name, values}]. Names are the field keys on the form,
+// so be forgiving: the standard ones first, then anything else is "the goal".
+export function parseMetaFields(fieldData) {
+    const answers = new Map();
+    for (const field of fieldData || []) {
+        const value = String(field.values?.[0] ?? '').trim();
+        if (field.name && value)
+            answers.set(field.name.toLowerCase(), value);
+    }
+    let firstName = answers.get('first_name') || '', lastName = answers.get('last_name') || '';
+    const full = answers.get('full_name') || '';
+    if (!firstName && full) {
+        const [head, ...rest] = full.split(/\s+/);
+        firstName = head || '';
+        lastName = lastName || rest.join(' ');
+    }
+    const known = new Set(['first_name', 'last_name', 'full_name', 'email', 'phone_number', 'phone', 'city', 'zip_code', 'post_code']);
+    const goal = [...answers.entries()].filter(([key]) => !known.has(key)).map(([, value]) => value.replace(/_/g, ' ')).join(', ');
+    return {
+        firstName: titleCase(firstName), lastName: titleCase(lastName),
+        email: (answers.get('email') || '').toLowerCase(),
+        phone: answers.get('phone_number') || answers.get('phone') || '',
+        goal,
+    };
+}
+// Saves a lead once. The same Meta lead arriving twice, or the same person
+// filling the form again within a month, is added to the existing record.
+export async function saveLead(db, input) {
+    const whatsapp = ukMobile(input.phone), email = String(input.email || '').trim().toLowerCase();
+    const leads = db.collection('leads');
+    if (input.metaLeadId) {
+        const same = await leads.doc(`meta_${input.metaLeadId}`).get();
+        if (same.exists)
+            return { id: same.id, duplicate: true };
+    }
+    const recent = Date.now() - 30 * 86400000;
+    const lookups = await Promise.all([
+        whatsapp ? leads.where('whatsapp', '==', whatsapp).get() : null,
+        email ? leads.where('email', '==', email).get() : null,
+        email ? db.collection('members').where('email', '==', email).limit(1).get() : null,
+    ]);
+    const existing = [...(lookups[0]?.docs || []), ...(lookups[1]?.docs || [])].find(doc => (doc.get('createdAt')?.toMillis?.() || 0) > recent);
+    if (existing) {
+        await existing.ref.update({ repeatEnquiries: FieldValue.increment(1), lastEnquiryAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        return { id: existing.id, duplicate: true };
+    }
+    const member = lookups[2]?.docs[0];
+    const doc = {
+        firstName: input.firstName.trim(), lastName: String(input.lastName || '').trim(), email, phone: String(input.phone || '').trim(), whatsapp,
+        goal: String(input.goal || '').trim(), source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
+        status: 'new', notes: [], optedOut: false, repeatEnquiries: 0,
+        alreadyMemberId: member?.id || null, createdBy: input.createdBy || null,
+        unsubscribeToken: randomBytes(16).toString('hex'), followUpStep: input.imported && !input.createdAtMs ? FOLLOW_UP_STEPS : 0, followUpFailures: 0,
+        createdAt: input.createdAtMs ? Timestamp.fromMillis(input.createdAtMs) : FieldValue.serverTimestamp(), lastEnquiryAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    };
+    const ref = input.metaLeadId ? leads.doc(`meta_${input.metaLeadId}`) : leads.doc();
+    await ref.create(doc);
+    return { id: ref.id, duplicate: false };
+}
+// A lead who then registers with the same email has joined. Mark them so, link
+// the member, and the automatic emails stop (they only run while a lead is "new").
+// Only members created after the lead count, so an old member who happened to
+// enquire is not mistaken for a new join.
+export async function syncJoinedLeads(db) {
+    const open = await db.collection('leads').where('status', 'in', ['new', 'contacted', 'booked', 'trial']).get();
+    const byEmail = new Map();
+    for (const lead of open.docs) {
+        const email = String(lead.get('email') || '');
+        if (email)
+            byEmail.set(email, [...(byEmail.get(email) || []), lead]);
+    }
+    const emails = [...byEmail.keys()];
+    let joined = 0;
+    for (let i = 0; i < emails.length; i += 30) {
+        const members = await db.collection('members').where('email', 'in', emails.slice(i, i + 30)).get();
+        for (const member of members.docs) {
+            const madeAt = member.get('createdAt')?.toMillis?.() || 0;
+            for (const lead of byEmail.get(String(member.get('email') || '').toLowerCase()) || []) {
+                if (lead.get('status') === 'joined' || madeAt < (lead.get('createdAt')?.toMillis?.() || Infinity))
+                    continue;
+                await lead.ref.update({ status: 'joined', joinedMemberId: member.id, joinedMemberNumber: member.get('memberNumber') || null, joinedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+                joined++;
+            }
+        }
+    }
+    return joined;
+}

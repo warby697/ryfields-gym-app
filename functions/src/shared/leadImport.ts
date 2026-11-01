@@ -1,0 +1,79 @@
+// Reads a lead spreadsheet downloaded from Meta (Leads Center in Business Suite,
+// or an Ads Manager export) into rows ready for saveLead. Meta's files vary: comma
+// or tab separated, phone numbers starting "p:", ids starting "l:", and a
+// question column per form field. This copes with all of those.
+
+export type ImportedLead = {
+  firstName: string; lastName: string; email: string; phone: string; goal: string
+  campaign: string; adName: string; formName: string; metaLeadId: string; createdAtMs: number | null
+}
+
+// A small delimited-text parser that understands quoted fields and quoted line breaks.
+export function parseDelimited(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, '')
+  const firstLine = clean.split(/\r?\n/, 1)[0] || ''
+  const delimiter = (firstLine.match(/\t/g) || []).length > (firstLine.match(/,/g) || []).length ? '\t' : ','
+  const rows: string[][] = []
+  let row: string[] = [], field = '', quoted = false
+  for (let i = 0; i < clean.length; i++) {
+    const char = clean[i]!
+    if (quoted) {
+      if (char === '"') { if (clean[i + 1] === '"') { field += '"'; i++ } else quoted = false } else field += char
+    } else if (char === '"') quoted = true
+    else if (char === delimiter) { row.push(field); field = '' }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && clean[i + 1] === '\n') i++
+      row.push(field); field = ''
+      if (row.some(cell => cell.trim())) rows.push(row)
+      row = []
+    } else field += char
+  }
+  row.push(field)
+  if (row.some(cell => cell.trim())) rows.push(row)
+  return rows
+}
+
+const key = (header: string) => header.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+const titleCase = (value: string) => value.trim().toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase())
+
+function parseDate(value: string): number | null {
+  const text = value.trim()
+  if (!text) return null
+  const uk = text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/)
+  const parsed = uk ? Date.UTC(Number(uk[3]), Number(uk[2]) - 1, Number(uk[1]), Number(uk[4] || 0), Number(uk[5] || 0)) : Date.parse(text)
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= Date.now() + 86400000 ? parsed : null
+}
+
+const GOAL_HEADER = /goal|looking|interest|want|main|train|fitness|help/
+
+export function parseLeadFile(text: string): { leads: ImportedLead[]; skipped: number; problem?: string } {
+  const rows = parseDelimited(text)
+  if (rows.length < 2) return { leads: [], skipped: 0, problem: 'That file has no leads in it.' }
+  const headers = rows[0]!.map(key)
+  const col = (...names: string[]) => headers.findIndex(header => names.includes(header))
+  const at = {
+    first: col('first_name', 'firstname', 'first'), last: col('last_name', 'lastname', 'surname', 'last'), full: col('full_name', 'name'),
+    email: col('email', 'email_address', 'e_mail'), phone: col('phone_number', 'phone', 'mobile', 'mobile_number', 'telephone'),
+    id: col('id', 'lead_id', 'leadgen_id'), created: col('created_time', 'created', 'date', 'date_created', 'time'),
+    campaign: col('campaign_name', 'campaign'), ad: col('ad_name', 'ad'), form: col('form_name', 'form'),
+  }
+  if (at.email < 0 && at.phone < 0) return { leads: [], skipped: 0, problem: 'I could not find an email or phone column in that file.' }
+  const goalColumns = headers.map((header, index) => ({ header, index })).filter(({ header }) => GOAL_HEADER.test(header) && !/^(ad|adset|campaign|form)_/.test(header))
+  const cell = (row: string[], index: number) => (index >= 0 ? String(row[index] ?? '').trim() : '')
+  const leads: ImportedLead[] = []
+  let skipped = 0
+  for (const row of rows.slice(1)) {
+    let firstName = cell(row, at.first), lastName = cell(row, at.last)
+    const full = cell(row, at.full)
+    if (!firstName && full) { const [head, ...rest] = full.split(/\s+/); firstName = head || ''; lastName = lastName || rest.join(' ') }
+    const email = cell(row, at.email).toLowerCase(), phone = cell(row, at.phone).replace(/^p:/i, '').trim()
+    if (!firstName || (!email && !phone)) { skipped++; continue }
+    leads.push({
+      firstName: titleCase(firstName), lastName: titleCase(lastName), email, phone,
+      goal: goalColumns.map(({ index }) => cell(row, index).replace(/_/g, ' ')).filter(Boolean).join(', '),
+      campaign: cell(row, at.campaign), adName: cell(row, at.ad), formName: cell(row, at.form),
+      metaLeadId: cell(row, at.id).replace(/^l:/i, '').replace(/[^0-9A-Za-z_-]/g, ''), createdAtMs: parseDate(cell(row, at.created)),
+    })
+  }
+  return { leads, skipped }
+}

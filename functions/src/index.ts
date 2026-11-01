@@ -8,6 +8,7 @@ export { changeMembershipStatus, saveMembershipType } from './callable/membershi
 export { cancelMembership,restartMembershipForMember,suspendMembership } from './callable/membershipControl.js'
 export { startMembershipCardCheckout } from './callable/joining.js'
 export { recordCashPayment, setCashSchedule } from './callable/cash.js'
+export { addLead,getLeadSettings,importLeads,listLeads,previewLeadEmails,setLeadSettings,updateLead } from './callable/leads.js'
 export { startDirectDebit } from './callable/directDebit.js'
 // GoCardless exports are enabled during the dedicated payment deployment once
 // sandbox credentials have been stored in Secret Manager.

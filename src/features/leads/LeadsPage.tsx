@@ -1,0 +1,235 @@
+import { FileUp, Link2, MessageCircle, Phone, Plus, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { httpsCallable } from '../../lib/netlifyFunctions'
+import { functions } from '../../lib/firebase'
+import { useAuth } from '../auth/AuthProvider'
+
+// People who asked about joining and are not members yet. Leads arrive from the
+// Facebook/Instagram form on their own; staff can also add one by hand (a phone
+// enquiry, someone at the desk). Work down "New" first.
+
+type Status = 'new' | 'contacted' | 'booked' | 'trial' | 'joined' | 'lost'
+type Lead = {
+  id: string; firstName: string; lastName: string; email: string; phone: string; whatsapp: string | null
+  goal: string; source: string; campaign: string; adName: string; status: Status
+  notes: Array<{ at: number; by: string; text: string }>; optedOut: boolean; repeatEnquiries: number
+  alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
+  followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
+}
+
+const TABS: Array<{ id: Status | 'all'; label: string }> = [
+  { id: 'new', label: 'New' }, { id: 'contacted', label: 'Contacted' }, { id: 'booked', label: 'Booked' },
+  { id: 'trial', label: 'On trial' }, { id: 'joined', label: 'Joined' }, { id: 'lost', label: 'Lost' }, { id: 'all', label: 'All' },
+]
+const NEXT: Partial<Record<Status, Array<{ to: Status; label: string }>>> = {
+  new: [{ to: 'contacted', label: 'Contacted' }, { to: 'lost', label: 'Not interested' }],
+  contacted: [{ to: 'booked', label: 'Booked in' }, { to: 'lost', label: 'Not interested' }],
+  booked: [{ to: 'trial', label: 'Started trial' }, { to: 'contacted', label: 'No show' }, { to: 'lost', label: 'Not interested' }],
+  trial: [{ to: 'joined', label: 'Joined' }, { to: 'lost', label: 'Not interested' }],
+  lost: [{ to: 'new', label: 'Reopen' }],
+}
+
+const ago = (at: number | null) => {
+  if (!at) return ''
+  const minutes = Math.max(0, Math.round((Date.now() - at) / 60000))
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`
+  return `${Math.round(minutes / 1440)}d ago`
+}
+const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Thanks for your interest in joining us. When's a good time to pop in and have a look around?`
+const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to sign up online whenever you're ready: ${window.location.origin}/register`
+
+export function LeadsPage() {
+  const { role } = useAuth()
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [tab, setTab] = useState<Status | 'all'>('new')
+  const [busy, setBusy] = useState(true)
+  const [saving, setSaving] = useState('')
+  const [error, setError] = useState('')
+  const [note, setNote] = useState<Record<string, string>>({})
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', goal: '' })
+  const [auto, setAuto] = useState<{ enabled: boolean; offer: string; smsReady: boolean; texts: string[] } | null>(null)
+  const [offer, setOffer] = useState('')
+  const [autoMessage, setAutoMessage] = useState('')
+  const [importNote, setImportNote] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const load = useCallback(async () => {
+    setBusy(true); setError('')
+    try {
+      const { data } = await httpsCallable<Record<string, never>, { leads: Lead[] }>(functions, 'listLeads')({})
+      setLeads(data.leads || [])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The leads could not be loaded just now.')
+    } finally { setBusy(false) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (role !== 'admin') return
+    httpsCallable<Record<string, never>, { enabled: boolean; offer: string; smsReady: boolean; texts: string[] }>(functions, 'getLeadSettings')({})
+      .then(({ data }) => { setAuto(data); setOffer(data.offer) }).catch(() => setAuto(null))
+  }, [role])
+
+  async function saveAuto(change: { enabled?: boolean; offer?: string }) {
+    setSaving('auto'); setError(''); setAutoMessage('')
+    try {
+      await httpsCallable(functions, 'setLeadSettings')(change)
+      setAuto(current => current ? { ...current, ...change } : current)
+      setAutoMessage(change.enabled === true ? 'Automatic emails are on.' : change.enabled === false ? 'Automatic emails are off.' : 'Offer saved.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That setting could not be saved.')
+    } finally { setSaving('') }
+  }
+
+  async function preview() {
+    setSaving('preview'); setError(''); setAutoMessage('')
+    try {
+      const { data } = await httpsCallable<Record<string, never>, { sentTo: string }>(functions, 'previewLeadEmails')({})
+      setAutoMessage(`Sent the 4 preview emails to ${data.sentTo}.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The preview could not be sent.')
+    } finally { setSaving('') }
+  }
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { all: leads.length }
+    for (const lead of leads) result[lead.status] = (result[lead.status] || 0) + 1
+    return result
+  }, [leads])
+  const shown = leads.filter(lead => tab === 'all' || lead.status === tab)
+
+  async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean }) {
+    setSaving(lead.id); setError('')
+    try {
+      await httpsCallable(functions, 'updateLead')({ id: lead.id, ...change })
+      if (change.note) setNote(current => ({ ...current, [lead.id]: '' }))
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That change could not be saved.')
+    } finally { setSaving('') }
+  }
+
+  // Meta's downloads are sometimes UTF-16 (tab separated), so look at the first bytes.
+  async function importFile(file: File) {
+    setSaving('import'); setError(''); setImportNote('')
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8'
+      const text = new TextDecoder(encoding).decode(bytes)
+      const { data } = await httpsCallable<{ text: string }, { added: number; alreadyHad: number; skipped: number }>(functions, 'importLeads')({ text })
+      setImportNote(`Added ${data.added} new ${data.added === 1 ? 'lead' : 'leads'}. ${data.alreadyHad} already here${data.skipped ? `, ${data.skipped} skipped because they had no name or contact details` : ''}.`)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That file could not be imported.')
+    } finally { setSaving(''); if (fileInput.current) fileInput.current.value = '' }
+  }
+
+  async function add() {
+    setSaving('add'); setError('')
+    try {
+      await httpsCallable(functions, 'addLead')({ ...form, email: form.email || undefined, phone: form.phone || undefined, lastName: form.lastName || undefined, goal: form.goal || undefined })
+      setForm({ firstName: '', lastName: '', phone: '', email: '', goal: '' }); setAdding(false); setTab('new')
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That lead could not be added.')
+    } finally { setSaving('') }
+  }
+
+  return <>
+    <header className="page-head">
+      <div>
+        <p className="eyebrow">Sales</p>
+        <h1>Leads</h1>
+        <p>People who asked about joining. Work down New first, ideally within the hour.</p>
+      </div>
+      <div className="leads-head-actions">
+        <button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw/> {busy ? 'Looking…' : 'Refresh'}</button>
+        <button className="secondary" disabled={saving === 'import'} onClick={() => fileInput.current?.click()}><FileUp/> {saving === 'import' ? 'Importing…' : 'Import file'}</button>
+        <input ref={fileInput} type="file" accept=".csv,.tsv,.txt" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void importFile(file) }}/>
+        <button className="primary" onClick={() => setAdding(!adding)}><Plus/> Add lead</button>
+      </div>
+    </header>
+    {error && <p className="form-error">{error}</p>}
+    {importNote && <p className="lead-note">{importNote}</p>}
+
+    {auto && <article className="panel leads-auto">
+      <div className="leads-auto-head">
+        <div>
+          <h2>Automatic follow-ups</h2>
+          <p className="field-hint">Each new lead gets 4 emails: straight away, then after 2, 5 and 7 days. Leads with a UK mobile also get a text at the start and on day 5 (every step if there is no email). They stop as soon as you mark the lead as Contacted or anything further on.</p>
+        </div>
+        <span className={auto.enabled ? 'fam-pill ok' : 'fam-pill wait'}>{auto.enabled ? 'On' : 'Off'}</span>
+      </div>
+      <div className="leads-row lead-note-form">
+        <input aria-label="What the lead is offered" placeholder="What are they being offered?" value={offer} onChange={e => setOffer(e.target.value)}/>
+        <button className="secondary compact" disabled={saving === 'auto' || offer.trim().length < 3 || offer.trim() === auto.offer} onClick={() => void saveAuto({ offer: offer.trim() })}>Save offer</button>
+      </div>
+      <div className="leads-row">
+        <button className="secondary" disabled={saving === 'preview'} onClick={() => void preview()}>{saving === 'preview' ? 'Sending…' : 'Email me a preview'}</button>
+        <button className={auto.enabled ? 'secondary' : 'primary'} disabled={saving === 'auto'} onClick={() => void saveAuto({ enabled: !auto.enabled })}>{auto.enabled ? 'Turn off' : 'Turn on'}</button>
+      </div>
+      {autoMessage && <p className="field-hint">{autoMessage}</p>}
+      <p className="field-hint">Texts: {auto.smsReady ? 'ready to send.' : 'not set up yet, so only emails go out. Needs a Twilio account.'}</p>
+      <details className="leads-texts">
+        <summary>See the text wording</summary>
+        {auto.texts.map((text, index) => <p className="lead-note" key={index}><strong>Text {index + 1}</strong><br/>{text}</p>)}
+      </details>
+    </article>}
+
+    {adding && <article className="panel leads-form">
+      <h2>Add a lead</h2>
+      <div className="leads-fields">
+        <input placeholder="First name" value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })}/>
+        <input placeholder="Last name" value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })}/>
+        <input placeholder="Mobile" inputMode="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })}/>
+        <input placeholder="Email" inputMode="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/>
+        <input placeholder="What are they after?" value={form.goal} onChange={e => setForm({ ...form, goal: e.target.value })}/>
+      </div>
+      <div className="leads-row">
+        <button className="primary" disabled={saving === 'add' || !form.firstName.trim()} onClick={() => void add()}>{saving === 'add' ? 'Saving…' : 'Save lead'}</button>
+        <button className="secondary" onClick={() => setAdding(false)}>Cancel</button>
+      </div>
+    </article>}
+
+    <div className="leads-tabs">
+      {TABS.map(t => <button key={t.id} className={tab === t.id ? 'primary compact' : 'secondary compact'} onClick={() => setTab(t.id)}>{t.label} {counts[t.id] || 0}</button>)}
+    </div>
+
+    {busy && !leads.length && <p className="muted">Loading leads…</p>}
+    {!busy && !shown.length && <article className="panel"><p className="muted">{leads.length ? 'Nobody in this list.' : 'No leads yet. They will appear here as soon as someone fills in the form, or you can add one by hand.'}</p></article>}
+
+    <ul className="leads-list">{shown.map(lead => <li className="panel lead-card" key={lead.id}>
+      <div className="lead-who">
+        <strong>{lead.firstName} {lead.lastName}</strong>
+        <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
+        {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
+        {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}
+        {lead.followUpFailures > 0 && <span className="fam-pill wait">an auto email failed</span>}
+        {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
+        {lead.alreadyMemberId && <span className="fam-pill wait">email matches an existing member</span>}
+        {lead.optedOut && <span className="fam-pill wait">asked us to stop</span>}
+      </div>
+      <div className="fam-meta">
+        {lead.goal && <span className="fam-fact">goal: {lead.goal}</span>}
+        {lead.phone && <span className="fam-fact">{lead.phone}</span>}
+        {lead.email && <span className="fam-fact">{lead.email}</span>}
+        {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
+      </div>
+      {lead.notes.map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
+      <div className="leads-row">
+        {lead.phone && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
+        {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
+        {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
+          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
+          : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
+        {(NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
+        <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
+      </div>
+      <div className="leads-row lead-note-form">
+        <input placeholder="Add a note (what they said, when to call back)" value={note[lead.id] || ''} onChange={e => setNote({ ...note, [lead.id]: e.target.value })}/>
+        <button className="secondary compact" disabled={saving === lead.id || !(note[lead.id] || '').trim()} onClick={() => void update(lead, { note: note[lead.id] })}>Save note</button>
+      </div>
+    </li>)}</ul>
+  </>
+}

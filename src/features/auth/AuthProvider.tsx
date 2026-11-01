@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { auth, firebaseConfigured } from '../../lib/firebase'
 import { httpsCallable } from '../../lib/netlifyFunctions'
 
-type Role = 'member' | 'instructor' | 'staff' | 'admin' | 'kiosk'
+type Role = 'member' | 'instructor' | 'staff' | 'admin' | 'kiosk' | 'sales'
 type Session = { user: User | null; role: Role | null; memberId: string | null; loading: boolean; demo: boolean }
 type AuthContextValue = Session & {
   login(email: string, password: string): Promise<void>
@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let token = user ? await user.getIdTokenResult() : null
       if(user&&!token?.claims.role){try{await httpsCallable<Record<string,never>,{ok:boolean}>(null,'bootstrapAdmin')({});await user.getIdToken(true);token=await user.getIdTokenResult()}catch{/* Not the configured first administrator. */}}
       const claimedRole = token?.claims.role
-      const role = ['member', 'instructor', 'staff', 'admin', 'kiosk'].includes(String(claimedRole)) ? claimedRole as Role : null
+      const role = ['member', 'instructor', 'staff', 'admin', 'kiosk', 'sales'].includes(String(claimedRole)) ? claimedRole as Role : null
       setSession({ user, role, memberId:typeof token?.claims.memberId==='string'?token.claims.memberId:null, loading: false, demo: false })
     })
   }, [])

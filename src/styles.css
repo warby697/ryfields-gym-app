@@ -532,3 +532,31 @@ img,svg{max-width:100%}
 @media (max-width:620px){.chase-group-head{padding:14px}.chase-list{padding:0 14px 14px}}
 
 .chase-tip{margin:-6px 0 14px;line-height:1.5;max-width:70ch}
+
+/* Leads page */
+.leads-head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.leads-head-actions .primary,.leads-head-actions .secondary{display:inline-flex;align-items:center;gap:6px}
+.leads-head-actions svg,.leads-row svg{width:16px;height:16px}
+.leads-form{margin:0 0 20px;display:flex;flex-direction:column;gap:14px}
+.leads-form h2{margin:0}
+.leads-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.leads-fields input:last-child{grid-column:1/-1}
+.leads-fields input,.lead-note-form input{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:15px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.leads-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 20px}
+.leads-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.lead-card{display:flex;flex-direction:column;gap:12px;padding:20px;margin:0}
+.lead-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.lead-who strong{font-size:18px}
+.lead-card .fam-meta{gap:6px 14px}
+.lead-note{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.5}
+.leads-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.leads-row .primary,.leads-row .secondary{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.lead-note-form input{flex:1 1 220px}
+@media(max-width:560px){.leads-fields{grid-template-columns:1fr}.lead-card{padding:16px}}
+.leads-auto{margin:0 0 20px;display:flex;flex-direction:column;gap:14px}
+.leads-auto-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.leads-auto h2{margin:0 0 6px}
+.leads-auto .field-hint{margin:0;line-height:1.5}
+.leads-texts summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+.leads-texts{display:flex;flex-direction:column;gap:10px}
+.leads-texts[open] summary{margin-bottom:10px}

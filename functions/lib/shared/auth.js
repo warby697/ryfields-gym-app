@@ -7,6 +7,15 @@ export function requireStaff(request) {
         throw new HttpsError('permission-denied', 'Staff access is required.');
     return role;
 }
+// Leads are also open to the sales caller, who sees nothing else in the app.
+export function requireLeadsAccess(request) {
+    if (!request.auth)
+        throw new HttpsError('unauthenticated', 'Sign-in is required.');
+    const role = request.auth.token.role;
+    if (role !== 'sales' && role !== 'staff' && role !== 'admin')
+        throw new HttpsError('permission-denied', 'Access to leads is required.');
+    return role;
+}
 export function requireAdmin(request) {
     requireStaff(request);
     if (request.auth.token.role !== 'admin')
