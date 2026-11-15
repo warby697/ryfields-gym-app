@@ -1,7 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
-import { addExercise, cleanSets, londonDate, removeAddedExercise, swapExercise } from '../shared/workoutLog.js';
+import { addExercise, cleanSets, londonDate, moveExercise, removeAddedExercise, swapExercise } from '../shared/workoutLog.js';
 // A member's own weights and reps, set by set. Stored one document per member per day
 // in `workoutLogs`, and read back through here so the collection stays closed to the browser.
 async function ownMemberId(request) {
@@ -95,3 +95,25 @@ const changeAdded = (change) => async (request) => {
 };
 export const addPlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(addExercise)(request));
 export const removePlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(removeAddedExercise)(request));
+const moveSchema = z.object({ day: z.string().min(1).max(20), name: z.string().min(1).max(80), direction: z.enum(['up', 'down']) });
+export const movePlanExercise = onCall({ enforceAppCheck: true }, async (request) => {
+    const memberId = await ownMemberId(request);
+    const parsed = moveSchema.safeParse(request.data);
+    if (!parsed.success)
+        throw new HttpsError('invalid-argument', 'That move is not valid.');
+    const ref = getFirestore().collection('members').doc(memberId);
+    await getFirestore().runTransaction(async (transaction) => {
+        const plan = (await transaction.get(ref)).get('trainingPlan');
+        if (!plan?.days)
+            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
+        let next;
+        try {
+            next = moveExercise(plan, parsed.data.day, parsed.data.name, parsed.data.direction);
+        }
+        catch (error) {
+            throw new HttpsError('invalid-argument', error.message);
+        }
+        transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() });
+    });
+    return { ok: true };
+});

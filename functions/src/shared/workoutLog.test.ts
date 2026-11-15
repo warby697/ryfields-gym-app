@@ -78,3 +78,15 @@ describe('addExercise and removeAddedExercise', () => {
     expect(swapped.days[0]!.swaps).toEqual([])
   })
 })
+
+import { moveExercise } from './workoutLog.js'
+describe('moveExercise', () => {
+  it('moves an exercise up or down one place', () => {
+    expect(moveExercise(plan, 'Monday', 'Face pulls', 'up').days[0]!.exercises).toEqual(['Face pulls', 'Front raise'])
+    expect(moveExercise(plan, 'Monday', 'Front raise', 'down').days[0]!.exercises).toEqual(['Face pulls', 'Front raise'])
+  })
+  it('refuses to move past either end', () => {
+    expect(() => moveExercise(plan, 'Monday', 'Front raise', 'up')).toThrow()
+    expect(() => moveExercise(plan, 'Monday', 'Face pulls', 'down')).toThrow()
+  })
+})

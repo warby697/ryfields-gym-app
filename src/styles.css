@@ -641,3 +641,8 @@ img,svg{max-width:100%}
 .plan-undo .plan-undo-x{background:transparent;color:inherit;font-size:20px;line-height:1;padding:4px 8px;font-weight:400}
 .plan-add{margin-top:12px}
 .plan-add-box{margin-top:12px}
+.plan-move{display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--line)}
+.plan-move button{flex:1;border:0;background:transparent;color:var(--muted);padding:0 12px;cursor:pointer;display:grid;place-items:center}
+.plan-move button+button{border-top:1px solid var(--line)}
+.plan-move button:disabled{opacity:.25;cursor:default}
+.plan-move svg{width:18px;height:18px}

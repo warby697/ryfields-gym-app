@@ -18,3 +18,6 @@ export declare const addPlanExercise: import("firebase-functions/v2/https").Call
 export declare const removePlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
 }>, unknown>;
+export declare const movePlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;

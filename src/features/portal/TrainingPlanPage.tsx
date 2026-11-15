@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Dumbbell } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Dumbbell } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { httpsCallable } from '../../lib/netlifyFunctions'
@@ -89,7 +89,8 @@ const show = (set: LoggedSet) => [set.weight !== null ? `${set.weight}kg` : '', 
 
 type PlanChange = (call: string, data: object, undo: { call: string; data: object }, text: string) => Promise<string>
 
-function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, was, added, onChange }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs; dayName: string; dayTitle: string; was?: string; added?: boolean; onChange: PlanChange }) {
+function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, was, added, onChange, canUp, canDown }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs; dayName: string; dayTitle: string; was?: string; added?: boolean; onChange: PlanChange; canUp: boolean; canDown: boolean }) {
+  const move = (direction: 'up' | 'down') => onChange('movePlanExercise', { day: dayName, name: exercise, direction }, { call: 'movePlanExercise', data: { day: dayName, name: exercise, direction: direction === 'up' ? 'down' : 'up' } }, `Moved ${exercise} ${direction}.`)
   const [open, setOpen] = useState(false)
   const todays = logs.days.find(day => day.date === logs.today)?.entries.find(entry => entry.exercise === exercise)?.sets || []
   const last = logs.days.find(day => day.date !== logs.today && day.entries.some(entry => entry.exercise === exercise))
@@ -133,9 +134,13 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
     <div className="plan-exercise-top">
       <button className={`plan-tick${done ? ' done' : ''}`} onClick={onTick} aria-label={`Mark ${exercise} ${done ? 'not done' : 'done'}`}><i><Check /></i></button>
       <button className="plan-exercise-name" onClick={() => setOpen(value => !value)} aria-expanded={open}>
-        <span><strong>{index + 1}. {exercise}</strong><small>{filled ? `${filled} of ${rows.length} sets logged` : lastSets.length ? `Last time: ${show(lastSets[lastSets.length - 1]!)}` : '3 sets'}</small></span>
+        <span><strong>{index + 1}. {exercise}</strong><small>{filled ? `${filled} of ${rows.length} sets logged` : '3 sets'}</small></span>
         <ChevronRight className={open ? 'open' : ''} />
       </button>
+      <span className="plan-move">
+        <button aria-label={`Move ${exercise} up`} disabled={!canUp} onClick={() => move('up')}><ChevronUp /></button>
+        <button aria-label={`Move ${exercise} down`} disabled={!canDown} onClick={() => move('down')}><ChevronDown /></button>
+      </span>
     </div>
     {open && <div className="plan-sets">
       <div className="plan-set-head"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span className="plan-prev-head">{last ? new Date(`${last.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</span></div>
@@ -233,7 +238,7 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
         </ul>
         <h3>Exercises</h3>
         <ul className="plan-list">
-          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} added={day.added?.includes(exercise)} onChange={change} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
+          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} added={day.added?.includes(exercise)} onChange={change} canUp={index > 0} canDown={index < day.exercises.length - 1} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
         </ul>
         {!adding ? <button className="secondary compact plan-add" onClick={() => setAdding(true)}>Add an exercise</button> : <div className="plan-swap plan-add-box">
           <input list="ideas-add" placeholder="Type or pick an exercise" value={addName} onChange={e => setAddName(e.target.value)} maxLength={60} />

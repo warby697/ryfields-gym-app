@@ -84,3 +84,15 @@ export function removeAddedExercise<T extends PlanLike>(plan: T, dayName: string
   day.added = day.added.filter(exercise => exercise !== name)
   return { ...plan, days }
 }
+
+// Moving an exercise one place up or down within its day.
+export function moveExercise<T extends PlanLike>(plan: T, dayName: string, name: string, direction: 'up' | 'down'): T {
+  const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises] }))
+  const day = days.find(item => item.day === dayName)
+  if (!day) throw new Error('That day is not in the plan.')
+  const at = day.exercises.indexOf(name), to = direction === 'up' ? at - 1 : at + 1
+  if (at < 0) throw new Error('That exercise is not in the plan any more.')
+  if (to < 0 || to >= day.exercises.length) throw new Error(direction === 'up' ? 'It is already first.' : 'It is already last.')
+  ;[day.exercises[at], day.exercises[to]] = [day.exercises[to]!, day.exercises[at]!]
+  return { ...plan, days }
+}

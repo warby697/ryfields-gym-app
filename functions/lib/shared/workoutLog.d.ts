@@ -25,3 +25,4 @@ export declare function swapExercise<T extends PlanLike>(plan: T, dayName: strin
 export declare function progressSince(previous: LoggedSet[], current: LoggedSet[]): 'up' | 'same' | 'down' | null;
 export declare function addExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
 export declare function removeAddedExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
+export declare function moveExercise<T extends PlanLike>(plan: T, dayName: string, name: string, direction: 'up' | 'down'): T;
