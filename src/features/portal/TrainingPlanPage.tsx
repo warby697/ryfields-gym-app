@@ -114,7 +114,7 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
   }
   const past = logs.days.filter(day => day.date !== logs.today).flatMap(day => { const sets = day.entries.find(entry => entry.exercise === exercise)?.sets; return sets?.length ? [{ date: day.date, sets }] : [] }).slice(0, 8)
   const todaysProgress = progress(lastSets, todays)
-  const [swapping, setSwapping] = useState(false), [swapTo, setSwapTo] = useState(''), [swapBusy, setSwapBusy] = useState(false), [swapMessage, setSwapMessage] = useState('')
+  const [showHistory, setShowHistory] = useState(false), [swapping, setSwapping] = useState(false), [swapTo, setSwapTo] = useState(''), [swapBusy, setSwapBusy] = useState(false), [swapMessage, setSwapMessage] = useState('')
   async function swap(to: string) {
     setSwapBusy(true); setSwapMessage('')
     try { await httpsCallable(functions, 'swapPlanExercise')({ day: dayName, from: exercise, to }) } catch (error) { setSwapMessage(error instanceof Error && error.message ? error.message : 'Could not swap that. Try again.') }
@@ -131,23 +131,23 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
       </button>
     </div>
     {open && <div className="plan-sets">
-      {!!lastSets.length && <p className="plan-last">Last time ({new Date(`${last!.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}): {lastSets.map(show).join(', ')}</p>}
-      <div className="plan-set-head"><span>Set</span><span>Weight (kg)</span><span>Reps</span></div>
+      <div className="plan-set-head"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span className="plan-prev-head">{last ? new Date(`${last.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</span></div>
       {rows.map((row, i) => <div className="plan-set" key={i}>
         <b>{i + 1}</b>
-        <input inputMode="decimal" aria-label={`Set ${i + 1} weight in kilos`} placeholder={lastSets[i]?.weight != null ? String(lastSets[i]!.weight) : 'kg'} value={row.weight} onChange={e => change(i, 'weight', e.target.value)} onBlur={() => save()} />
-        <input inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder={lastSets[i]?.reps != null ? String(lastSets[i]!.reps) : 'reps'} value={row.reps} onChange={e => change(i, 'reps', e.target.value)} onBlur={() => save()} />
+        <input inputMode="decimal" aria-label={`Set ${i + 1} weight in kilos`} placeholder="kg" value={row.weight} onChange={e => change(i, 'weight', e.target.value)} onBlur={() => save()} />
+        <input inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder="reps" value={row.reps} onChange={e => change(i, 'reps', e.target.value)} onBlur={() => save()} />
+        <span className="plan-prev">{lastSets[i] ? [lastSets[i]!.weight ?? '-', lastSets[i]!.reps ?? '-'].join(' x ') : ''}</span>
       </div>)}
       <div className="plan-set-foot">
         <button className="secondary compact" onClick={() => setRows(current => [...current, { weight: '', reps: '' }])}>Add a set</button>
         <small>{message || 'Saves as you go'}</small>
       </div>
       {!!todaysProgress && !!lastSets.length && <p className={`plan-progress-note ${todaysProgress}`}>{PROGRESS_TEXT[todaysProgress]}</p>}
-      <h4 className="plan-sub">Your history</h4>
-      {past.length ? <ul className="plan-history">{past.map((session, i) => {
+      <button className="plan-fold" aria-expanded={showHistory} onClick={() => setShowHistory(value => !value)}><span>Your history{past.length ? ` (${past.length})` : ''}</span><ChevronRight className={showHistory ? 'open' : ''} /></button>
+      {showHistory && (past.length ? <ul className="plan-history">{past.map((session, i) => {
         const trend = progress(past[i + 1]?.sets || [], session.sets)
         return <li key={session.date}><span>{new Date(`${session.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>{session.sets.map(show).join(', ')}</span>{i < past.length - 1 && trend && <em className={trend} title={PROGRESS_TEXT[trend]}>{trend === 'up' ? '▲' : trend === 'down' ? '▼' : '='}</em>}</li>
-      })}</ul> : <p className="plan-last">Nothing logged yet. Your numbers will build up here week by week.</p>}
+      })}</ul> : <p className="plan-last">Nothing logged yet. Your numbers will build up here week by week.</p>)}
       <h4 className="plan-sub">Change this exercise</h4>
       {!swapping ? <div className="plan-swap-actions">
         <button className="secondary compact" onClick={() => setSwapping(true)}>Swap for another</button>
