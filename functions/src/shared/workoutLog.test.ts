@@ -114,3 +114,18 @@ describe('planForDay', () => {
     expect(planForDay(base, null, '2026-11-15')).toBe(base)
   })
 })
+
+import { emptyPlan, renameDay } from './workoutLog.js'
+describe('emptyPlan and renameDay', () => {
+  it('starts as a blank week the member can fill in', () => {
+    const blank = emptyPlan()
+    expect(blank.days).toHaveLength(7)
+    expect(blank.days.every(day => day.exercises.length === 0)).toBe(true)
+    expect(addExercise(blank, 'Monday', 'Squats').days[0]!.exercises).toEqual(['Squats'])
+  })
+  it('renames a day, trimming spaces, and refuses blanks', () => {
+    expect(renameDay(emptyPlan(), 'Monday', '  Chest   and triceps ').days[0]!.title).toBe('Chest and triceps')
+    expect(() => renameDay(emptyPlan(), 'Monday', '  ')).toThrow()
+    expect(() => renameDay(emptyPlan(), 'Funday', 'x')).toThrow()
+  })
+})

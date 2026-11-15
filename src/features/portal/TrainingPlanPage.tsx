@@ -179,15 +179,18 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
 // Changes made "just today" are kept apart and only count on the day they were made.
 export type PlanToday = { date: string; plan: TrainingPlan } | null | undefined
 const londonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-export const effectivePlan = (plan: TrainingPlan | null | undefined, planToday: PlanToday) => (planToday?.date === londonToday() && planToday.plan ? planToday.plan : plan)
+// Members with no plan from the gym get a blank week to fill in themselves.
+const BLANK_PLAN: TrainingPlan = { name: 'My training plan', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => ({ day, title: 'Workout', exercises: [] })) }
+export const hasOwnPlan = (plan: TrainingPlan | null | undefined) => !!plan?.days?.length
+export const effectivePlan = (plan: TrainingPlan | null | undefined, planToday: PlanToday): TrainingPlan => (planToday?.date === londonToday() && planToday.plan ? planToday.plan : hasOwnPlan(plan) ? plan! : BLANK_PLAN)
 
 export function TrainingPlanCard({ plan: base, planToday }: { plan?: TrainingPlan | null; planToday?: PlanToday }) {
   const plan = effectivePlan(base, planToday)
-  if (!plan?.days?.length) return null
   const today = plan.days.find(day => day.day === todayName())
+  const started = hasOwnPlan(base) || !!planToday
   return <NavLink className="panel plan-card" to="/training">
     <span className="plan-card-icon"><Dumbbell /></span>
-    <span><small className="eyebrow">Your training plan</small><strong>{today ? `Today: ${today.title}` : 'Rest day today'}</strong><em>{plan.name}</em></span>
+    <span><small className="eyebrow">Your training plan</small><strong>{started ? (today?.exercises.length ? `Today: ${today.title}` : 'Rest day today') : 'Build and track your own workouts'}</strong><em>{started ? plan.name : 'Add your exercises and log your weights'}</em></span>
     <ChevronRight />
   </NavLink>
 }
@@ -196,7 +199,7 @@ export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPla
   const plan = effectivePlan(base, planToday)
   const days = plan?.days || []
   // Do changes last for today only, or for every week from now on? Remembered on this phone.
-  const [scope, setScopeState] = useState<'today' | 'always'>(() => { try { return localStorage.getItem('ryfieldsPlanScope') === 'always' ? 'always' : 'today' } catch { return 'today' } })
+  const [scope, setScopeState] = useState<'today' | 'always'>(() => { const fallback = hasOwnPlan(base) ? 'today' : 'always'; try { const saved = localStorage.getItem('ryfieldsPlanScope'); return saved === 'always' || saved === 'today' ? saved : fallback } catch { return fallback } })
   const setScope = (value: 'today' | 'always') => { setScopeState(value); try { localStorage.setItem('ryfieldsPlanScope', value) } catch { /* fine without it */ } }
   const today = todayName()
   const [chosen, setChosen] = useState(() => days.find(day => day.day === today)?.day || days[0]?.day || '')
@@ -216,6 +219,13 @@ export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPla
     setUndo(null)
     try { await httpsCallable(functions, pending.call)(pending.data) } catch { setUndoMessage('Could not undo that. Try again.') }
   }
+  const [renaming, setRenaming] = useState(false), [dayTitle, setDayTitle] = useState('')
+  async function saveTitle() {
+    const title = dayTitle.trim()
+    if (!title || !day) return
+    const problem = await change('renamePlanDay', { day: day.day, title }, { call: 'renamePlanDay', data: { day: day.day, title: day.title } }, `Renamed ${day.day} to ${title}.`)
+    if (problem) setUndoMessage(problem); else setRenaming(false)
+  }
   async function addExercise() {
     setAddBusy(true); setAddMessage('')
     const name = addName.trim().replace(/\s+/g, ' ')
@@ -225,10 +235,6 @@ export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPla
   }
   const items = useMemo(() => day ? ['Warm-up: cardio', 'Warm-up: mobility', ...day.exercises] : [], [day])
   const done = items.filter(item => ticks[`${chosen}:${item}`]).length
-
-  if (!plan || !days.length) return <>
-    <header className="page-head"><div><p className="eyebrow">Training</p><h1>Your training plan</h1><p>You don’t have a plan yet. Ask at the gym and we’ll write one for you.</p></div></header>
-  </>
 
   return <>
     <header className="page-head"><div><p className="eyebrow">Training plan</p><h1>{plan.name}</h1>{plan.intro && <p>{plan.intro}</p>}</div></header>
@@ -240,7 +246,7 @@ export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPla
     </div>
     {day && <>
       <article className="panel plan-day">
-        <div className="plan-day-head"><div><p className="eyebrow">{day.day}</p><h2>{day.title}</h2></div><span className="plan-progress">{done} of {items.length}</span></div>
+        <div className="plan-day-head"><div><p className="eyebrow">{day.day}</p>{renaming ? <div className="plan-rename"><input value={dayTitle} maxLength={40} autoFocus onChange={e => setDayTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveTitle() }} /><button className="primary compact" disabled={!dayTitle.trim()} onClick={saveTitle}>Save</button><button className="secondary compact" onClick={() => setRenaming(false)}>Cancel</button></div> : <h2>{day.title} <button className="plan-edit" onClick={() => { setDayTitle(day.title === 'Workout' ? '' : day.title); setRenaming(true) }}>Rename</button></h2>}</div><span className="plan-progress">{done} of {items.length}</span></div>
         <h3>Warm-up</h3>
         <ul className="plan-list">
           <li><button className={ticks[`${chosen}:Warm-up: cardio`] ? 'done' : ''} onClick={() => toggle(`${chosen}:Warm-up: cardio`)}><i><Check /></i><span><strong>Cardio</strong><small>{plan.warmup?.cardio || '5 minutes, easy pace'}</small></span></button></li>
@@ -252,6 +258,7 @@ export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPla
           <button role="radio" aria-checked={scope === 'today'} className={scope === 'today' ? 'on' : ''} onClick={() => setScope('today')}>Just today</button>
           <button role="radio" aria-checked={scope === 'always'} className={scope === 'always' ? 'on' : ''} onClick={() => setScope('always')}>Every week</button>
         </div>
+        {!day.exercises.length && <p className="plan-empty">Nothing here yet. Add an exercise to build your workout, then log your weights as you go.</p>}
         <ul className="plan-list">
           {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} added={day.added?.includes(exercise)} onChange={change} canUp={index > 0} canDown={index < day.exercises.length - 1} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
         </ul>

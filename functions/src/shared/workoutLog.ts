@@ -103,3 +103,17 @@ export function moveExercise<T extends PlanLike>(plan: T, dayName: string, name:
   ;[day.exercises[at], day.exercises[to]] = [day.exercises[to]!, day.exercises[at]!]
   return { ...plan, days }
 }
+
+// A blank week for members who have no plan from the gym: they build it themselves.
+export const EMPTY_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+export function emptyPlan(): PlanLike & { name: string } {
+  return { name: 'My training plan', days: EMPTY_WEEK.map(day => ({ day, title: 'Workout', exercises: [] })) }
+}
+
+// Naming a day, for example "Chest and triceps".
+export function renameDay<T extends PlanLike>(plan: T, dayName: string, title: string): T {
+  const clean = title.trim().replace(/\s+/g, ' ')
+  if (!clean) throw new Error('Give the day a name.')
+  if (!plan.days.some(day => day.day === dayName)) throw new Error('That day is not in the plan.')
+  return { ...plan, days: plan.days.map(day => (day.day === dayName ? { ...day, title: clean.slice(0, 40) } : day)) }
+}

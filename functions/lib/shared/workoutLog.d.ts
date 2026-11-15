@@ -30,3 +30,8 @@ export declare function planForDay<T extends PlanLike>(plan: T, today: {
     plan?: T;
 } | null | undefined, date: string): T;
 export declare function moveExercise<T extends PlanLike>(plan: T, dayName: string, name: string, direction: 'up' | 'down'): T;
+export declare const EMPTY_WEEK: string[];
+export declare function emptyPlan(): PlanLike & {
+    name: string;
+};
+export declare function renameDay<T extends PlanLike>(plan: T, dayName: string, title: string): T;

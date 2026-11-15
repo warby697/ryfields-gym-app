@@ -1,7 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
-import { addExercise, cleanSets, londonDate, moveExercise, planForDay, removeExercise, swapExercise } from '../shared/workoutLog.js';
+import { addExercise, cleanSets, emptyPlan, londonDate, moveExercise, planForDay, removeExercise, renameDay, swapExercise } from '../shared/workoutLog.js';
 // A member's own weights and reps, set by set. Stored one document per member per day
 // in `workoutLogs`, and read back through here so the collection stays closed to the browser.
 async function ownMemberId(request) {
@@ -53,9 +53,8 @@ async function changePlan(memberId, scope, change) {
     const date = londonDate(Date.now());
     await getFirestore().runTransaction(async (transaction) => {
         const snapshot = await transaction.get(ref);
-        const base = snapshot.get('trainingPlan');
-        if (!base?.days)
-            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
+        // No plan from the gym yet? Start from a blank week the member builds themselves.
+        const base = snapshot.get('trainingPlan')?.days ? snapshot.get('trainingPlan') : emptyPlan();
         const temporary = snapshot.get('planToday');
         const run = (plan) => { try {
             return change(plan);
@@ -114,5 +113,14 @@ export const movePlanExercise = onCall({ enforceAppCheck: true }, async (request
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'That move is not valid.');
     await changePlan(memberId, parsed.data.scope, plan => moveExercise(plan, parsed.data.day, parsed.data.name, parsed.data.direction));
+    return { ok: true };
+});
+const renameSchema = z.object({ day: z.string().min(1).max(20), title: z.string().trim().min(1).max(40), scope: scopeField });
+export const renamePlanDay = onCall({ enforceAppCheck: true }, async (request) => {
+    const memberId = await ownMemberId(request);
+    const parsed = renameSchema.safeParse(request.data);
+    if (!parsed.success)
+        throw new HttpsError('invalid-argument', 'Give the day a name.');
+    await changePlan(memberId, parsed.data.scope, plan => renameDay(plan, parsed.data.day, parsed.data.title));
     return { ok: true };
 });

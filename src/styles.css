@@ -650,3 +650,9 @@ img,svg{max-width:100%}
 .plan-scope>span{color:var(--muted);font-size:13px;margin-right:4px}
 .plan-scope button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:7px 13px;font-weight:700;font-size:13px;cursor:pointer}
 .plan-scope button.on{background:var(--deep);color:var(--bg);border-color:var(--deep)}
+.plan-empty{color:var(--muted);background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:14px;margin:0 0 10px}
+.plan-edit{border:0;background:transparent;color:var(--muted);font:600 12px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer;padding:0 0 0 6px;vertical-align:middle}
+.plan-rename{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.plan-rename input{flex:1;min-width:140px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:10px;font-size:16px}
+.plan-days{gap:5px}
+.plan-days button{min-width:0;padding:10px 2px}

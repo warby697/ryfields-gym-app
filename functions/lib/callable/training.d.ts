@@ -21,3 +21,6 @@ export declare const removePlanExercise: import("firebase-functions/v2/https").C
 export declare const movePlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
 }>, unknown>;
+export declare const renamePlanDay: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;
