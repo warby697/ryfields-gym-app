@@ -616,3 +616,16 @@ img,svg{max-width:100%}
 
 .member-nav.has-training{grid-template-columns:repeat(9,minmax(0,1fr))}
 .member-nav.has-training a span{font-size:9px}
+.plan-sub{margin:14px 0 2px;font:700 12px Manrope;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.plan-history{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plan-history li{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:baseline;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.plan-history li>span:first-child{color:var(--muted)}
+.plan-history em{font-style:normal;font-size:12px}
+.plan-history em.up,.plan-progress-note.up{color:#2f7d32}
+.plan-history em.down,.plan-progress-note.down{color:#a52828}
+.plan-history em.same,.plan-progress-note.same{color:var(--muted)}
+.plan-progress-note{margin:2px 0 0;font-weight:700;font-size:14px}
+.plan-swap{display:grid;gap:10px}
+.plan-swap input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:11px 10px;font-size:16px}
+.plan-swap small{color:var(--muted)}
+.plan-swap-actions{display:flex;gap:8px;flex-wrap:wrap}

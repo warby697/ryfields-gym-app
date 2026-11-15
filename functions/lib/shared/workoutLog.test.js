@@ -17,3 +17,38 @@ describe('londonDate', () => {
         expect(londonDate(Date.UTC(2026, 10, 15, 23, 30))).toBe('2026-11-15');
     });
 });
+import { progressSince, swapExercise } from './workoutLog.js';
+const plan = { name: 'x', days: [{ day: 'Monday', title: 'Shoulders', exercises: ['Front raise', 'Face pulls'] }] };
+describe('swapExercise', () => {
+    it('replaces the exercise in the same place and remembers the original', () => {
+        const next = swapExercise(plan, 'Monday', 'Front raise', 'Arnold press');
+        expect(next.days[0].exercises).toEqual(['Arnold press', 'Face pulls']);
+        expect(next.days[0].swaps).toEqual([{ now: 'Arnold press', was: 'Front raise' }]);
+        expect(plan.days[0].exercises).toEqual(['Front raise', 'Face pulls']);
+    });
+    it('keeps pointing at the first original when swapped twice, and puts it back', () => {
+        const once = swapExercise(plan, 'Monday', 'Front raise', 'Arnold press');
+        const twice = swapExercise(once, 'Monday', 'Arnold press', 'Upright row');
+        expect(twice.days[0].swaps).toEqual([{ now: 'Upright row', was: 'Front raise' }]);
+        const back = swapExercise(twice, 'Monday', 'Upright row', 'front raise');
+        expect(back.days[0].exercises).toEqual(['Front raise', 'Face pulls']);
+        expect(back.days[0].swaps).toEqual([]);
+    });
+    it('refuses blanks, duplicates and unknown exercises', () => {
+        expect(() => swapExercise(plan, 'Monday', 'Front raise', '  ')).toThrow();
+        expect(() => swapExercise(plan, 'Monday', 'Front raise', 'face pulls')).toThrow();
+        expect(() => swapExercise(plan, 'Monday', 'Nothing', 'Curl')).toThrow();
+        expect(() => swapExercise(plan, 'Friday', 'Front raise', 'Curl')).toThrow();
+    });
+});
+describe('progressSince', () => {
+    it('is up for a heavier top set, or more reps at the same weight', () => {
+        expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 35, reps: 8 }])).toBe('up');
+        expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 30, reps: 12 }])).toBe('up');
+    });
+    it('is same or down otherwise, and null with nothing to compare', () => {
+        expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 30, reps: 10 }])).toBe('same');
+        expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 25, reps: 12 }])).toBe('down');
+        expect(progressSince([], [{ weight: 30, reps: 10 }])).toBeNull();
+    });
+});

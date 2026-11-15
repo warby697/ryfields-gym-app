@@ -11,7 +11,7 @@ export type TrainingPlan = {
   warmup?: { cardio?: string; mobility?: string }
   sets?: string[]
   tips?: string[]
-  days: Array<{ day: string; title: string; mobility?: string[]; exercises: string[] }>
+  days: Array<{ day: string; title: string; mobility?: string[]; exercises: string[]; swaps?: Array<{ now: string; was: string }> }>
 }
 
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -58,9 +58,36 @@ function useWorkoutLogs(): Logs {
 }
 
 const SET_ROWS = 3
+
+// Heavier top set, or more reps at the same weight, counts as progress.
+function progress(previous: LoggedSet[], current: LoggedSet[]): 'up' | 'same' | 'down' | null {
+  const best = (sets: LoggedSet[]) => sets.reduce<LoggedSet | null>((top, set) => {
+    if (set.weight === null && set.reps === null) return top
+    if (!top) return set
+    const a = set.weight ?? 0, b = top.weight ?? 0
+    return a > b || (a === b && (set.reps ?? 0) > (top.reps ?? 0)) ? set : top
+  }, null)
+  const before = best(previous), now = best(current)
+  if (!before || !now) return null
+  const w1 = before.weight ?? 0, w2 = now.weight ?? 0
+  if (w2 !== w1) return w2 > w1 ? 'up' : 'down'
+  const r1 = before.reps ?? 0, r2 = now.reps ?? 0
+  return r2 === r1 ? 'same' : r2 > r1 ? 'up' : 'down'
+}
+const PROGRESS_TEXT = { up: 'Up on last time', same: 'Same as last time', down: 'Down on last time' } as const
+
+const IDEAS: Array<[RegExp, string[]]> = [
+  [/shoulder/i, ['Dumbbell shoulder press', 'Arnold press', 'Upright row', 'Cable lateral raise', 'Reverse pec deck', 'Machine shoulder press']],
+  [/back/i, ['Seated cable row', 'Single arm dumbbell row', 'Straight arm pulldown', 'Close grip pulldown', 'Machine row', 'Assisted pull-ups']],
+  [/chest/i, ['Dumbbell bench press', 'Incline dumbbell press', 'Pec deck', 'Machine chest press', 'Cable crossover', 'Push-ups']],
+  [/bicep/i, ['Hammer curls', 'Preacher curl', 'Cable curl', 'Incline dumbbell curl', 'EZ bar curl']],
+  [/tricep/i, ['Skull crushers', 'Rope pushdown', 'Overhead dumbbell extension', 'Dips (assisted)', 'Close grip bench press']],
+  [/leg|glute|quad/i, ['Goblet squat', 'Hack squat', 'Romanian deadlift', 'Walking lunges', 'Hip thrust', 'Lying leg curl']],
+]
+const ideasFor = (title: string) => [...new Set(IDEAS.filter(([match]) => match.test(title)).flatMap(([, list]) => list))]
 const show = (set: LoggedSet) => [set.weight !== null ? `${set.weight}kg` : '', set.reps !== null ? `${set.reps} reps` : ''].filter(Boolean).join(' x ')
 
-function ExerciseRow({ exercise, index, done, onTick, logs }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs }) {
+function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, was }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs; dayName: string; dayTitle: string; was?: string }) {
   const [open, setOpen] = useState(false)
   const todays = logs.days.find(day => day.date === logs.today)?.entries.find(entry => entry.exercise === exercise)?.sets || []
   const last = logs.days.find(day => day.date !== logs.today && day.entries.some(entry => entry.exercise === exercise))
@@ -85,6 +112,14 @@ function ExerciseRow({ exercise, index, done, onTick, logs }: { exercise: string
       setMessage('Saved')
     } catch { setMessage('Could not save. Check your signal and try again.') }
   }
+  const past = logs.days.filter(day => day.date !== logs.today).flatMap(day => { const sets = day.entries.find(entry => entry.exercise === exercise)?.sets; return sets?.length ? [{ date: day.date, sets }] : [] }).slice(0, 8)
+  const todaysProgress = progress(lastSets, todays)
+  const [swapping, setSwapping] = useState(false), [swapTo, setSwapTo] = useState(''), [swapBusy, setSwapBusy] = useState(false), [swapMessage, setSwapMessage] = useState('')
+  async function swap(to: string) {
+    setSwapBusy(true); setSwapMessage('')
+    try { await httpsCallable(functions, 'swapPlanExercise')({ day: dayName, from: exercise, to }) } catch (error) { setSwapMessage(error instanceof Error && error.message ? error.message : 'Could not swap that. Try again.') }
+    setSwapBusy(false)
+  }
   const filled = rows.filter(row => row.weight !== '' || row.reps !== '').length
 
   return <li className="plan-exercise">
@@ -107,6 +142,23 @@ function ExerciseRow({ exercise, index, done, onTick, logs }: { exercise: string
         <button className="secondary compact" onClick={() => setRows(current => [...current, { weight: '', reps: '' }])}>Add a set</button>
         <small>{message || 'Saves as you go'}</small>
       </div>
+      {!!todaysProgress && !!lastSets.length && <p className={`plan-progress-note ${todaysProgress}`}>{PROGRESS_TEXT[todaysProgress]}</p>}
+      <h4 className="plan-sub">Your history</h4>
+      {past.length ? <ul className="plan-history">{past.map((session, i) => {
+        const trend = progress(past[i + 1]?.sets || [], session.sets)
+        return <li key={session.date}><span>{new Date(`${session.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>{session.sets.map(show).join(', ')}</span>{i < past.length - 1 && trend && <em className={trend} title={PROGRESS_TEXT[trend]}>{trend === 'up' ? '▲' : trend === 'down' ? '▼' : '='}</em>}</li>
+      })}</ul> : <p className="plan-last">Nothing logged yet. Your numbers will build up here week by week.</p>}
+      <h4 className="plan-sub">Change this exercise</h4>
+      {!swapping ? <div className="plan-swap-actions">
+        <button className="secondary compact" onClick={() => setSwapping(true)}>Swap for another</button>
+        {was && <button className="secondary compact" disabled={swapBusy} onClick={() => swap(was)}>Put back {was}</button>}
+      </div> : <div className="plan-swap">
+        <input list={`ideas-${index}`} placeholder="Type or pick an exercise" value={swapTo} onChange={e => setSwapTo(e.target.value)} maxLength={60} />
+        <datalist id={`ideas-${index}`}>{ideasFor(dayTitle).map(idea => <option key={idea} value={idea} />)}</datalist>
+        <div className="plan-swap-actions"><button className="primary compact" disabled={swapBusy || !swapTo.trim()} onClick={() => swap(swapTo)}>Swap</button><button className="secondary compact" onClick={() => { setSwapping(false); setSwapTo('') }}>Cancel</button></div>
+        <small>Your history stays with each exercise. This only changes your own plan.</small>
+      </div>}
+      {!!swapMessage && <p className="form-error">{swapMessage}</p>}
     </div>}
   </li>
 }
@@ -153,7 +205,7 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
         </ul>
         <h3>Exercises</h3>
         <ul className="plan-list">
-          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
+          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
         </ul>
       </article>
       {!!plan.sets?.length && <article className="panel plan-how"><p className="eyebrow">How to do each exercise</p><ol>{plan.sets.map(step => <li key={step}>{step}</li>)}</ol></article>}

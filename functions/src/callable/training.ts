@@ -1,7 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
-import { cleanSets, londonDate } from '../shared/workoutLog.js'
+import { cleanSets, londonDate, swapExercise } from '../shared/workoutLog.js'
 
 // A member's own weights and reps, set by set. Stored one document per member per day
 // in `workoutLogs`, and read back through here so the collection stays closed to the browser.
@@ -46,4 +46,21 @@ export const getWorkoutLogs = onCall({ enforceAppCheck: true }, async request =>
     .filter(log => log.date >= since)
     .sort((a, b) => b.date.localeCompare(a.date))
   return { logs, today: londonDate(Date.now()) }
+})
+
+// "I'd rather do a different exercise." Changes this member's own copy of the plan only.
+const swapSchema = z.object({ day: z.string().min(1).max(20), from: z.string().min(1).max(80), to: z.string().trim().min(1).max(60) })
+export const swapPlanExercise = onCall({ enforceAppCheck: true }, async request => {
+  const memberId = await ownMemberId(request as never)
+  const parsed = swapSchema.safeParse(request.data)
+  if (!parsed.success) throw new HttpsError('invalid-argument', 'Type the exercise you want instead.')
+  const ref = getFirestore().collection('members').doc(memberId)
+  await getFirestore().runTransaction(async transaction => {
+    const plan = (await transaction.get(ref)).get('trainingPlan')
+    if (!plan?.days) throw new HttpsError('failed-precondition', 'You do not have a training plan yet.')
+    let next
+    try { next = swapExercise(plan, parsed.data.day, parsed.data.from, parsed.data.to) } catch (error) { throw new HttpsError('invalid-argument', (error as Error).message) }
+    transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() })
+  })
+  return { ok: true }
 })

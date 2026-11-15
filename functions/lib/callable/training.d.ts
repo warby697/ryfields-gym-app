@@ -9,3 +9,6 @@ export declare const getWorkoutLogs: import("firebase-functions/v2/https").Calla
     }[];
     today: string;
 }>, unknown>;
+export declare const swapPlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;
