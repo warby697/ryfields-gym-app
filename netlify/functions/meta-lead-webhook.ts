@@ -23,6 +23,25 @@ function validSignature(raw: string, header: string, secret: string) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+// An email to the gym the moment a new enquiry arrives, so it can be rung straight away.
+// A problem sending it never stops the lead being saved.
+async function alertOwner(lead: { firstName: string; lastName?: string; email?: string; phone?: string; goal?: string }) {
+  const apiKey = process.env.RESEND_API_KEY, from = process.env.RESEND_FROM
+  const to = process.env.LEAD_ALERT_EMAIL?.trim() || 'ryfieldsgym@gmail.com'
+  if (!apiKey || !from) return
+  const name = `${lead.firstName} ${lead.lastName || ''}`.trim()
+  const lines = [`Name: ${name}`, `Phone: ${lead.phone || 'not given'}`, `Email: ${lead.email || 'not given'}`, `Goal: ${lead.goal || 'not given'}`]
+  const text = `New enquiry from the Facebook advert.\n\n${lines.join('\n')}\n\nRing them while they are still interested. Then mark them as contacted on the Leads page so the automatic emails stop:\nhttps://app.ryfieldsgym.com/leads`
+  const esc = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]!))
+  const html = `<div style="font-family:Arial,sans-serif;color:#263019"><p><strong>New enquiry from the Facebook advert.</strong></p><p>${lines.map(esc).join('<br>')}</p><p>Ring them while they are still interested. Then mark them as contacted on the <a href="https://app.ryfieldsgym.com/leads">Leads page</a> so the automatic emails stop.</p></div>`
+  try {
+    const res = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `New enquiry: ${name}`, text, html }) })
+    if (!res.ok) console.error('Lead alert email failed', res.status, await res.text())
+  } catch (error) {
+    console.error('Lead alert email failed', error)
+  }
+}
+
 export default async (req: Request) => {
   const secret = process.env.META_APP_SECRET?.trim(), verifyToken = process.env.META_VERIFY_TOKEN?.trim(), pageToken = process.env.META_PAGE_ACCESS_TOKEN?.trim()
   if (req.method === 'GET') {
@@ -51,7 +70,8 @@ export default async (req: Request) => {
         const lead = await res.json() as { field_data?: Array<{ name?: string; values?: string[] }>; campaign_name?: string; ad_name?: string; form_id?: string }
         const fields = parseMetaFields(lead.field_data || [])
         if (!fields.firstName || (!fields.phone && !fields.email)) throw new Error('Lead had no name or contact details')
-        await saveLead(db, { ...fields, source: 'meta', campaign: lead.campaign_name, adName: lead.ad_name, formName: lead.form_id, metaLeadId: leadId })
+        const saved = await saveLead(db, { ...fields, source: 'meta', campaign: lead.campaign_name, adName: lead.ad_name, formName: lead.form_id, metaLeadId: leadId })
+        if (!saved.duplicate) await alertOwner(fields)
       } catch (error) {
         failed++
         console.error('Could not save Meta lead', leadId, error)
