@@ -6,6 +6,7 @@ export { cancelMembership, restartMembershipForMember, suspendMembership } from 
 export { startMembershipCardCheckout } from './callable/joining.js';
 export { recordCashPayment, setCashSchedule } from './callable/cash.js';
 export { offerFreeWeek, startFreeTrial } from './callable/trial.js';
+export { getWorkoutLogs, saveWorkoutSets } from './callable/training.js';
 export { addLead, getLeadSettings, importLeads, logCall, listLeads, previewLeadEmails, setLeadSettings, updateLead } from './callable/leads.js';
 export { startDirectDebit } from './callable/directDebit.js';
 export { addWalkInToClass, bookClass, cancelClassBooking, cancelClassSession, markClassAttendance, saveClassSession, staffCancelClassBooking } from './callable/classes.js';

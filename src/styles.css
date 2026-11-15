@@ -584,13 +584,32 @@ img,svg{max-width:100%}
 .plan-progress{background:var(--soft);color:var(--deep);border-radius:20px;padding:5px 11px;font-size:13px;font-weight:700;white-space:nowrap}
 .plan-day h3{margin:20px 0 8px;font:700 12px Manrope;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .plan-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.plan-list button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.plan-list>li>button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
 .plan-list button>span{display:grid;gap:2px}
 .plan-list small{color:var(--muted)}
 .plan-list i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
 .plan-list i svg{width:15px;height:15px}
 .plan-list button.done{background:var(--soft)}
-.plan-list button.done i{background:var(--deep);border-color:var(--deep);color:var(--bg)}
-.plan-list button.done strong{text-decoration:line-through;opacity:.7}
+.plan-list button.done i,.plan-tick.done i{background:var(--deep);border-color:var(--deep);color:var(--bg)}
+.plan-list button.done strong,.plan-tick.done+.plan-exercise-name strong{text-decoration:line-through;opacity:.7}
 .plan-how{margin-bottom:16px}
 .plan-how ol,.plan-how ul{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.plan-exercise{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.plan-exercise-top{display:flex;align-items:stretch}
+.plan-tick{border:0;background:transparent;padding:14px 4px 14px 14px;cursor:pointer;display:flex;align-items:center;color:var(--ink)}
+.plan-tick i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
+.plan-tick i svg{width:15px;height:15px}
+.plan-tick.done{background:var(--soft)}
+.plan-exercise-name{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:0;background:transparent;color:var(--ink);padding:14px 14px 14px 10px;cursor:pointer}
+.plan-exercise-name>span{display:grid;gap:2px;min-width:0}
+.plan-exercise-name small{color:var(--muted)}
+.plan-exercise-name svg{flex:none;color:var(--muted);transition:transform .15s}
+.plan-exercise-name svg.open{transform:rotate(90deg)}
+.plan-sets{border-top:1px solid var(--line);padding:12px 14px 14px;display:grid;gap:8px;background:var(--panel)}
+.plan-last{margin:0;font-size:13px;color:var(--muted)}
+.plan-set-head,.plan-set{display:grid;grid-template-columns:34px 1fr 1fr;gap:10px;align-items:center}
+.plan-set-head span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.plan-set b{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--deep);display:grid;place-items:center;font-size:13px}
+.plan-set input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:11px 10px;font-size:16px}
+.plan-set-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.plan-set-foot small{color:var(--muted)}

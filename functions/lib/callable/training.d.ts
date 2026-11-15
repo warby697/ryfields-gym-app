@@ -1,0 +1,11 @@
+export declare const saveWorkoutSets: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+    date: string;
+}>, unknown>;
+export declare const getWorkoutLogs: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    logs: {
+        date: string;
+        entries: unknown[];
+    }[];
+    today: string;
+}>, unknown>;

@@ -1,0 +1,49 @@
+import { FieldValue, getFirestore } from 'firebase-admin/firestore'
+import { HttpsError, onCall } from 'firebase-functions/v2/https'
+import { z } from 'zod'
+import { cleanSets, londonDate } from '../shared/workoutLog.js'
+
+// A member's own weights and reps, set by set. Stored one document per member per day
+// in `workoutLogs`, and read back through here so the collection stays closed to the browser.
+
+async function ownMemberId(request: { auth?: { uid: string; token: Record<string, unknown> } | undefined }) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign-in is required.')
+  const memberId = String(request.auth.token.memberId || '')
+  if (!memberId) throw new HttpsError('permission-denied', 'This account is not a member.')
+  const member = await getFirestore().collection('members').doc(memberId).get()
+  if (!member.exists || member.get('authUid') !== request.auth.uid) throw new HttpsError('permission-denied', 'You cannot log workouts for this account.')
+  return memberId
+}
+
+const saveSchema = z.object({
+  exercise: z.string().trim().min(1).max(80),
+  sets: z.array(z.object({ weight: z.number().min(0).max(1000).nullable().optional(), reps: z.number().int().min(0).max(500).nullable().optional() })).max(10),
+})
+
+export const saveWorkoutSets = onCall({ enforceAppCheck: true }, async request => {
+  const memberId = await ownMemberId(request as never)
+  const parsed = saveSchema.safeParse(request.data)
+  if (!parsed.success) throw new HttpsError('invalid-argument', 'Those numbers are not valid.')
+  const sets = cleanSets(parsed.data.sets)
+  const date = londonDate(Date.now())
+  const ref = getFirestore().collection('workoutLogs').doc(`${memberId}_${date}`)
+  await getFirestore().runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref)
+    const entries = ((snapshot.get('entries') || []) as Array<{ exercise: string }>).filter(entry => entry.exercise !== parsed.data.exercise)
+    if (sets.length) entries.push({ exercise: parsed.data.exercise, sets } as never)
+    transaction.set(ref, { memberId, date, entries, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+  })
+  return { ok: true, date }
+})
+
+// The last 90 days of logs, newest first, so the app can show "last time" and a history.
+export const getWorkoutLogs = onCall({ enforceAppCheck: true }, async request => {
+  const memberId = await ownMemberId(request as never)
+  const snapshot = await getFirestore().collection('workoutLogs').where('memberId', '==', memberId).get()
+  const since = londonDate(Date.now() - 90 * 86400000)
+  const logs = snapshot.docs
+    .map(doc => ({ date: String(doc.get('date') || ''), entries: (doc.get('entries') || []) as unknown[] }))
+    .filter(log => log.date >= since)
+    .sort((a, b) => b.date.localeCompare(a.date))
+  return { logs, today: londonDate(Date.now()) }
+})
