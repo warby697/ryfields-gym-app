@@ -16,9 +16,12 @@ export type PlanDay = {
         now: string;
         was: string;
     }>;
+    added?: string[];
 };
 export type PlanLike = {
     days: PlanDay[];
 } & Record<string, unknown>;
 export declare function swapExercise<T extends PlanLike>(plan: T, dayName: string, from: string, to: string): T;
 export declare function progressSince(previous: LoggedSet[], current: LoggedSet[]): 'up' | 'same' | 'down' | null;
+export declare function addExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
+export declare function removeAddedExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;

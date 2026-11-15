@@ -17,7 +17,7 @@ export function swapExercise(plan, dayName, from, to) {
     const target = to.trim().replace(/\s+/g, ' ');
     if (!target)
         throw new Error('Type the exercise you want instead.');
-    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], swaps: [...(day.swaps || [])] }));
+    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], swaps: [...(day.swaps || [])], added: [...(day.added || [])] }));
     const day = days.find(item => item.day === dayName);
     if (!day)
         throw new Error('That day is not in the plan.');
@@ -26,6 +26,12 @@ export function swapExercise(plan, dayName, from, to) {
         throw new Error('That exercise is not in the plan any more.');
     if (day.exercises.some((exercise, index) => index !== at && exercise.toLowerCase() === target.toLowerCase()))
         throw new Error('That exercise is already on this day.');
+    // An exercise the member added themselves stays theirs when swapped: it just changes name.
+    if (day.added.includes(from)) {
+        day.added = day.added.map(name => (name === from ? target : name));
+        day.exercises[at] = target;
+        return { ...plan, days };
+    }
     const link = day.swaps.find(swap => swap.now === from);
     const original = link?.was || from;
     day.swaps = day.swaps.filter(swap => swap.now !== from);
@@ -54,4 +60,34 @@ export function progressSince(previous, current) {
         return w2 > w1 ? 'up' : 'down';
     const r1 = before.reps ?? 0, r2 = now.reps ?? 0;
     return r2 === r1 ? 'same' : r2 > r1 ? 'up' : 'down';
+}
+const MAX_PER_DAY = 14;
+// Adding an exercise to the end of a day. Added ones are remembered so they can be taken off again.
+export function addExercise(plan, dayName, name) {
+    const target = name.trim().replace(/\s+/g, ' ');
+    if (!target)
+        throw new Error('Type the exercise you want to add.');
+    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], added: [...(day.added || [])] }));
+    const day = days.find(item => item.day === dayName);
+    if (!day)
+        throw new Error('That day is not in the plan.');
+    if (day.exercises.some(exercise => exercise.toLowerCase() === target.toLowerCase()))
+        throw new Error('That exercise is already on this day.');
+    if (day.exercises.length >= MAX_PER_DAY)
+        throw new Error('That is plenty for one day.');
+    day.exercises.push(target);
+    day.added.push(target);
+    return { ...plan, days };
+}
+// Only exercises the member added can be removed; the gym's own stay (they can be swapped instead).
+export function removeAddedExercise(plan, dayName, name) {
+    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], added: [...(day.added || [])] }));
+    const day = days.find(item => item.day === dayName);
+    if (!day)
+        throw new Error('That day is not in the plan.');
+    if (!day.added.includes(name))
+        throw new Error('Only exercises you added can be removed.');
+    day.exercises = day.exercises.filter(exercise => exercise !== name);
+    day.added = day.added.filter(exercise => exercise !== name);
+    return { ...plan, days };
 }

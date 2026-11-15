@@ -1,7 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import { z } from 'zod'
-import { cleanSets, londonDate, swapExercise } from '../shared/workoutLog.js'
+import { addExercise, cleanSets, londonDate, removeAddedExercise, swapExercise } from '../shared/workoutLog.js'
 
 // A member's own weights and reps, set by set. Stored one document per member per day
 // in `workoutLogs`, and read back through here so the collection stays closed to the browser.
@@ -64,3 +64,22 @@ export const swapPlanExercise = onCall({ enforceAppCheck: true }, async request 
   })
   return { ok: true }
 })
+
+// Add an exercise to a day, or take off one the member added. Their own copy of the plan only.
+const addSchema = z.object({ day: z.string().min(1).max(20), name: z.string().trim().min(1).max(60) })
+const changeAdded = (change: typeof addExercise | typeof removeAddedExercise) => async (request: Parameters<typeof ownMemberId>[0] & { data?: unknown }) => {
+  const memberId = await ownMemberId(request)
+  const parsed = addSchema.safeParse(request.data)
+  if (!parsed.success) throw new HttpsError('invalid-argument', 'Type the exercise you want.')
+  const ref = getFirestore().collection('members').doc(memberId)
+  await getFirestore().runTransaction(async transaction => {
+    const plan = (await transaction.get(ref)).get('trainingPlan')
+    if (!plan?.days) throw new HttpsError('failed-precondition', 'You do not have a training plan yet.')
+    let next
+    try { next = change(plan, parsed.data.day, parsed.data.name) } catch (error) { throw new HttpsError('invalid-argument', (error as Error).message) }
+    transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() })
+  })
+  return { ok: true }
+}
+export const addPlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(addExercise)(request as never))
+export const removePlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(removeAddedExercise)(request as never))

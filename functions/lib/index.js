@@ -10,7 +10,7 @@ export { cancelMembership, restartMembershipForMember, suspendMembership } from 
 export { startMembershipCardCheckout } from './callable/joining.js';
 export { recordCashPayment, setCashSchedule } from './callable/cash.js';
 export { offerFreeWeek, startFreeTrial } from './callable/trial.js';
-export { getWorkoutLogs, saveWorkoutSets, swapPlanExercise } from './callable/training.js';
+export { addPlanExercise, getWorkoutLogs, removePlanExercise, saveWorkoutSets, swapPlanExercise } from './callable/training.js';
 export { addLead, getLeadSettings, importLeads, logCall, listLeads, previewLeadEmails, setLeadSettings, updateLead } from './callable/leads.js';
 export { startDirectDebit } from './callable/directDebit.js';
 // GoCardless exports are enabled during the dedicated payment deployment once

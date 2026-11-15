@@ -12,3 +12,9 @@ export declare const getWorkoutLogs: import("firebase-functions/v2/https").Calla
 export declare const swapPlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
 }>, unknown>;
+export declare const addPlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;
+export declare const removePlanExercise: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    ok: boolean;
+}>, unknown>;

@@ -20,7 +20,7 @@ describe('londonDate', () => {
   })
 })
 
-import { progressSince, swapExercise, type PlanLike } from './workoutLog.js'
+import { addExercise, progressSince, removeAddedExercise, swapExercise, type PlanLike } from './workoutLog.js'
 
 const plan: PlanLike = { name: 'x', days: [{ day: 'Monday', title: 'Shoulders', exercises: ['Front raise', 'Face pulls'] }] }
 
@@ -56,5 +56,25 @@ describe('progressSince', () => {
     expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 30, reps: 10 }])).toBe('same')
     expect(progressSince([{ weight: 30, reps: 10 }], [{ weight: 25, reps: 12 }])).toBe('down')
     expect(progressSince([], [{ weight: 30, reps: 10 }])).toBeNull()
+  })
+})
+
+describe('addExercise and removeAddedExercise', () => {
+  it('adds to the end and can take it off again', () => {
+    const added = addExercise(plan, 'Monday', 'Shrugs')
+    expect(added.days[0]!.exercises).toEqual(['Front raise', 'Face pulls', 'Shrugs'])
+    expect(added.days[0]!.added).toEqual(['Shrugs'])
+    expect(removeAddedExercise(added, 'Monday', 'Shrugs').days[0]!.exercises).toEqual(['Front raise', 'Face pulls'])
+  })
+  it('refuses duplicates and blanks, and will not remove the gym exercises', () => {
+    expect(() => addExercise(plan, 'Monday', 'face pulls')).toThrow()
+    expect(() => addExercise(plan, 'Monday', ' ')).toThrow()
+    expect(() => removeAddedExercise(plan, 'Monday', 'Front raise')).toThrow()
+  })
+  it('keeps a swapped added exercise as an added one', () => {
+    const added = addExercise(plan, 'Monday', 'Shrugs')
+    const swapped = swapExercise(added, 'Monday', 'Shrugs', 'Farmer walk')
+    expect(swapped.days[0]!.added).toEqual(['Farmer walk'])
+    expect(swapped.days[0]!.swaps).toEqual([])
   })
 })

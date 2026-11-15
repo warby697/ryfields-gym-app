@@ -11,7 +11,7 @@ export type TrainingPlan = {
   warmup?: { cardio?: string; mobility?: string }
   sets?: string[]
   tips?: string[]
-  days: Array<{ day: string; title: string; mobility?: string[]; exercises: string[]; swaps?: Array<{ now: string; was: string }> }>
+  days: Array<{ day: string; title: string; mobility?: string[]; exercises: string[]; swaps?: Array<{ now: string; was: string }>; added?: string[] }>
 }
 
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -87,7 +87,9 @@ const IDEAS: Array<[RegExp, string[]]> = [
 const ideasFor = (title: string) => [...new Set(IDEAS.filter(([match]) => match.test(title)).flatMap(([, list]) => list))]
 const show = (set: LoggedSet) => [set.weight !== null ? `${set.weight}kg` : '', set.reps !== null ? `${set.reps} reps` : ''].filter(Boolean).join(' x ')
 
-function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, was }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs; dayName: string; dayTitle: string; was?: string }) {
+type PlanChange = (call: string, data: object, undo: { call: string; data: object }, text: string) => Promise<string>
+
+function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, was, added, onChange }: { exercise: string; index: number; done: boolean; onTick: () => void; logs: Logs; dayName: string; dayTitle: string; was?: string; added?: boolean; onChange: PlanChange }) {
   const [open, setOpen] = useState(false)
   const todays = logs.days.find(day => day.date === logs.today)?.entries.find(entry => entry.exercise === exercise)?.sets || []
   const last = logs.days.find(day => day.date !== logs.today && day.entries.some(entry => entry.exercise === exercise))
@@ -117,8 +119,13 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
   const [showHistory, setShowHistory] = useState(false), [swapping, setSwapping] = useState(false), [swapTo, setSwapTo] = useState(''), [swapBusy, setSwapBusy] = useState(false), [swapMessage, setSwapMessage] = useState('')
   async function swap(to: string) {
     setSwapBusy(true); setSwapMessage('')
-    try { await httpsCallable(functions, 'swapPlanExercise')({ day: dayName, from: exercise, to }) } catch (error) { setSwapMessage(error instanceof Error && error.message ? error.message : 'Could not swap that. Try again.') }
-    setSwapBusy(false)
+    const problem = await onChange('swapPlanExercise', { day: dayName, from: exercise, to }, { call: 'swapPlanExercise', data: { day: dayName, from: to.trim().replace(/\s+/g, ' '), to: exercise } }, `Changed ${exercise} to ${to.trim()}.`)
+    setSwapMessage(problem); setSwapBusy(false)
+  }
+  async function remove() {
+    setSwapBusy(true); setSwapMessage('')
+    const problem = await onChange('removePlanExercise', { day: dayName, name: exercise }, { call: 'addPlanExercise', data: { day: dayName, name: exercise } }, `Removed ${exercise}.`)
+    setSwapMessage(problem); setSwapBusy(false)
   }
   const filled = rows.filter(row => row.weight !== '' || row.reps !== '').length
 
@@ -152,6 +159,7 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
       {!swapping ? <div className="plan-swap-actions">
         <button className="secondary compact" onClick={() => setSwapping(true)}>Swap for another</button>
         {was && <button className="secondary compact" disabled={swapBusy} onClick={() => swap(was)}>Put back {was}</button>}
+        {added && <button className="secondary compact" disabled={swapBusy} onClick={remove}>Remove from my plan</button>}
       </div> : <div className="plan-swap">
         <input list={`ideas-${index}`} placeholder="Type or pick an exercise" value={swapTo} onChange={e => setSwapTo(e.target.value)} maxLength={60} />
         <datalist id={`ideas-${index}`}>{ideasFor(dayTitle).map(idea => <option key={idea} value={idea} />)}</datalist>
@@ -181,6 +189,25 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
   const { ticks, toggle } = useTicks(plan?.name || 'plan')
   const logs = useWorkoutLogs()
   const day = days.find(item => item.day === chosen)
+  // Every change to the plan leaves an Undo bar at the top, so a slip is one tap to fix.
+  const [undo, setUndo] = useState<{ text: string; call: string; data: object } | null>(null)
+  const [undoMessage, setUndoMessage] = useState(''), [adding, setAdding] = useState(false), [addName, setAddName] = useState(''), [addBusy, setAddBusy] = useState(false), [addMessage, setAddMessage] = useState('')
+  const change: PlanChange = async (call, data, back, text) => {
+    try { await httpsCallable(functions, call)(data); setUndo({ text, call: back.call, data: back.data }); setUndoMessage(''); return '' } catch (error) { return error instanceof Error && error.message ? error.message : 'Could not change that. Try again.' }
+  }
+  async function runUndo() {
+    if (!undo) return
+    const pending = undo
+    setUndo(null)
+    try { await httpsCallable(functions, pending.call)(pending.data) } catch { setUndoMessage('Could not undo that. Try again.') }
+  }
+  async function addExercise() {
+    setAddBusy(true); setAddMessage('')
+    const name = addName.trim().replace(/\s+/g, ' ')
+    const problem = await change('addPlanExercise', { day: chosen, name }, { call: 'removePlanExercise', data: { day: chosen, name } }, `Added ${name}.`)
+    setAddMessage(problem); setAddBusy(false)
+    if (!problem) { setAdding(false); setAddName('') }
+  }
   const items = useMemo(() => day ? ['Warm-up: cardio', 'Warm-up: mobility', ...day.exercises] : [], [day])
   const done = items.filter(item => ticks[`${chosen}:${item}`]).length
 
@@ -190,6 +217,7 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
 
   return <>
     <header className="page-head"><div><p className="eyebrow">Training plan</p><h1>{plan.name}</h1>{plan.intro && <p>{plan.intro}</p>}</div></header>
+    {(!!undo || !!undoMessage) && <div className="plan-undo" role="status"><span>{undoMessage || undo?.text}</span>{!!undo && <button onClick={runUndo}>Undo</button>}<button className="plan-undo-x" aria-label="Dismiss" onClick={() => { setUndo(null); setUndoMessage('') }}>×</button></div>}
     <div className="plan-days" role="tablist">
       {days.map(item => <button key={item.day} role="tab" aria-selected={item.day === chosen} className={item.day === chosen ? 'on' : ''} onClick={() => setChosen(item.day)}>
         <strong>{item.day.slice(0, 3)}</strong>{item.day === today && <small>Today</small>}
@@ -205,8 +233,14 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
         </ul>
         <h3>Exercises</h3>
         <ul className="plan-list">
-          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
+          {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} added={day.added?.includes(exercise)} onChange={change} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
         </ul>
+        {!adding ? <button className="secondary compact plan-add" onClick={() => setAdding(true)}>Add an exercise</button> : <div className="plan-swap plan-add-box">
+          <input list="ideas-add" placeholder="Type or pick an exercise" value={addName} onChange={e => setAddName(e.target.value)} maxLength={60} />
+          <datalist id="ideas-add">{ideasFor(day.title).map(idea => <option key={idea} value={idea} />)}</datalist>
+          <div className="plan-swap-actions"><button className="primary compact" disabled={addBusy || !addName.trim()} onClick={addExercise}>Add</button><button className="secondary compact" onClick={() => { setAdding(false); setAddName(''); setAddMessage('') }}>Cancel</button></div>
+          {!!addMessage && <p className="form-error">{addMessage}</p>}
+        </div>}
       </article>
       {!!plan.sets?.length && <article className="panel plan-how"><p className="eyebrow">How to do each exercise</p><ol>{plan.sets.map(step => <li key={step}>{step}</li>)}</ol></article>}
       {!!plan.tips?.length && <article className="panel plan-how"><p className="eyebrow">Good to know</p><ul>{plan.tips.map(tip => <li key={tip}>{tip}</li>)}</ul></article>}
