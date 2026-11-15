@@ -613,3 +613,6 @@ img,svg{max-width:100%}
 .plan-set input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:11px 10px;font-size:16px}
 .plan-set-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .plan-set-foot small{color:var(--muted)}
+
+.member-nav.has-training{grid-template-columns:repeat(9,minmax(0,1fr))}
+.member-nav.has-training a span{font-size:9px}
