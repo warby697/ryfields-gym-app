@@ -23,6 +23,10 @@ export type PlanLike = {
 } & Record<string, unknown>;
 export declare function swapExercise<T extends PlanLike>(plan: T, dayName: string, from: string, to: string): T;
 export declare function progressSince(previous: LoggedSet[], current: LoggedSet[]): 'up' | 'same' | 'down' | null;
-export declare function addExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
-export declare function removeAddedExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
+export declare function addExercise<T extends PlanLike>(plan: T, dayName: string, name: string, at?: number): T;
+export declare function removeExercise<T extends PlanLike>(plan: T, dayName: string, name: string): T;
+export declare function planForDay<T extends PlanLike>(plan: T, today: {
+    date?: string;
+    plan?: T;
+} | null | undefined, date: string): T;
 export declare function moveExercise<T extends PlanLike>(plan: T, dayName: string, name: string, direction: 'up' | 'down'): T;

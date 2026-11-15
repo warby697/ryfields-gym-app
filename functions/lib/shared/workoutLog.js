@@ -62,8 +62,8 @@ export function progressSince(previous, current) {
     return r2 === r1 ? 'same' : r2 > r1 ? 'up' : 'down';
 }
 const MAX_PER_DAY = 14;
-// Adding an exercise to the end of a day. Added ones are remembered so they can be taken off again.
-export function addExercise(plan, dayName, name) {
+// Adding an exercise to a day (at the end, or back in its old place when undoing a delete).
+export function addExercise(plan, dayName, name, at) {
     const target = name.trim().replace(/\s+/g, ' ');
     if (!target)
         throw new Error('Type the exercise you want to add.');
@@ -75,21 +75,27 @@ export function addExercise(plan, dayName, name) {
         throw new Error('That exercise is already on this day.');
     if (day.exercises.length >= MAX_PER_DAY)
         throw new Error('That is plenty for one day.');
-    day.exercises.push(target);
+    const place = typeof at === 'number' && at >= 0 && at <= day.exercises.length ? at : day.exercises.length;
+    day.exercises.splice(place, 0, target);
     day.added.push(target);
     return { ...plan, days };
 }
-// Only exercises the member added can be removed; the gym's own stay (they can be swapped instead).
-export function removeAddedExercise(plan, dayName, name) {
-    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], added: [...(day.added || [])] }));
+// Taking an exercise out of a day. Any exercise can go; undoing puts it back where it was.
+export function removeExercise(plan, dayName, name) {
+    const days = plan.days.map(day => ({ ...day, exercises: [...day.exercises], added: [...(day.added || [])], swaps: [...(day.swaps || [])] }));
     const day = days.find(item => item.day === dayName);
     if (!day)
         throw new Error('That day is not in the plan.');
-    if (!day.added.includes(name))
-        throw new Error('Only exercises you added can be removed.');
+    if (!day.exercises.includes(name))
+        throw new Error('That exercise is not in the plan any more.');
     day.exercises = day.exercises.filter(exercise => exercise !== name);
     day.added = day.added.filter(exercise => exercise !== name);
+    day.swaps = day.swaps.filter(swap => swap.now !== name);
     return { ...plan, days };
+}
+// Which version of the plan to show: changes made "just today" only count on the day they were made.
+export function planForDay(plan, today, date) {
+    return today?.date === date && today.plan ? today.plan : plan;
 }
 // Moving an exercise one place up or down within its day.
 export function moveExercise(plan, dayName, name, direction) {

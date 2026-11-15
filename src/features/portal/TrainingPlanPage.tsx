@@ -125,7 +125,7 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
   }
   async function remove() {
     setSwapBusy(true); setSwapMessage('')
-    const problem = await onChange('removePlanExercise', { day: dayName, name: exercise }, { call: 'addPlanExercise', data: { day: dayName, name: exercise } }, `Removed ${exercise}.`)
+    const problem = await onChange('removePlanExercise', { day: dayName, name: exercise }, { call: 'addPlanExercise', data: { day: dayName, name: exercise, at: index } }, `Deleted ${exercise}.`)
     setSwapMessage(problem); setSwapBusy(false)
   }
   const filled = rows.filter(row => row.weight !== '' || row.reps !== '').length
@@ -164,7 +164,7 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
       {!swapping ? <div className="plan-swap-actions">
         <button className="secondary compact" onClick={() => setSwapping(true)}>Swap for another</button>
         {was && <button className="secondary compact" disabled={swapBusy} onClick={() => swap(was)}>Put back {was}</button>}
-        {added && <button className="secondary compact" disabled={swapBusy} onClick={remove}>Remove from my plan</button>}
+        <button className="secondary compact plan-delete" disabled={swapBusy} onClick={remove}>Delete exercise</button>
       </div> : <div className="plan-swap">
         <input list={`ideas-${index}`} placeholder="Type or pick an exercise" value={swapTo} onChange={e => setSwapTo(e.target.value)} maxLength={60} />
         <datalist id={`ideas-${index}`}>{ideasFor(dayTitle).map(idea => <option key={idea} value={idea} />)}</datalist>
@@ -176,7 +176,13 @@ function ExerciseRow({ exercise, index, done, onTick, logs, dayName, dayTitle, w
   </li>
 }
 
-export function TrainingPlanCard({ plan }: { plan?: TrainingPlan | null }) {
+// Changes made "just today" are kept apart and only count on the day they were made.
+export type PlanToday = { date: string; plan: TrainingPlan } | null | undefined
+const londonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+export const effectivePlan = (plan: TrainingPlan | null | undefined, planToday: PlanToday) => (planToday?.date === londonToday() && planToday.plan ? planToday.plan : plan)
+
+export function TrainingPlanCard({ plan: base, planToday }: { plan?: TrainingPlan | null; planToday?: PlanToday }) {
+  const plan = effectivePlan(base, planToday)
   if (!plan?.days?.length) return null
   const today = plan.days.find(day => day.day === todayName())
   return <NavLink className="panel plan-card" to="/training">
@@ -186,8 +192,12 @@ export function TrainingPlanCard({ plan }: { plan?: TrainingPlan | null }) {
   </NavLink>
 }
 
-export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
+export function TrainingPlanPage({ plan: base, planToday }: { plan?: TrainingPlan | null; planToday?: PlanToday }) {
+  const plan = effectivePlan(base, planToday)
   const days = plan?.days || []
+  // Do changes last for today only, or for every week from now on? Remembered on this phone.
+  const [scope, setScopeState] = useState<'today' | 'always'>(() => { try { return localStorage.getItem('ryfieldsPlanScope') === 'always' ? 'always' : 'today' } catch { return 'today' } })
+  const setScope = (value: 'today' | 'always') => { setScopeState(value); try { localStorage.setItem('ryfieldsPlanScope', value) } catch { /* fine without it */ } }
   const today = todayName()
   const [chosen, setChosen] = useState(() => days.find(day => day.day === today)?.day || days[0]?.day || '')
   useEffect(() => { if (!days.some(day => day.day === chosen)) setChosen(days.find(day => day.day === today)?.day || days[0]?.day || '') }, [days, chosen, today])
@@ -198,7 +208,7 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
   const [undo, setUndo] = useState<{ text: string; call: string; data: object } | null>(null)
   const [undoMessage, setUndoMessage] = useState(''), [adding, setAdding] = useState(false), [addName, setAddName] = useState(''), [addBusy, setAddBusy] = useState(false), [addMessage, setAddMessage] = useState('')
   const change: PlanChange = async (call, data, back, text) => {
-    try { await httpsCallable(functions, call)(data); setUndo({ text, call: back.call, data: back.data }); setUndoMessage(''); return '' } catch (error) { return error instanceof Error && error.message ? error.message : 'Could not change that. Try again.' }
+    try { await httpsCallable(functions, call)({ ...data, scope }); setUndo({ text: `${text} ${scope === 'today' ? '(today only)' : '(every week)'}`, call: back.call, data: { ...back.data, scope } }); setUndoMessage(''); return '' } catch (error) { return error instanceof Error && error.message ? error.message : 'Could not change that. Try again.' }
   }
   async function runUndo() {
     if (!undo) return
@@ -237,6 +247,11 @@ export function TrainingPlanPage({ plan }: { plan?: TrainingPlan | null }) {
           <li><button className={ticks[`${chosen}:Warm-up: mobility`] ? 'done' : ''} onClick={() => toggle(`${chosen}:Warm-up: mobility`)}><i><Check /></i><span><strong>Mobility</strong><small>{plan.warmup?.mobility || '5 minutes, slow and controlled'}{day.mobility?.length ? `: ${day.mobility.join(', ')}` : ''}</small></span></button></li>
         </ul>
         <h3>Exercises</h3>
+        <div className="plan-scope" role="radiogroup" aria-label="When do your changes apply?">
+          <span>Changes apply</span>
+          <button role="radio" aria-checked={scope === 'today'} className={scope === 'today' ? 'on' : ''} onClick={() => setScope('today')}>Just today</button>
+          <button role="radio" aria-checked={scope === 'always'} className={scope === 'always' ? 'on' : ''} onClick={() => setScope('always')}>Every week</button>
+        </div>
         <ul className="plan-list">
           {day.exercises.map((exercise, index) => <ExerciseRow key={exercise} index={index} exercise={exercise} dayName={chosen} dayTitle={day.title} was={day.swaps?.find(swap => swap.now === exercise)?.was} added={day.added?.includes(exercise)} onChange={change} canUp={index > 0} canDown={index < day.exercises.length - 1} done={!!ticks[`${chosen}:${exercise}`]} onTick={() => toggle(`${chosen}:${exercise}`)} logs={logs} />)}
         </ul>

@@ -1,7 +1,7 @@
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { z } from 'zod';
-import { addExercise, cleanSets, londonDate, moveExercise, removeAddedExercise, swapExercise } from '../shared/workoutLog.js';
+import { addExercise, cleanSets, londonDate, moveExercise, planForDay, removeExercise, swapExercise } from '../shared/workoutLog.js';
 // A member's own weights and reps, set by set. Stored one document per member per day
 // in `workoutLogs`, and read back through here so the collection stays closed to the browser.
 async function ownMemberId(request) {
@@ -47,73 +47,72 @@ export const getWorkoutLogs = onCall({ enforceAppCheck: true }, async (request) 
         .sort((a, b) => b.date.localeCompare(a.date));
     return { logs, today: londonDate(Date.now()) };
 });
-// "I'd rather do a different exercise." Changes this member's own copy of the plan only.
-const swapSchema = z.object({ day: z.string().min(1).max(20), from: z.string().min(1).max(80), to: z.string().trim().min(1).max(60) });
+const scopeField = z.enum(['today', 'always']).default('always');
+async function changePlan(memberId, scope, change) {
+    const ref = getFirestore().collection('members').doc(memberId);
+    const date = londonDate(Date.now());
+    await getFirestore().runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(ref);
+        const base = snapshot.get('trainingPlan');
+        if (!base?.days)
+            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
+        const temporary = snapshot.get('planToday');
+        const run = (plan) => { try {
+            return change(plan);
+        }
+        catch (error) {
+            throw new HttpsError('invalid-argument', error.message);
+        } };
+        if (scope === 'today') {
+            const next = run(planForDay(base, temporary, date));
+            transaction.update(ref, { planToday: { date, plan: next }, updatedAt: FieldValue.serverTimestamp() });
+            return;
+        }
+        const next = run(base);
+        const update = { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() };
+        // Keep today's own version in step, unless the change does not fit it (then today's version is left alone).
+        if (temporary?.date === date && temporary.plan) {
+            try {
+                update.planToday = { date, plan: change(temporary.plan) };
+            }
+            catch { /* leave today's version as it is */ }
+        }
+        transaction.update(ref, update);
+    });
+}
+const swapSchema = z.object({ day: z.string().min(1).max(20), from: z.string().min(1).max(80), to: z.string().trim().min(1).max(60), scope: scopeField });
 export const swapPlanExercise = onCall({ enforceAppCheck: true }, async (request) => {
     const memberId = await ownMemberId(request);
     const parsed = swapSchema.safeParse(request.data);
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'Type the exercise you want instead.');
-    const ref = getFirestore().collection('members').doc(memberId);
-    await getFirestore().runTransaction(async (transaction) => {
-        const plan = (await transaction.get(ref)).get('trainingPlan');
-        if (!plan?.days)
-            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
-        let next;
-        try {
-            next = swapExercise(plan, parsed.data.day, parsed.data.from, parsed.data.to);
-        }
-        catch (error) {
-            throw new HttpsError('invalid-argument', error.message);
-        }
-        transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() });
-    });
+    await changePlan(memberId, parsed.data.scope, plan => swapExercise(plan, parsed.data.day, parsed.data.from, parsed.data.to));
     return { ok: true };
 });
-// Add an exercise to a day, or take off one the member added. Their own copy of the plan only.
-const addSchema = z.object({ day: z.string().min(1).max(20), name: z.string().trim().min(1).max(60) });
-const changeAdded = (change) => async (request) => {
+const addSchema = z.object({ day: z.string().min(1).max(20), name: z.string().trim().min(1).max(60), at: z.number().int().min(0).max(30).optional(), scope: scopeField });
+export const addPlanExercise = onCall({ enforceAppCheck: true }, async (request) => {
     const memberId = await ownMemberId(request);
     const parsed = addSchema.safeParse(request.data);
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'Type the exercise you want.');
-    const ref = getFirestore().collection('members').doc(memberId);
-    await getFirestore().runTransaction(async (transaction) => {
-        const plan = (await transaction.get(ref)).get('trainingPlan');
-        if (!plan?.days)
-            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
-        let next;
-        try {
-            next = change(plan, parsed.data.day, parsed.data.name);
-        }
-        catch (error) {
-            throw new HttpsError('invalid-argument', error.message);
-        }
-        transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() });
-    });
+    await changePlan(memberId, parsed.data.scope, plan => addExercise(plan, parsed.data.day, parsed.data.name, parsed.data.at));
     return { ok: true };
-};
-export const addPlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(addExercise)(request));
-export const removePlanExercise = onCall({ enforceAppCheck: true }, request => changeAdded(removeAddedExercise)(request));
-const moveSchema = z.object({ day: z.string().min(1).max(20), name: z.string().min(1).max(80), direction: z.enum(['up', 'down']) });
+});
+const removeSchema = z.object({ day: z.string().min(1).max(20), name: z.string().min(1).max(80), scope: scopeField });
+export const removePlanExercise = onCall({ enforceAppCheck: true }, async (request) => {
+    const memberId = await ownMemberId(request);
+    const parsed = removeSchema.safeParse(request.data);
+    if (!parsed.success)
+        throw new HttpsError('invalid-argument', 'That exercise could not be removed.');
+    await changePlan(memberId, parsed.data.scope, plan => removeExercise(plan, parsed.data.day, parsed.data.name));
+    return { ok: true };
+});
+const moveSchema = z.object({ day: z.string().min(1).max(20), name: z.string().min(1).max(80), direction: z.enum(['up', 'down']), scope: scopeField });
 export const movePlanExercise = onCall({ enforceAppCheck: true }, async (request) => {
     const memberId = await ownMemberId(request);
     const parsed = moveSchema.safeParse(request.data);
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'That move is not valid.');
-    const ref = getFirestore().collection('members').doc(memberId);
-    await getFirestore().runTransaction(async (transaction) => {
-        const plan = (await transaction.get(ref)).get('trainingPlan');
-        if (!plan?.days)
-            throw new HttpsError('failed-precondition', 'You do not have a training plan yet.');
-        let next;
-        try {
-            next = moveExercise(plan, parsed.data.day, parsed.data.name, parsed.data.direction);
-        }
-        catch (error) {
-            throw new HttpsError('invalid-argument', error.message);
-        }
-        transaction.update(ref, { trainingPlan: next, updatedAt: FieldValue.serverTimestamp() });
-    });
+    await changePlan(memberId, parsed.data.scope, plan => moveExercise(plan, parsed.data.day, parsed.data.name, parsed.data.direction));
     return { ok: true };
 });

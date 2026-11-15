@@ -17,7 +17,7 @@ describe('londonDate', () => {
         expect(londonDate(Date.UTC(2026, 10, 15, 23, 30))).toBe('2026-11-15');
     });
 });
-import { addExercise, progressSince, removeAddedExercise, swapExercise } from './workoutLog.js';
+import { addExercise, progressSince, removeExercise, planForDay, swapExercise } from './workoutLog.js';
 const plan = { name: 'x', days: [{ day: 'Monday', title: 'Shoulders', exercises: ['Front raise', 'Face pulls'] }] };
 describe('swapExercise', () => {
     it('replaces the exercise in the same place and remembers the original', () => {
@@ -57,12 +57,11 @@ describe('addExercise and removeAddedExercise', () => {
         const added = addExercise(plan, 'Monday', 'Shrugs');
         expect(added.days[0].exercises).toEqual(['Front raise', 'Face pulls', 'Shrugs']);
         expect(added.days[0].added).toEqual(['Shrugs']);
-        expect(removeAddedExercise(added, 'Monday', 'Shrugs').days[0].exercises).toEqual(['Front raise', 'Face pulls']);
+        expect(removeExercise(added, 'Monday', 'Shrugs').days[0].exercises).toEqual(['Front raise', 'Face pulls']);
     });
-    it('refuses duplicates and blanks, and will not remove the gym exercises', () => {
+    it('refuses duplicates and blanks', () => {
         expect(() => addExercise(plan, 'Monday', 'face pulls')).toThrow();
         expect(() => addExercise(plan, 'Monday', ' ')).toThrow();
-        expect(() => removeAddedExercise(plan, 'Monday', 'Front raise')).toThrow();
     });
     it('keeps a swapped added exercise as an added one', () => {
         const added = addExercise(plan, 'Monday', 'Shrugs');
@@ -80,5 +79,28 @@ describe('moveExercise', () => {
     it('refuses to move past either end', () => {
         expect(() => moveExercise(plan, 'Monday', 'Front raise', 'up')).toThrow();
         expect(() => moveExercise(plan, 'Monday', 'Face pulls', 'down')).toThrow();
+    });
+});
+describe('removeExercise and putting it back', () => {
+    it('removes any exercise, and add puts it back in its old place', () => {
+        const gone = removeExercise(plan, 'Monday', 'Front raise');
+        expect(gone.days[0].exercises).toEqual(['Face pulls']);
+        expect(addExercise(gone, 'Monday', 'Front raise', 0).days[0].exercises).toEqual(['Front raise', 'Face pulls']);
+    });
+    it('forgets a swap link when the swapped exercise is removed', () => {
+        const swapped = swapExercise(plan, 'Monday', 'Front raise', 'Arnold press');
+        expect(removeExercise(swapped, 'Monday', 'Arnold press').days[0].swaps).toEqual([]);
+    });
+    it('refuses to remove something that is not there', () => {
+        expect(() => removeExercise(plan, 'Monday', 'Nothing')).toThrow();
+    });
+});
+describe('planForDay', () => {
+    const base = { name: 'base', days: [] };
+    const temp = { name: 'today', days: [] };
+    it('uses the just-today version only on the day it was made', () => {
+        expect(planForDay(base, { date: '2026-11-15', plan: temp }, '2026-11-15')).toBe(temp);
+        expect(planForDay(base, { date: '2026-11-15', plan: temp }, '2026-11-16')).toBe(base);
+        expect(planForDay(base, null, '2026-11-15')).toBe(base);
     });
 });
