@@ -54,6 +54,11 @@ function callReason(lead: Lead, now: number): string {
   return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are looking for, and offer the free week.`
 }
 const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym.\n\nThanks for your interest in joining us.\n\nWhen's a good time to pop in and have a look round?\n\nOr would you prefer a quick call?`
+// A WhatsApp tap is kept as a note, so the card can say when they were last messaged.
+const WHATSAPPED = 'WhatsApped'
+const lastWhatsApp = (lead: Lead) => lead.notes.filter(n => n.text === WHATSAPPED).reduce((latest, n) => Math.max(latest, n.at), 0)
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
+const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
 
 export function LeadsPage() {
@@ -138,6 +143,12 @@ export function LeadsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That change could not be saved.')
     } finally { setSaving('') }
+  }
+
+  // Remember that the lead was messaged. Once a day is enough, so the notes do not fill up.
+  function markWhatsApped(lead: Lead) {
+    if (sameDay(lastWhatsApp(lead), Date.now())) return
+    void update(lead, { note: WHATSAPPED })
   }
 
   // Meta's downloads are sometimes UTF-16 (tab separated), so look at the first bytes.
@@ -240,6 +251,7 @@ export function LeadsPage() {
         {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
         {lead.alreadyMemberId && <span className="fam-pill wait">email matches an existing member</span>}
         {lead.optedOut && <span className="fam-pill wait">asked us to stop</span>}
+        {lastWhatsApp(lead) > 0 && <span className={sameDay(lastWhatsApp(lead), Date.now()) ? 'fam-pill ok' : 'fam-pill'}>{whatsAppLabel(lastWhatsApp(lead))}</span>}
       </div>
       <div className="fam-meta">
         {lead.goal && <span className="fam-fact">goal: {lead.goal}</span>}
@@ -249,7 +261,7 @@ export function LeadsPage() {
         {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
       </div>
       {tab === 'tocall' && <p className="lead-reason">{callReason(lead, now)}</p>}
-      {lead.notes.map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
+      {lead.notes.filter(n => n.text !== WHATSAPPED).map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
       {tab === 'tocall' && <div className="lead-call">
         {lead.phone ? <a className="primary lead-call-button" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call {lead.firstName}</a> : <span className="fam-fact">No phone number. Use WhatsApp or email below.</span>}
         <p className="field-hint">After the call, tap what happened:</p>
@@ -264,9 +276,9 @@ export function LeadsPage() {
       </div>}
       <div className="leads-row">
         {lead.phone && tab !== 'tocall' && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
-        {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
+        {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" onClick={() => markWhatsApped(lead)} href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
         {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
-          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
+          ? <a className="secondary compact" target="_blank" rel="noreferrer" onClick={() => markWhatsApped(lead)} href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
           : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
         {tab !== 'tocall' && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
