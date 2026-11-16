@@ -53,7 +53,7 @@ function callReason(lead: Lead, now: number): string {
   if (lead.callAttempts > 0) return `Tried ${lead.callAttempts} time${lead.callAttempts === 1 ? '' : 's'} already with no answer. Try again.`
   return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are looking for, and offer the free week.`
 }
-const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Thanks for your interest in joining us. When's a good time to pop in and have a look around?`
+const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym.\n\nThanks for your interest in joining us.\n\nWhen's a good time to pop in and have a look round?\n\nOr would you prefer a quick call?`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
 
 export function LeadsPage() {
