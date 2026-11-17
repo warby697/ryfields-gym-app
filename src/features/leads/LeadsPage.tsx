@@ -116,7 +116,8 @@ export function LeadsPage() {
   }
 
   const now = Date.now()
-  const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => keenRank(a) - keenRank(b) || (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
+  const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) || keenRank(a) - keenRank(b) || (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
+  const messagedToday = due.filter(lead => sameDay(lastWhatsApp(lead), Date.now())).length
   const counts = useMemo(() => {
     const result: Record<string, number> = { all: leads.length, tocall: due.length }
     for (const lead of leads) result[lead.status] = (result[lead.status] || 0) + 1
@@ -236,6 +237,8 @@ export function LeadsPage() {
     <div className="leads-tabs">
       {TABS.map(t => <button key={t.id} className={tab === t.id ? 'primary compact' : 'secondary compact'} onClick={() => setTab(t.id)}>{t.label} {counts[t.id] || 0}</button>)}
     </div>
+
+    {tab === 'tocall' && due.length > 0 && <p className="lead-note"><strong>{due.length - messagedToday} still to message today</strong>{messagedToday > 0 ? `, ${messagedToday} already WhatsApped (at the bottom)` : ''}. Work from the top.</p>}
 
     {busy && !leads.length && <p className="muted">Loading leads…</p>}
     {!busy && !shown.length && <article className="panel"><p className="muted">{tab === 'tocall' ? 'All caught up. Nobody needs a call right now.' : leads.length ? 'Nobody in this list.' : 'No leads yet. They will appear here as soon as someone fills in the form, or you can add one by hand.'}</p></article>}
