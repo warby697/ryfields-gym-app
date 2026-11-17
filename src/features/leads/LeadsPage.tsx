@@ -59,8 +59,6 @@ const WHATSAPPED = 'WhatsApped'
 const lastWhatsApp = (lead: Lead) => lead.notes.filter(n => n.text === WHATSAPPED).reduce((latest, n) => Math.max(latest, n.at), 0)
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-// For someone who is already sold: the plain sign-up link, with no free week on offer.
-const membershipMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym.\n\nHere's the link to join us: ${window.location.origin}/register\n\nCreate your account, choose "I'm new here" and pick the plan that suits you.`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
 
 export function LeadsPage() {
@@ -285,7 +283,6 @@ export function LeadsPage() {
         {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
           ? <a className="secondary compact" target="_blank" rel="noreferrer" onClick={() => markWhatsApped(lead)} href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
           : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
-        {lead.whatsapp && lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && <a className="secondary compact" target="_blank" rel="noreferrer" onClick={() => markWhatsApped(lead)} href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(membershipMessage(lead))}`}><Link2/> Send membership link</a>}
         {tab !== 'tocall' && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
       </div>
