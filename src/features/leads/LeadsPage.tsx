@@ -1,4 +1,4 @@
-import { FileUp, Link2, MessageCircle, Phone, Plus, RefreshCw } from 'lucide-react'
+import { FileUp, LayoutGrid, Link2, List, MessageCircle, Phone, Plus, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { httpsCallable } from '../../lib/netlifyFunctions'
 import { functions } from '../../lib/firebase'
@@ -73,6 +73,19 @@ const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Dat
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
 
+// A laptop-sized screen gets the board; a phone keeps the list.
+function useWide(px = 1100) {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(`(min-width:${px}px)`).matches)
+  useEffect(() => {
+    const query = window.matchMedia(`(min-width:${px}px)`)
+    const change = () => setWide(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [px])
+  return wide
+}
+const COLUMNS: Array<{ id: Status; label: string }> = [{ id: 'new', label: 'New' }, { id: 'contacted', label: 'In touch' }, { id: 'booked', label: 'Booked' }, { id: 'trial', label: 'Free week' }, { id: 'joined', label: 'Joined' }]
+
 export function LeadsPage() {
   const { role } = useAuth()
   const [leads, setLeads] = useState<Lead[]>([])
@@ -89,17 +102,34 @@ export function LeadsPage() {
   const [autoMessage, setAutoMessage] = useState('')
   const [importNote, setImportNote] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
+  const wide = useWide()
+  const [viewPref, setViewPref] = useState<'board' | 'list' | null>(null)
+  const view = wide ? (viewPref || 'board') : 'list'
+  const [selectedId, setSelectedId] = useState('')
+  const [showLost, setShowLost] = useState(false)
 
-  const load = useCallback(async () => {
-    setBusy(true); setError('')
+  // A quiet refresh (silent) keeps the screen steady, so the board stays in step with the phone.
+  const load = useCallback(async (silent = false) => {
+    if (!silent) { setBusy(true); setError('') }
     try {
       const { data } = await httpsCallable<Record<string, never>, { leads: Lead[] }>(functions, 'listLeads')({})
       setLeads(data.leads || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The leads could not be loaded just now.')
-    } finally { setBusy(false) }
+      if (!silent) setError(err instanceof Error ? err.message : 'The leads could not be loaded just now.')
+    } finally { if (!silent) setBusy(false) }
   }, [])
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(true) }, 45000)
+    const back = () => { if (document.visibilityState === 'visible') void load(true) }
+    document.addEventListener('visibilitychange', back)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', back) }
+  }, [load])
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedId('') }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [])
   useEffect(() => {
     if (role !== 'admin') return
     httpsCallable<Record<string, never>, { enabled: boolean; offer: string; smsReady: boolean; texts: string[] }>(functions, 'getLeadSettings')({})
@@ -190,6 +220,70 @@ export function LeadsPage() {
     } finally { setSaving('') }
   }
 
+  const selected = leads.find(lead => lead.id === selectedId) || null
+  const boardColumns = showLost ? [...COLUMNS, { id: 'lost' as Status, label: 'Not interested' }] : COLUMNS
+  const boardLeads = (status: Status) => leads.filter(lead => lead.status === status)
+    .sort((a, b) => (status === 'new' ? Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) : 0) || (b.createdAt || 0) - (a.createdAt || 0))
+  const stamp = (at: number) => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  // Everything that has happened to this lead, newest first, for the side panel.
+  const timeline = (lead: Lead) => <div className="lead-timeline">
+    {[...lead.notes].sort((a, b) => b.at - a.at).map(n => <p className="lead-note" key={`${n.at}-${n.text}`}><strong>{stamp(n.at)}</strong> · {n.by.split('@')[0]}<br/>{n.text === WHATSAPPED ? 'Messaged on WhatsApp' : n.text}</p>)}
+    {lead.createdAt && <p className="lead-note"><strong>{stamp(lead.createdAt)}</strong> · Enquiry arrived{lead.source === 'meta' ? ' from the Facebook advert' : ''}</p>}
+  </div>
+
+  const renderLead = (lead: Lead, panel = false) => {
+    const showCall = panel || tab === 'tocall', showStatus = panel || tab !== 'tocall'
+    return <>
+      <div className="lead-who">
+        <strong>{lead.firstName} {lead.lastName}</strong>
+        <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
+        {lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
+        {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
+        {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}
+        {lead.followUpFailures > 0 && <span className="fam-pill wait">an auto email failed</span>}
+        {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
+        {lead.alreadyMemberId && <span className="fam-pill wait">email matches an existing member</span>}
+        {lead.optedOut && <span className="fam-pill wait">asked us to stop</span>}
+        {lastWhatsApp(lead) > 0 && <span className={sameDay(lastWhatsApp(lead), Date.now()) ? 'fam-pill ok' : 'fam-pill'}>{whatsAppLabel(lastWhatsApp(lead))}</span>}
+      </div>
+      <div className="fam-meta">
+        {lead.goal && <span className="fam-fact">goal: {lead.goal}</span>}
+        {lead.bestTime && <span className="fam-fact">best time to call: {lead.bestTime}</span>}
+        {lead.phone && <span className="fam-fact">{lead.phone}</span>}
+        {lead.email && <span className="fam-fact">{lead.email}</span>}
+        {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
+      </div>
+      {(() => { const stage = stageOf(lead, now); return <p className="lead-reason"><strong>{stage.n > 0 ? `Step ${stage.n} of 5: ` : ''}{stage.name}.</strong> {stage.next}</p> })()}
+      {panel ? timeline(lead) : lead.notes.filter(n => n.text !== WHATSAPPED).map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
+      {showCall && <div className="lead-call">
+        {lead.phone ? <a className="primary lead-call-button" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call {lead.firstName}</a> : <span className="fam-fact">No phone number. Use WhatsApp or email below.</span>}
+        <p className="field-hint">After the call, tap what happened:</p>
+        <div className="leads-row">
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'no_answer')}>No answer</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => setCallback(callback === lead.id ? '' : lead.id)}>Call back later</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'booked')}>Booked a visit</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'starting_trial')}>Starting free week</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'not_interested')}>Not interested</button>
+        </div>
+        {callback === lead.id && <div className="leads-row"><span className="fam-fact">Call back:</span>{[[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week']].map(([d, text]) => <button key={d} className="primary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'callback', Number(d))}>{text}</button>)}</div>}
+      </div>}
+      <div className="leads-row">
+        {lead.phone && !showCall && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
+        {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
+        {lead.whatsapp && !lead.optedOut && !sameDay(lastWhatsApp(lead), Date.now()) && <button className="secondary compact" disabled={saving === lead.id} onClick={() => markWhatsApped(lead)}>I've messaged them</button>}
+        {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
+          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
+          : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
+        {showStatus && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
+        <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
+      </div>
+      <div className="leads-row lead-note-form">
+        <input placeholder="Add a note (what they said, when to call back)" value={note[lead.id] || ''} onChange={e => setNote({ ...note, [lead.id]: e.target.value })}/>
+        <button className="secondary compact" disabled={saving === lead.id || !(note[lead.id] || '').trim()} onClick={() => void update(lead, { note: note[lead.id] })}>Save note</button>
+      </div>
+    </>
+  }
+
   return <>
     <header className="page-head">
       <div>
@@ -198,6 +292,7 @@ export function LeadsPage() {
         <p>People who asked about joining. Work down New first, ideally within the hour.</p>
       </div>
       <div className="leads-head-actions">
+        {wide && <><button className={view === 'board' ? 'primary' : 'secondary'} onClick={() => setViewPref('board')}><LayoutGrid/> Board</button><button className={view === 'list' ? 'primary' : 'secondary'} onClick={() => setViewPref('list')}><List/> List</button></>}
         <button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw/> {busy ? 'Looking…' : 'Refresh'}</button>
         <button className="secondary" disabled={saving === 'import'} onClick={() => fileInput.current?.click()}><FileUp/> {saving === 'import' ? 'Importing…' : 'Import file'}</button>
         <input ref={fileInput} type="file" accept=".csv,.tsv,.txt" hidden onChange={e => { const file = e.target.files?.[0]; if (file) void importFile(file) }}/>
@@ -246,6 +341,23 @@ export function LeadsPage() {
       </div>
     </article>}
 
+    {view === 'board' ? <>
+      {busy && !leads.length && <p className="muted">Loading leads…</p>}
+      <p className="lead-note"><strong>{due.length - messagedToday} still to contact today</strong>{messagedToday > 0 ? `, ${messagedToday} already messaged` : ''}. Click a lead to open it. This page refreshes by itself.</p>
+      <div className="leads-board">{boardColumns.map(column => <section className="board-col" key={column.id}>
+        <h3>{column.label} <span>{boardLeads(column.id).length}</span></h3>
+        {boardLeads(column.id).map(lead => { const stage = stageOf(lead, now); return <button type="button" key={lead.id} className={`board-card${selectedId === lead.id ? ' is-selected' : ''}`} onClick={() => setSelectedId(lead.id)}>
+          <strong>{lead.firstName} {lead.lastName}</strong>
+          <span>{lead.goal || 'No goal given'}</span>
+          <small>{lead.phone}</small>
+          <em>{stage.name}{isDue(lead, now) ? ' · due' : ''}</em>
+          {lastWhatsApp(lead) > 0 && <small>{whatsAppLabel(lastWhatsApp(lead))}</small>}
+        </button> })}
+        {!boardLeads(column.id).length && <p className="board-empty">Nobody here</p>}
+      </section>)}</div>
+      <label className="check-toggle"><input type="checkbox" checked={showLost} onChange={e => setShowLost(e.target.checked)}/> Show people who were not interested</label>
+      {selected && <><div className="lead-drawer-backdrop" onClick={() => setSelectedId('')}/><aside className="lead-drawer"><div className="leads-row"><button className="secondary compact" onClick={() => setSelectedId('')}>Close</button></div><article className="lead-card">{renderLead(selected, true)}</article></aside></>}
+    </> : <>
     <div className="leads-tabs">
       {TABS.map(t => <button key={t.id} className={tab === t.id ? 'primary compact' : 'secondary compact'} onClick={() => setTab(t.id)}>{t.label} {counts[t.id] || 0}</button>)}
     </div>
@@ -255,54 +367,7 @@ export function LeadsPage() {
     {busy && !leads.length && <p className="muted">Loading leads…</p>}
     {!busy && !shown.length && <article className="panel"><p className="muted">{tab === 'tocall' ? 'All caught up. Nobody needs a call right now.' : leads.length ? 'Nobody in this list.' : 'No leads yet. They will appear here as soon as someone fills in the form, or you can add one by hand.'}</p></article>}
 
-    <ul className="leads-list">{shown.map(lead => <li className="panel lead-card" key={lead.id}>
-      <div className="lead-who">
-        <strong>{lead.firstName} {lead.lastName}</strong>
-        <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
-        {lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
-        {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
-        {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}
-        {lead.followUpFailures > 0 && <span className="fam-pill wait">an auto email failed</span>}
-        {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
-        {lead.alreadyMemberId && <span className="fam-pill wait">email matches an existing member</span>}
-        {lead.optedOut && <span className="fam-pill wait">asked us to stop</span>}
-        {lastWhatsApp(lead) > 0 && <span className={sameDay(lastWhatsApp(lead), Date.now()) ? 'fam-pill ok' : 'fam-pill'}>{whatsAppLabel(lastWhatsApp(lead))}</span>}
-      </div>
-      <div className="fam-meta">
-        {lead.goal && <span className="fam-fact">goal: {lead.goal}</span>}
-        {lead.bestTime && <span className="fam-fact">best time to call: {lead.bestTime}</span>}
-        {lead.phone && <span className="fam-fact">{lead.phone}</span>}
-        {lead.email && <span className="fam-fact">{lead.email}</span>}
-        {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
-      </div>
-      {(() => { const stage = stageOf(lead, now); return <p className="lead-reason"><strong>{stage.n > 0 ? `Step ${stage.n} of 5: ` : ''}{stage.name}.</strong> {stage.next}</p> })()}
-      {lead.notes.filter(n => n.text !== WHATSAPPED).map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
-      {tab === 'tocall' && <div className="lead-call">
-        {lead.phone ? <a className="primary lead-call-button" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call {lead.firstName}</a> : <span className="fam-fact">No phone number. Use WhatsApp or email below.</span>}
-        <p className="field-hint">After the call, tap what happened:</p>
-        <div className="leads-row">
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'no_answer')}>No answer</button>
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => setCallback(callback === lead.id ? '' : lead.id)}>Call back later</button>
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'booked')}>Booked a visit</button>
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'starting_trial')}>Starting free week</button>
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'not_interested')}>Not interested</button>
-        </div>
-        {callback === lead.id && <div className="leads-row"><span className="fam-fact">Call back:</span>{[[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week']].map(([d, text]) => <button key={d} className="primary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'callback', Number(d))}>{text}</button>)}</div>}
-      </div>}
-      <div className="leads-row">
-        {lead.phone && tab !== 'tocall' && <a className="secondary compact" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call</a>}
-        {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
-        {lead.whatsapp && !lead.optedOut && !sameDay(lastWhatsApp(lead), Date.now()) && <button className="secondary compact" disabled={saving === lead.id} onClick={() => markWhatsApped(lead)}>I've messaged them</button>}
-        {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
-          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
-          : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
-        {tab !== 'tocall' && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
-        <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
-      </div>
-      <div className="leads-row lead-note-form">
-        <input placeholder="Add a note (what they said, when to call back)" value={note[lead.id] || ''} onChange={e => setNote({ ...note, [lead.id]: e.target.value })}/>
-        <button className="secondary compact" disabled={saving === lead.id || !(note[lead.id] || '').trim()} onClick={() => void update(lead, { note: note[lead.id] })}>Save note</button>
-      </div>
-    </li>)}</ul>
+    <ul className="leads-list">{shown.map(lead => <li className="panel lead-card" key={lead.id}>{renderLead(lead)}</li>)}</ul>
+    </>}
   </>
 }
