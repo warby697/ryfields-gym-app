@@ -147,6 +147,9 @@ export const logCall = onCall({ enforceAppCheck: true }, async request => {
   if (!parsed.success) throw new HttpsError('invalid-argument', 'That call could not be recorded.')
   const ref = getFirestore().collection('leads').doc(parsed.data.id), snapshot = await ref.get()
   if (!snapshot.exists) throw new HttpsError('not-found', 'That lead no longer exists.')
+  // The same "no answer" tapped again within a couple of minutes is a double tap, not another call.
+  const lastCalled = ms(snapshot.get('lastCalledAt'))
+  if (parsed.data.outcome === 'no_answer' && lastCalled && Date.now() - lastCalled < 120000) return { ok: true, duplicate: true, note: 'Already logged a moment ago.' }
   const result = callOutcomeUpdate({ status: String(snapshot.get('status') || 'new'), callAttempts: Number(snapshot.get('callAttempts') || 0) }, parsed.data.outcome, parsed.data.days ?? 1, Date.now())
   const by = String(request.auth!.token.email || request.auth!.uid)
   await ref.update({
@@ -155,5 +158,5 @@ export const logCall = onCall({ enforceAppCheck: true }, async request => {
     nextCallAt: result.nextCallAt === null ? null : Timestamp.fromMillis(result.nextCallAt), callAttempts: result.callAttempts,
     lastCalledAt: FieldValue.serverTimestamp(), notes: FieldValue.arrayUnion({ at: Date.now(), by, text: result.note }), updatedAt: FieldValue.serverTimestamp(),
   })
-  return { ok: true }
+  return { ok: true, note: result.note }
 })

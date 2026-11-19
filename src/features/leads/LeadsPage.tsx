@@ -98,6 +98,9 @@ export function LeadsPage() {
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState('')
   const [error, setError] = useState('')
+  // A short confirmation after something is saved, so a tap never looks like it did nothing.
+  const [flash, setFlash] = useState('')
+  useEffect(() => { if (!flash) return; const timer = window.setTimeout(() => setFlash(''), 7000); return () => window.clearTimeout(timer) }, [flash])
   const [note, setNote] = useState<Record<string, string>>({})
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', goal: '' })
@@ -176,7 +179,9 @@ export function LeadsPage() {
   async function logCall(lead: Lead, outcome: Outcome, days?: number) {
     setSaving(lead.id); setError(''); setCallback('')
     try {
-      await httpsCallable(functions, 'logCall')({ id: lead.id, outcome, days })
+      const { data } = await httpsCallable<unknown, { note?: string }>(functions, 'logCall')({ id: lead.id, outcome, days })
+      setFlash(`${lead.firstName}: ${data?.note || 'saved'}`)
+      setSelectedId('')
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That call could not be saved.')
@@ -206,6 +211,7 @@ export function LeadsPage() {
       if (visitFor.how === 'call') await httpsCallable(functions, 'logCall')({ id: lead.id, outcome: 'booked' })
       await httpsCallable(functions, 'updateLead')({ id: lead.id, ...(visitFor.how === 'status' ? { status: 'booked' } : {}), visitAt: at })
       setVisitFor(null)
+      setFlash(`${lead.firstName}: look round booked for ${visitLabel(at)}.`)
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That booking could not be saved.')
@@ -356,6 +362,7 @@ export function LeadsPage() {
         <button className="primary" onClick={() => setAdding(!adding)}><Plus/> Add lead</button>
       </div>
     </header>
+    {flash && <p className="lead-flash" role="status">{flash}</p>}
     {error && <p className="form-error">{error}</p>}
     {importNote && <p className="lead-note">{importNote}</p>}
 
