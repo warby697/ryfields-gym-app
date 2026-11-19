@@ -220,6 +220,30 @@ export function LeadsPage() {
     } finally { setSaving('') }
   }
 
+  const autoPanel = auto && <article className="panel leads-auto">
+    <div className="leads-auto-head">
+      <div>
+        <h2>Automatic follow-ups</h2>
+        <p className="field-hint">Each new lead gets 4 emails: straight away, then after 2, 5 and 7 days. Leads with a UK mobile also get a text at the start and on day 5 (every step if there is no email). They stop as soon as you mark the lead as Contacted or anything further on.</p>
+      </div>
+      <span className={auto.enabled ? 'fam-pill ok' : 'fam-pill wait'}>{auto.enabled ? 'On' : 'Off'}</span>
+    </div>
+    <div className="leads-row lead-note-form">
+      <input aria-label="What the lead is offered" placeholder="What are they being offered?" value={offer} onChange={e => setOffer(e.target.value)}/>
+      <button className="secondary compact" disabled={saving === 'auto' || offer.trim().length < 3 || offer.trim() === auto.offer} onClick={() => void saveAuto({ offer: offer.trim() })}>Save offer</button>
+    </div>
+    <div className="leads-row">
+      <button className="secondary" disabled={saving === 'preview'} onClick={() => void preview()}>{saving === 'preview' ? 'Sending…' : 'Email me a preview'}</button>
+      <button className={auto.enabled ? 'secondary' : 'primary'} disabled={saving === 'auto'} onClick={() => void saveAuto({ enabled: !auto.enabled })}>{auto.enabled ? 'Turn off' : 'Turn on'}</button>
+    </div>
+    {autoMessage && <p className="field-hint">{autoMessage}</p>}
+    <p className="field-hint">Texts: {auto.smsReady ? 'ready to send.' : 'not set up yet, so only emails go out. Needs a Twilio account.'}</p>
+    <details className="leads-texts">
+      <summary>See the text wording</summary>
+      {auto.texts.map((text, index) => <p className="lead-note" key={index}><strong>Text {index + 1}</strong><br/>{text}</p>)}
+    </details>
+  </article>
+
   const selected = leads.find(lead => lead.id === selectedId) || null
   const boardColumns = showLost ? [...COLUMNS, { id: 'lost' as Status, label: 'Not interested' }] : COLUMNS
   const boardLeads = (status: Status) => leads.filter(lead => lead.status === status)
@@ -254,7 +278,7 @@ export function LeadsPage() {
         {lead.campaign && <span className="fam-fact">{lead.campaign}</span>}
       </div>
       {(() => { const stage = stageOf(lead, now); return <p className="lead-reason"><strong>{stage.n > 0 ? `Step ${stage.n} of 5: ` : ''}{stage.name}.</strong> {stage.next}</p> })()}
-      {panel ? timeline(lead) : lead.notes.filter(n => n.text !== WHATSAPPED).map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
+      {panel ? null : lead.notes.filter(n => n.text !== WHATSAPPED).map(n => <p className="lead-note" key={n.at}>{new Date(n.at).toLocaleDateString('en-GB')} · {n.by}: {n.text}</p>)}
       {showCall && <div className="lead-call">
         {lead.phone ? <a className="primary lead-call-button" href={`tel:${lead.phone.replace(/\s/g, '')}`}><Phone/> Call {lead.firstName}</a> : <span className="fam-fact">No phone number. Use WhatsApp or email below.</span>}
         <p className="field-hint">After the call, tap what happened:</p>
@@ -281,6 +305,7 @@ export function LeadsPage() {
         <input placeholder="Add a note (what they said, when to call back)" value={note[lead.id] || ''} onChange={e => setNote({ ...note, [lead.id]: e.target.value })}/>
         <button className="secondary compact" disabled={saving === lead.id || !(note[lead.id] || '').trim()} onClick={() => void update(lead, { note: note[lead.id] })}>Save note</button>
       </div>
+      {panel && timeline(lead)}
     </>
   }
 
@@ -302,29 +327,7 @@ export function LeadsPage() {
     {error && <p className="form-error">{error}</p>}
     {importNote && <p className="lead-note">{importNote}</p>}
 
-    {auto && <article className="panel leads-auto">
-      <div className="leads-auto-head">
-        <div>
-          <h2>Automatic follow-ups</h2>
-          <p className="field-hint">Each new lead gets 4 emails: straight away, then after 2, 5 and 7 days. Leads with a UK mobile also get a text at the start and on day 5 (every step if there is no email). They stop as soon as you mark the lead as Contacted or anything further on.</p>
-        </div>
-        <span className={auto.enabled ? 'fam-pill ok' : 'fam-pill wait'}>{auto.enabled ? 'On' : 'Off'}</span>
-      </div>
-      <div className="leads-row lead-note-form">
-        <input aria-label="What the lead is offered" placeholder="What are they being offered?" value={offer} onChange={e => setOffer(e.target.value)}/>
-        <button className="secondary compact" disabled={saving === 'auto' || offer.trim().length < 3 || offer.trim() === auto.offer} onClick={() => void saveAuto({ offer: offer.trim() })}>Save offer</button>
-      </div>
-      <div className="leads-row">
-        <button className="secondary" disabled={saving === 'preview'} onClick={() => void preview()}>{saving === 'preview' ? 'Sending…' : 'Email me a preview'}</button>
-        <button className={auto.enabled ? 'secondary' : 'primary'} disabled={saving === 'auto'} onClick={() => void saveAuto({ enabled: !auto.enabled })}>{auto.enabled ? 'Turn off' : 'Turn on'}</button>
-      </div>
-      {autoMessage && <p className="field-hint">{autoMessage}</p>}
-      <p className="field-hint">Texts: {auto.smsReady ? 'ready to send.' : 'not set up yet, so only emails go out. Needs a Twilio account.'}</p>
-      <details className="leads-texts">
-        <summary>See the text wording</summary>
-        {auto.texts.map((text, index) => <p className="lead-note" key={index}><strong>Text {index + 1}</strong><br/>{text}</p>)}
-      </details>
-    </article>}
+    {view !== 'board' && autoPanel}
 
     {adding && <article className="panel leads-form">
       <h2>Add a lead</h2>
@@ -356,6 +359,7 @@ export function LeadsPage() {
         {!boardLeads(column.id).length && <p className="board-empty">Nobody here</p>}
       </section>)}</div>
       <label className="check-toggle"><input type="checkbox" checked={showLost} onChange={e => setShowLost(e.target.checked)}/> Show people who were not interested</label>
+      {autoPanel}
       {selected && <><div className="lead-drawer-backdrop" onClick={() => setSelectedId('')}/><aside className="lead-drawer"><div className="leads-row"><button className="secondary compact" onClick={() => setSelectedId('')}>Close</button></div><article className="lead-card">{renderLead(selected, true)}</article></aside></>}
     </> : <>
     <div className="leads-tabs">
