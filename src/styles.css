@@ -557,6 +557,9 @@ img,svg{max-width:100%}
 .leads-auto-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .leads-auto h2{margin:0 0 6px}
 .leads-auto .field-hint{margin:0;line-height:1.5}
+/* Main menu on a laptop: the green bar is exactly the screen tall, and the menu scrolls inside it if it is longer */
+@media(min-width:901px){.shell>aside{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2f6b3a transparent}}
+@media(min-width:901px) and (max-height:860px){.shell>aside{padding-top:18px;padding-bottom:14px}.shell>aside .brand{padding-bottom:16px}.shell>aside nav{gap:2px}.shell>aside nav a,.shell>aside .theme{padding:8px 12px}}
 /* Leads board (laptop) */
 .leads-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:12px;margin:0 0 16px}
 .board-col{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-content:flex-start;gap:8px;min-height:max(140px,calc(100vh - 230px))}
