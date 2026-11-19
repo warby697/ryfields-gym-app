@@ -558,8 +558,8 @@ img,svg{max-width:100%}
 .leads-auto h2{margin:0 0 6px}
 .leads-auto .field-hint{margin:0;line-height:1.5}
 /* Leads board (laptop) */
-.leads-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;align-items:start;overflow-x:auto;padding-bottom:12px;margin:0 0 16px}
-.board-col{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:140px}
+.leads-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:12px;margin:0 0 16px}
+.board-col{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-content:flex-start;gap:8px;min-height:max(140px,calc(100vh - 230px))}
 .board-col h3{margin:2px 4px 4px;font:700 13px Manrope;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
 .board-col h3 span{background:var(--panel);border-radius:20px;padding:2px 9px;font-size:12px}
 .board-card{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:10px 12px;cursor:pointer;font:inherit}
