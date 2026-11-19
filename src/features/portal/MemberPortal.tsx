@@ -14,7 +14,7 @@ import { useMemberBookings } from './useMemberBookings'
 import { reportDataError } from '../../lib/appStatus'
 
 type CashSchedule={amountMinor:number;nextDueAt?:{toDate():Date}|Date;lastPaidAt?:{toDate():Date}|Date;lastAmountMinor?:number}
-type Member={trainingPlan?:TrainingPlan|null;planToday?:PlanToday;firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};trialEligible?:boolean;phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;_loaded?:boolean}
+type Member={trainingPlan?:TrainingPlan|null;planToday?:PlanToday;firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};trialEligible?:boolean;phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;scheduledDirectDebitStart?:string|null;_loaded?:boolean}
 type Session={id:string;nameSnapshot:string;descriptionSnapshot?:string;startsAt:Date;locationSnapshot:string;capacity:number;bookedCount:number;waitlistCount:number;status?:string;cancelReason?:string}
 type Payment={id:string;amountMinor:number;status:string;chargeDate?:string;providerPaymentId:string}
 type Visit={id:string;checkedInAt:Date;checkedOutAt?:Date|null;scheduledCheckoutAt:Date;locationId:string}
@@ -28,6 +28,8 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   const cancelled=status==='cancelled',awaitingFirstPayment=status==='pending_payment',suspended=status==='suspended'
   const hasPlan=!!name&&!cancelled&&!awaitingFirstPayment
   const needsDD=member.needsDirectDebit===true,failed=status==='payment_failed'
+  // Signed up in person with a later first payment: Direct Debit only, nothing taken until that date.
+  const scheduledStart=awaitingFirstPayment&&member.scheduledDirectDebitStart?new Date(`${member.scheduledDirectDebitStart}T00:00:00`).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):''
   const grownUpPays=Boolean(member.linkedAdultMemberId)
   // The free week: seven days with no payment, for a brand new account that has not had one.
   const trialEnd=member.trialEndsAt?.toDate?.(),noPlan=!hasPlan&&!awaitingFirstPayment&&!suspended
@@ -46,6 +48,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
   async function securePage(){if(!memberId)return;setCardError('');try{const{data}=await httpsCallable<{memberId:string;embedded:boolean},{url?:string|null}>(functions,'startMembershipCardCheckout')({memberId,embedded:false});if(data.url){window.location.href=data.url;return}setCardError('The payment page could not be opened. Give us a shout and we will take it at the gym.')}catch(err){setCardError(err instanceof Error?err.message:'The payment page could not be opened.')}}
   async function setupDD(){if(!memberId)return;setDdBusy(true);setDdError('');try{const{data}=await httpsCallable<{memberId:string},{authorisationUrl?:string}>(functions,'startDirectDebit')({memberId});if(data?.authorisationUrl){window.location.href=data.authorisationUrl}else{setDdError('Could not start Direct Debit setup.');setDdBusy(false)}}catch{setDdError('Could not start Direct Debit setup. Please try again.');setDdBusy(false)}}
   const heading=cardPaid?'You’re in'
+    :scheduledStart?'Set up your Direct Debit'
     :awaitingFirstPayment?'One payment and you’re in'
     :cancelled?'Your membership is cancelled'
     :trialActive?'Your free week is under way'
@@ -54,6 +57,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
     :!hasPlan?'You don’t currently have an active membership'
     :`You’re currently a ${name} member`
   const words=cardPaid?'Your first month is paid and your membership is active, so you can train today.'
+    :scheduledStart?`Your ${name||'Ryfields Gym'} membership starts as soon as your Direct Debit is set up. Nothing is taken from your account until ${scheduledStart}, and then the same amount on that date each month.`
     :awaitingFirstPayment?`Pay your first month and your ${name||'Ryfields Gym'} membership starts today. Your Direct Debit takes over automatically from next month.`
     :cancelled?'Nothing is being collected from you. Choose a membership again and you’ll be training the same day: one card payment starts you off, and a Direct Debit takes over from next month.'
     :trialActive?`Your free week runs until ${trialEnd?.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}. Come in any day and book your free class. Like it? Join whenever you’re ready.`
@@ -71,6 +75,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
         {cardError&&<p className="form-error">{cardError}</p>}{ddError&&<p className="form-error">{ddError}</p>}{trialError&&<p className="form-error">{trialError}</p>}</div>
       <div className="membership-summary-actions">
         {cardPaid?null
+          :scheduledStart?<button className="primary" disabled={ddBusy} onClick={setupDD}>{ddBusy?'Opening secure setup…':'Set up Direct Debit'}</button>
           :awaitingFirstPayment?(grownUpPays?<p className="field-hint">The grown-up on your account pays this one, from their own app.</p>
             :member.membershipTypeId?<button className="primary" disabled={cardBusy} onClick={payFirstMonth}>{cardBusy?'Opening the card form…':'Pay my first month'}</button>
             :<NavLink className="primary" to="/shop">Choose my membership</NavLink>)
@@ -328,10 +333,12 @@ function MemberShop({member,memberId}:{member:Member;memberId:string|null}){retu
 function MemberUpgrade({member,memberId}:{member:Member;memberId:string|null}){return <MemberShopPage member={member} memberId={memberId} forceUpgrade/>}
 function MemberPaymentReturn({member}:{member:Member}){
   const paidByCard=Boolean(member.cardFirstMonthPaidAt)
-  const startsOn=member.directDebitStartsOn?new Date(member.directDebitStartsOn).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):''
+  const startDay=member.directDebitStartsOn||member.scheduledDirectDebitStart
+  const startsOn=startDay?new Date(startDay).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):''
   return <article className="panel dd-return"><p className="eyebrow">All done</p><h1>You’re all set!</h1>
     {paidByCard
       ?<p>Your Direct Debit is set up and there is <strong>nothing else to do</strong>. Your first month is already paid, and the Direct Debit takes over{startsOn?<> on <strong>{startsOn}</strong></>:' when that month runs out'}. Same amount, same date each month.</p>
+      :startsOn?<p>Your Direct Debit is set up and there is <strong>nothing else to do</strong>. Your first payment is taken on <strong>{startsOn}</strong>, and then on the same date each month. You can start using the gym right now.</p>
       :<p>Your Direct Debit is being set up. Your <strong>first collection takes a few working days</strong> to leave your account, and you can start using the gym right now.</p>}
     <NavLink className="primary" to="/">Go to my membership</NavLink></article>}
 export function MemberPortal({memberId}:{memberId:string|null}){const member=useMember(memberId),[welcomeClosed,setWelcomeClosed]=useState(false),links=[[Home,'Home','/'],[Dumbbell,'Training','/training'],[CalendarCheck2,'Bookings','/bookings'],[CalendarDays,'Classes','/classes'],[ShoppingBag,'Shop','/shop'],[Newspaper,'Blog','/blog'],[CreditCard,'Card','/card'],[Camera,'Check in','/check-in'],[UserRound,'Profile','/profile']] as const;return <div className="member-shell"><header className="member-top"><div className="brand"><img className="brand-logo" src="/logo.png" alt="Ryfields Gym"/><span><strong>RYFIELDS GYM</strong><small>MEMBER PORTAL</small></span></div></header><main><Routes><Route path="/" element={<MemberHome member={member} memberId={memberId}/>}/><Route path="/classes" element={<MemberClasses memberId={memberId} member={member}/>}/><Route path="/bookings" element={<MyBookings memberId={memberId} member={member}/>}/><Route path="/card" element={<MemberCardPage member={member}/>}/><Route path="/training" element={<TrainingPlanPage plan={member.trainingPlan} planToday={member.planToday}/>}/><Route path="/check-in" element={<MemberCheckIn memberId={memberId}/>}/><Route path="/payments" element={<MemberPayments memberId={memberId} member={member}/>}/><Route path="/payment/return" element={<MemberPaymentReturn member={member}/>}/><Route path="/blog" element={<BlogList/>}/><Route path="/blog/:slug" element={<BlogArticle/>}/><Route path="/shop" element={<MemberShop member={member} memberId={memberId}/>}/><Route path="/upgrade" element={<MemberUpgrade member={member} memberId={memberId}/>}/><Route path="/profile" element={<MemberProfile memberId={memberId} member={member}/>}/><Route path="*" element={<Navigate to="/"/>}/></Routes></main><nav className="member-nav has-training">{links.map(([Icon,label,to])=><NavLink to={to} end={to==='/'} key={to}><Icon/><span>{label}</span></NavLink>)}</nav>{memberId&&member._loaded&&!member.appWelcomeSeenAt&&!welcomeClosed&&<AppWelcome memberId={memberId} firstName={member.firstName} onDone={()=>setWelcomeClosed(true)}/>}</div>}

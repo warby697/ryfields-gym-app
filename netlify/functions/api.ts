@@ -8,7 +8,7 @@ const allowed=new Set([
   'bootstrapAdmin',
   'addMemberNote','claimMembership','completeRegistration','createFreeAccount','createMember','dismissAppWelcome','selectMembershipPlan','updateMember','updateOwnProfile',
   'setMemberChecked','linkMemberAccount','acknowledgeCancellation','setMemberJourney','updateGoalProgress','saveEvent','deleteEvent','submitSessionFeedback','grantClassCredits','setResponsibleAdult','addYoungPersonToMyAccount','myFamily','gymOccupancy','listArticles','getArticle','suspendMembership','cancelMembership','restartMembershipForMember','startMembershipCardCheckout',
-  'recordCashPayment','setCashSchedule','startDirectDebit',
+  'recordCashPayment','setCashSchedule','startDirectDebit','scheduleMembershipStart',
   'changeMembershipStatus','saveMembershipType','bookClass','cancelClassBooking',
   'markClassAttendance','addWalkInToClass','saveClassSession','cancelClassSession','staffCancelClassBooking','createCheckInChallenge','memberCheckIn',
   'staffCheckIn','searchCheckInMembers','saveClassTemplate','editClassTemplate',

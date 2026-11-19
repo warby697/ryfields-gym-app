@@ -208,3 +208,27 @@ describe('abandoned payment attempts',()=>{
     expect(stripeHook).toContain('objectId: obj.id || null')
   })
 })
+
+// Staff can sign someone up in person with a later first payment: Direct Debit only,
+// no card, nothing collected before the date they chose.
+describe('starting on a chosen date',()=>{
+  const dd=readFileSync('functions/src/callable/directDebit.ts','utf8')
+  it('is only something staff can set up, and only a week to six weeks ahead',()=>{
+    expect(dd).toContain('export const scheduleMembershipStart')
+    expect(dd).toContain('requireStaff(request)')
+    expect(dd).toContain('days < 7 || days > 45')
+    expect(api).toContain("'scheduleMembershipStart'")
+  })
+  it('lets that member set up the Direct Debit without a card first',()=>{
+    expect(dd).toContain("!snap.get('scheduledDirectDebitStart')")
+  })
+  it('collects nothing before the chosen date',()=>{
+    expect(gcHook).toContain("msnap.get('scheduledDirectDebitStart')")
+    expect(gcHook).toContain('startDate = scheduledStart')
+    expect(gcHook).toContain('scheduledDirectDebitStart: null')
+  })
+  it('tells the member what to do and when they pay',()=>{
+    expect(portal).toContain("scheduledStart?'Set up your Direct Debit'")
+    expect(portal).toContain('Your first payment is taken on')
+  })
+})

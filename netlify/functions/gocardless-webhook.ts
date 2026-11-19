@@ -82,6 +82,9 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
         const card = await stripeCall(`/subscriptions/${cardSubscription}`)
         if (card?.current_period_end) startDate = new Date(Number(card.current_period_end) * 1000).toISOString().slice(0, 10)
       }
+      // Signed up in person with a later first payment: no card, and nothing is taken before that date.
+      const scheduledStart = String(msnap.get('scheduledDirectDebitStart') || '')
+      if (!startDate && scheduledStart && scheduledStart > new Date().toISOString().slice(0, 10)) startDate = scheduledStart
       const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: String(type.get('billingInterval') || 'monthly') === 'annual' ? 'yearly' : 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
       // A brand new Direct Debit cannot collect for several working days, so somebody
       // who leaves this until the end of their paid month asks for a date GoCardless
@@ -95,7 +98,7 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
         sub = await create(null)
       }
       if (sub?.id) {
-        await mref.update({ gocardlessSubscriptionId: sub.id, needsDirectDebit: false, ...(startsOn ? { directDebitStartsOn: startsOn, cardCoverUntil: startsOn } : {}) })
+        await mref.update({ gocardlessSubscriptionId: sub.id, needsDirectDebit: false, ...(scheduledStart ? { scheduledDirectDebitStart: null } : {}), ...(startsOn ? { directDebitStartsOn: startsOn, cardCoverUntil: startsOn } : {}) })
         // The card is stopped last, and only now: if the Direct Debit had not been
         // created, cancelling it first would leave them with no way of paying at all.
         if (cardSubscription && msnap.get('needsDirectDebit') === true)

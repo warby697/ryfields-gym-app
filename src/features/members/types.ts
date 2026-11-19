@@ -35,6 +35,7 @@ export type Member = {
   needsDirectDebit?: boolean
   cardFirstMonthPaidAt?: { toDate(): Date } | Date | null
   directDebitStartsOn?: string | null
+  scheduledDirectDebitStart?: string | null
   suspendedAt?: { toDate(): Date } | Date | null
   suspendReason?: string | null
   cancelledAt?: { toDate(): Date } | Date | null

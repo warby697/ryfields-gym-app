@@ -11,7 +11,7 @@ export { recordCashPayment, setCashSchedule } from './callable/cash.js'
 export { offerFreeWeek,startFreeTrial } from './callable/trial.js'
 export { addPlanExercise,getWorkoutLogs,movePlanExercise,renamePlanDay,removePlanExercise,saveWorkoutSets,swapPlanExercise } from './callable/training.js'
 export { addLead,getLeadSettings,importLeads,logCall,listLeads,previewLeadEmails,setLeadSettings,updateLead } from './callable/leads.js'
-export { startDirectDebit } from './callable/directDebit.js'
+export { startDirectDebit, scheduleMembershipStart } from './callable/directDebit.js'
 // GoCardless exports are enabled during the dedicated payment deployment once
 // sandbox credentials have been stored in Secret Manager.
 export { addWalkInToClass, bookClass, cancelClassBooking, cancelClassSession, markClassAttendance, saveClassSession, staffCancelClassBooking } from './callable/classes.js'
