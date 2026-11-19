@@ -16,7 +16,7 @@ type Lead = {
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
   keenness: '' | 'hot' | 'warm' | 'cold'; bestTime: string
-  joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number
+  joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number; visitAt: number | null
 }
 type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
 
@@ -59,7 +59,7 @@ function stageOf(lead: Lead, now: number): { n: number; name: string; next: stri
   if (lead.status === 'joined') return { n: 5, name: 'Joined', next: 'Nothing more to do.' }
   if (lead.status === 'lost') return { n: 0, name: 'Not interested', next: 'Reopen them if they get back in touch.' }
   if (lead.status === 'trial') return { n: 4, name: 'On a free week', next: callReason(lead, now) }
-  if (lead.status === 'booked') return { n: 3, name: 'Booked a visit', next: 'After the visit, ask how it went and send the join link.' }
+  if (lead.status === 'booked') return { n: 3, name: 'Booked a visit', next: `${lead.visitAt ? `Visit ${visitLabel(lead.visitAt)}. ` : 'No visit time set yet. '}Afterwards ask how it went and send the join link.` }
   if (lead.status === 'contacted') return { n: 2, name: 'In touch', next: 'Get a visit booked.' }
   if (lastWhatsApp(lead) > 0 && lead.callAttempts === 0) return { n: 2, name: 'Messaged', next: 'Waiting for a reply. Ring or message again later.' }
   if (lead.callAttempts > 0) return { n: 2, name: 'Tried ringing', next: callReason(lead, now) }
@@ -69,6 +69,10 @@ function stageOf(lead: Lead, now: number): { n: number; name: string; next: stri
 // Messaged is only recorded when you say so, as a note, so tapping WhatsApp just to look does not count.
 const WHATSAPPED = 'WhatsApped'
 const lastWhatsApp = (lead: Lead) => lead.notes.filter(n => n.text === WHATSAPPED).reduce((latest, n) => Math.max(latest, n.at), 0)
+// When a look round is booked for, e.g. Fri 20 Nov, 5:15 pm.
+const visitLabel = (at: number) => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
+const pad = (n: number) => String(n).padStart(2, '0')
+const toInput = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
 const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
@@ -107,6 +111,8 @@ export function LeadsPage() {
   const view = wide ? (viewPref || 'board') : 'list'
   const [selectedId, setSelectedId] = useState('')
   const [showLost, setShowLost] = useState(false)
+  const [visitFor, setVisitFor] = useState<{ id: string; how: 'call' | 'status' | 'time' } | null>(null)
+  const [visitValue, setVisitValue] = useState('')
 
   // A quiet refresh (silent) keeps the screen steady, so the board stays in step with the phone.
   const load = useCallback(async (silent = false) => {
@@ -177,7 +183,7 @@ export function LeadsPage() {
     } finally { setSaving('') }
   }
 
-  async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean }) {
+  async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean; visitAt?: number | null }) {
     setSaving(lead.id); setError('')
     try {
       await httpsCallable(functions, 'updateLead')({ id: lead.id, ...change })
@@ -185,6 +191,24 @@ export function LeadsPage() {
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That change could not be saved.')
+    } finally { setSaving('') }
+  }
+
+  function openVisit(lead: Lead, how: 'call' | 'status' | 'time') {
+    setVisitFor({ id: lead.id, how }); setVisitValue(lead.visitAt ? toInput(lead.visitAt) : '')
+  }
+  // Booking a visit always asks for the day and time, so the card can say when it is.
+  async function saveVisit(lead: Lead) {
+    const at = new Date(visitValue).getTime()
+    if (!visitFor || !Number.isFinite(at)) return
+    setSaving(lead.id); setError('')
+    try {
+      if (visitFor.how === 'call') await httpsCallable(functions, 'logCall')({ id: lead.id, outcome: 'booked' })
+      await httpsCallable(functions, 'updateLead')({ id: lead.id, ...(visitFor.how === 'status' ? { status: 'booked' } : {}), visitAt: at })
+      setVisitFor(null)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That booking could not be saved.')
     } finally { setSaving('') }
   }
 
@@ -247,7 +271,7 @@ export function LeadsPage() {
   const selected = leads.find(lead => lead.id === selectedId) || null
   const boardColumns = showLost ? [...COLUMNS, { id: 'lost' as Status, label: 'Not interested' }] : COLUMNS
   const boardLeads = (status: Status) => leads.filter(lead => lead.status === status)
-    .sort((a, b) => (status === 'new' ? Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) : 0) || (b.createdAt || 0) - (a.createdAt || 0))
+    .sort((a, b) => (status === 'booked' ? (a.visitAt || 9e15) - (b.visitAt || 9e15) : status === 'new' ? Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) : 0) || (b.createdAt || 0) - (a.createdAt || 0))
   const stamp = (at: number) => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   // Everything that has happened to this lead, newest first, for the side panel.
   const timeline = (lead: Lead) => <div className="lead-timeline">
@@ -263,6 +287,7 @@ export function LeadsPage() {
         <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
         {lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
         {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
+        {lead.status === 'booked' && <span className={lead.visitAt ? 'fam-pill ok' : 'fam-pill wait'}>{lead.visitAt ? `Booked for ${visitLabel(lead.visitAt)}` : 'Booked, no time set'}</span>}
         {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}
         {lead.followUpFailures > 0 && <span className="fam-pill wait">an auto email failed</span>}
         {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
@@ -285,7 +310,7 @@ export function LeadsPage() {
         <div className="leads-row">
           <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'no_answer')}>No answer</button>
           <button className="secondary compact" disabled={saving === lead.id} onClick={() => setCallback(callback === lead.id ? '' : lead.id)}>Call back later</button>
-          <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'booked')}>Booked a visit</button>
+          <button className="secondary compact" disabled={saving === lead.id} onClick={() => openVisit(lead, 'call')}>Booked a visit</button>
           <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'starting_trial')}>Starting free week</button>
           <button className="secondary compact" disabled={saving === lead.id} onClick={() => void logCall(lead, 'not_interested')}>Not interested</button>
         </div>
@@ -298,9 +323,16 @@ export function LeadsPage() {
         {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
           ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
           : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
-        {showStatus && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { status: step.to })}>{step.label}</button>)}
+        {showStatus && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => (step.to === 'booked' ? openVisit(lead, 'status') : void update(lead, { status: step.to }))}>{step.label}</button>)}
+        {lead.status === 'booked' && <button className="secondary compact" disabled={saving === lead.id} onClick={() => openVisit(lead, 'time')}>{lead.visitAt ? 'Change visit time' : 'Set visit time'}</button>}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
       </div>
+      {visitFor?.id === lead.id && <div className="leads-row visit-picker">
+        <span className="fam-fact">Visit day and time:</span>
+        <input type="datetime-local" step={300} value={visitValue} onChange={e => setVisitValue(e.target.value)}/>
+        <button className="primary compact" disabled={saving === lead.id || !visitValue} onClick={() => void saveVisit(lead)}>Save booking</button>
+        <button className="secondary compact" onClick={() => setVisitFor(null)}>Cancel</button>
+      </div>}
       <div className="leads-row lead-note-form">
         <input placeholder="Add a note (what they said, when to call back)" value={note[lead.id] || ''} onChange={e => setNote({ ...note, [lead.id]: e.target.value })}/>
         <button className="secondary compact" disabled={saving === lead.id || !(note[lead.id] || '').trim()} onClick={() => void update(lead, { note: note[lead.id] })}>Save note</button>
@@ -353,7 +385,7 @@ export function LeadsPage() {
           <strong>{lead.firstName} {lead.lastName}</strong>
           <span>{lead.goal || 'No goal given'}</span>
           <small>{lead.phone}</small>
-          <em>{stage.name}{isDue(lead, now) ? ' · due' : ''}</em>
+          <em>{lead.status === 'booked' ? (lead.visitAt ? `Booked for ${visitLabel(lead.visitAt)}` : 'Booked, no time set') : stage.name}{isDue(lead, now) ? ' · due' : ''}</em>
           {lastWhatsApp(lead) > 0 && <small>{whatsAppLabel(lastWhatsApp(lead))}</small>}
         </button> })}
         {!boardLeads(column.id).length && <p className="board-empty">Nobody here</p>}

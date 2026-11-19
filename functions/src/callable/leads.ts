@@ -7,7 +7,7 @@ import { DEFAULT_OFFER, FOLLOW_UP_STEPS, leadEmailHtml, leadEmailText, leadMessa
 import { smsText } from '../shared/leadSms.js'
 import { leadJoinRef } from '../shared/trialEligibility.js'
 import { parseLeadFile } from '../shared/leadImport.js'
-import { CALL_OUTCOMES, callOutcomeUpdate } from '../shared/leadCalls.js'
+import { CALL_OUTCOMES, callOutcomeUpdate, londonDayStart } from '../shared/leadCalls.js'
 import { LEAD_STATUSES, saveLead, syncJoinedLeads } from '../shared/leads.js'
 
 // Reads and writes go through here rather than the browser, so the leads
@@ -28,6 +28,7 @@ export const listLeads = onCall({ enforceAppCheck: true }, async request => {
       keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''),
       joinRef: leadJoinRef(doc.id, doc.get('unsubscribeToken')), joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
       alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
+      visitAt: ms(doc.get('visitAt')),
     })),
   }
 })
@@ -48,12 +49,14 @@ export const addLead = onCall({ enforceAppCheck: true }, async request => {
 const updateSchema = z.object({
   id: z.string().min(1).max(100), status: z.enum(LEAD_STATUSES).optional(),
   note: z.string().trim().max(500).optional(), optedOut: z.boolean().optional(),
+  // When the look round is booked for (milliseconds). Null clears it.
+  visitAt: z.number().int().min(1e12).max(4e12).nullable().optional(),
 })
 export const updateLead = onCall({ enforceAppCheck: true }, async request => {
   requireLeadsAccess(request)
   const parsed = updateSchema.safeParse(request.data)
   if (!parsed.success) throw new HttpsError('invalid-argument', 'That update is not valid.')
-  const { id, status, note, optedOut } = parsed.data
+  const { id, status, note, optedOut, visitAt } = parsed.data
   const ref = getFirestore().collection('leads').doc(id), snapshot = await ref.get()
   if (!snapshot.exists) throw new HttpsError('not-found', 'That lead no longer exists.')
   const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() }
@@ -64,7 +67,17 @@ export const updateLead = onCall({ enforceAppCheck: true }, async request => {
     if (status === 'new') { update.nextCallAt = Timestamp.now(); update.callAttempts = 0 }
   }
   if (typeof optedOut === 'boolean') update.optedOut = optedOut
-  if (note) update.notes = FieldValue.arrayUnion({ at: Date.now(), by: String(request.auth!.token.email || request.auth!.uid), text: note })
+  const by = String(request.auth!.token.email || request.auth!.uid), entries: Array<{ at: number; by: string; text: string }> = []
+  if (visitAt === null) update.visitAt = FieldValue.delete()
+  if (typeof visitAt === 'number') {
+    update.visitAt = Timestamp.fromMillis(visitAt)
+    // Ask how it went the day after the visit.
+    update.nextCallAt = Timestamp.fromMillis(londonDayStart(visitAt, 1))
+    const when = new Date(visitAt).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
+    entries.push({ at: Date.now() + 1, by, text: `Look round booked for ${when}.` })
+  }
+  if (note) entries.push({ at: Date.now(), by, text: note })
+  if (entries.length) update.notes = FieldValue.arrayUnion(...entries)
   await ref.update(update)
   return { ok: true }
 })
