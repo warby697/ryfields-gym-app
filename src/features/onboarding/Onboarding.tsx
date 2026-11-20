@@ -1,5 +1,6 @@
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
 import { useEffect, useState, type FormEvent } from 'react'
+import { TypedDateInput } from '../../components/TypedDateInput'
 import { db, firebaseConfigured, functions } from '../../lib/firebase'
 import { httpsCallable } from '../../lib/netlifyFunctions'
 import { useAuth } from '../auth/AuthProvider'
@@ -69,7 +70,7 @@ export function Onboarding(){
     {mode==='join'&&<form onSubmit={submitJoin}>
       <p className="eyebrow">Join Ryfields Gym</p><h1>Create your membership</h1><p>A few details to get you set up — you can arrange payment next.</p>
       <div className="form-grid"><label>First name<input required value={join.firstName} onChange={e=>setJoin({...join,firstName:e.target.value})}/></label><label>Last name<input required value={join.lastName} onChange={e=>setJoin({...join,lastName:e.target.value})}/></label></div>
-      <div className="form-grid"><label>Date of birth<input required type="date" value={join.dob} onChange={e=>setJoin({...join,dob:e.target.value})}/></label><label>Mobile number<input required type="tel" value={join.phone} onChange={e=>setJoin({...join,phone:e.target.value})}/></label></div>
+      <div className="form-grid"><label>Date of birth<TypedDateInput value={join.dob} onChange={dob=>setJoin({...join,dob})}/></label><label>Mobile number<input required type="tel" value={join.phone} onChange={e=>setJoin({...join,phone:e.target.value})}/></label></div>
       <label>Address<input required value={join.addressLine} onChange={e=>setJoin({...join,addressLine:e.target.value})}/></label>
       <label>Postcode<input required value={join.postcode} onChange={e=>setJoin({...join,postcode:e.target.value})}/></label>
       <fieldset><legend>Membership</legend><div className="registration-plans">{plans.map(plan=><label className={join.membershipTypeId===plan.id?'selected':''} key={plan.id}><input type="radio" name="plan" value={plan.id} checked={join.membershipTypeId===plan.id} onChange={()=>setJoin({...join,membershipTypeId:plan.id})}/><span><strong>{plan.name}</strong><small>{plan.description}</small></span><b>£{(plan.priceMinor/100).toFixed(0)}/{plan.billingInterval==='annual'?'yr':'mo'}</b></label>)}</div></fieldset>

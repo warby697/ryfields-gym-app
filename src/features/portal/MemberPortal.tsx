@@ -12,6 +12,7 @@ import { db,firebaseConfigured,functions } from '../../lib/firebase'
 import { GoalJourneyCard,type GoalProgress } from './GoalJourneyCard'
 import { useMemberBookings } from './useMemberBookings'
 import { reportDataError } from '../../lib/appStatus'
+import { TypedDateInput } from '../../components/TypedDateInput'
 
 type CashSchedule={amountMinor:number;nextDueAt?:{toDate():Date}|Date;lastPaidAt?:{toDate():Date}|Date;lastAmountMinor?:number}
 type Member={trainingPlan?:TrainingPlan|null;planToday?:PlanToday;firstName:string;lastName:string;memberNumber:string;membershipStatus:string;membershipTypeName?:string;membershipTypeId:string;email:string;linkedAdultMemberId?:string;cardFirstMonthPaidAt?:unknown;trialStartedAt?:{toDate():Date};trialEndsAt?:{toDate():Date};trialEligible?:boolean;phone?:string;cashSchedule?:CashSchedule;classCredits?:number;goal?:string;goalProgress?:GoalProgress;firstVisitAt?:{toDate():Date}|Date;visitCount90d?:number;activityRank?:number|null;dob?:string;addressLine?:string;postcode?:string;nextOfKin?:{name?:string;relationship?:string;phone?:string};parq?:Record<string,boolean>;medicalDetails?:string;medicalFlag?:boolean;appWelcomeSeenAt?:unknown;needsDirectDebit?:boolean;directDebitStartsOn?:string|null;scheduledDirectDebitStart?:string|null;_loaded?:boolean}
@@ -56,7 +57,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
     :canTryFree?'Try Ryfields free for a week'
     :!hasPlan?'You don’t currently have an active membership'
     :`You’re currently a ${name} member`
-  const words=cardPaid?'Your first month is paid and your membership is active, so you can train today.'
+  const words=cardPaid?(grownUpPays?'Your first month is paid and your membership is active, so you can train today.':'Your first month is paid and your membership is active, so you can train today. One last job, it takes a minute: set up your Direct Debit so next month’s payment happens by itself.')
     :scheduledStart?`Your ${name||'Ryfields Gym'} membership starts as soon as your Direct Debit is set up. Nothing is taken from your account until ${scheduledStart}, and then the same amount on that date each month.`
     :awaitingFirstPayment?`Pay your first month and your ${name||'Ryfields Gym'} membership starts today. Your Direct Debit takes over automatically from next month.`
     :cancelled?'Nothing is being collected from you. Choose a membership again and you’ll be training the same day: one card payment starts you off, and a Direct Debit takes over from next month.'
@@ -74,7 +75,7 @@ function MembershipSummary({member,memberId}:{member:Member;memberId:string|null
       <div><p className="eyebrow">Your membership</p><h2>{heading}</h2><p>{words}</p>
         {cardError&&<p className="form-error">{cardError}</p>}{ddError&&<p className="form-error">{ddError}</p>}{trialError&&<p className="form-error">{trialError}</p>}</div>
       <div className="membership-summary-actions">
-        {cardPaid?null
+        {cardPaid?(grownUpPays?null:<button className="primary" disabled={ddBusy} onClick={setupDD}>{ddBusy?'Opening secure setup…':'Set up Direct Debit'}</button>)
           :scheduledStart?<button className="primary" disabled={ddBusy} onClick={setupDD}>{ddBusy?'Opening secure setup…':'Set up Direct Debit'}</button>
           :awaitingFirstPayment?(grownUpPays?<p className="field-hint">The grown-up on your account pays this one, from their own app.</p>
             :member.membershipTypeId?<button className="primary" disabled={cardBusy} onClick={payFirstMonth}>{cardBusy?'Opening the card form…':'Pay my first month'}</button>
@@ -295,7 +296,7 @@ function FamilyPanel(){
         <label>First name<input required value={form.firstName} onChange={e=>setForm({...form,firstName:e.target.value})}/></label>
         <label>Last name<input required value={form.lastName} onChange={e=>setForm({...form,lastName:e.target.value})}/></label>
       </div>
-      <label>Date of birth<input required type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})}/></label>
+      <label>Date of birth<TypedDateInput value={form.dob} onChange={dob=>setForm({...form,dob})}/></label>
       <label>Who are they to you?<input placeholder="Son, daughter, one of their mates…" value={form.relationship} onChange={e=>setForm({...form,relationship:e.target.value})}/></label>
       <label>Their email address <span className="fam-optional">optional</span>
         <input type="email" placeholder="So they can have their own login" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
