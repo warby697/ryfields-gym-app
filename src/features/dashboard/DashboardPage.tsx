@@ -47,7 +47,7 @@ type Session={id:string;nameSnapshot:string;startsAt:Date;locationSnapshot:strin
 type PlanInfo={name:string;price:number;interval:string}
 type GoalEntry={kind?:string;value?:number;rating?:number;loggedAt?:{toDate():Date}|Date}
 type GoalProgress={startValue?:number;targetValue?:number;focus?:string;startedAt?:{toDate():Date}|Date;lastEntryAt?:{toDate():Date}|Date;entries?:GoalEntry[]}
-type MemberLite={id:string;firstName?:string;lastName?:string;membershipTypeId?:string;membershipStatus?:string;priceMinor?:number;cancellationAcknowledged?:boolean;createdAt?:{toDate():Date}|Date;cashSchedule?:{nextDueAt?:{toDate():Date}|Date;amountMinor?:number};goal?:string;goalProgress?:GoalProgress}
+type MemberLite={id:string;firstName?:string;lastName?:string;membershipTypeId?:string;membershipStatus?:string;priceMinor?:number;cancellationAcknowledged?:boolean;createdAt?:{toDate():Date}|Date;cashSchedule?:{nextDueAt?:{toDate():Date}|Date;amountMinor?:number;intervalMonths?:number};goal?:string;goalProgress?:GoalProgress}
 type ShopOrderLite={id:string;productName:string;memberName:string;fulfilmentStatus:string}
 const toDate=(v?:{toDate():Date}|Date|null):Date|null=>!v?null:v instanceof Date?v:v.toDate()
 const goalNames:Record<string,string>={weight_loss:'Weight loss',muscle:'Muscle building',fun:'Fun & events',wellness:'Wellness'}
@@ -92,7 +92,7 @@ export function DashboardPage(){
       const status=String(m.membershipStatus||'')
       // A failed payment doesn't mean they've left — they're still an active member.
       const isMember=status==='active'||status==='payment_failed'
-      if(isMember){active++;const info=plans[m.membershipTypeId||''];const price=(typeof m.priceMinor==='number'?m.priceMinor:info?.price)||0;incomeMinor+=info?.interval==='annual'?Math.round(price/12):price}
+      if(isMember){active++;const info=plans[m.membershipTypeId||''];const price=(typeof m.priceMinor==='number'?m.priceMinor:info?.price)||0;const cashMonths=m.cashSchedule?.intervalMonths;incomeMinor+=cashMonths&&cashMonths>1?Math.round(price/cashMonths):info?.interval==='annual'?Math.round(price/12):price}
       if(status==='payment_failed')failed++
       if(status==='cancelled'&&!m.cancellationAcknowledged)cancelled++
       const created=toDate(m.createdAt);if(created&&created>=startToday)newToday++
