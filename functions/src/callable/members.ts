@@ -148,6 +148,10 @@ export const addYoungPersonToMyAccount=onCall({enforceAppCheck:true},async reque
   if(!guardian)throw new HttpsError('permission-denied','Only a member can add someone to their account.')
   if(String(guardian.get('membershipTypeId')||'')==='teen')throw new HttpsError('failed-precondition','A teen membership cannot add someone else.')
   const age=Math.floor((Date.now()-new Date(d.dob).getTime())/31557600000)
+  if(Number.isFinite(age)&&age>=0&&age<13){
+    const born=new Date(`${d.dob}T00:00:00Z`),turns13=new Date(Date.UTC(born.getUTCFullYear()+13,born.getUTCMonth(),born.getUTCDate()))
+    throw new HttpsError('invalid-argument',`${titleCaseName(d.firstName)} can join the teen membership from their 13th birthday on ${turns13.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}. Speak to Paul or Becky if you would like them in sooner.`)
+  }
   if(!Number.isFinite(age)||age<13||age>17)throw new HttpsError('invalid-argument','A teen membership is for 13 to 17 year olds. Please speak to us for anyone outside that.')
   const firstName=titleCaseName(d.firstName),lastName=titleCaseName(d.lastName)
   const existing=await db.collection('members').where('linkedAdultMemberId','==',guardian.id).get()

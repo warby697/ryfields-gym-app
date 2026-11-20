@@ -111,9 +111,11 @@ describe('check-in failure messages',()=>{
 // booked class earns entry, and the pass is spent on the way in.
 describe('check-in entitlement',()=>{
   it('accepts a membership, a day pass or a class booking',()=>{
-    expect(checkinFn).toContain("status==='pending_payment'")
+    // Waiting for a first payment is not enough to get in: card-first means paying makes you active at once.
+    expect(checkinFn).toContain("const awaitingPayment=status==='pending_payment'")
+    expect(checkinFn).toContain("const membershipOk=status==='active'||status==='payment_failed'||wasSuspended")
     expect(checkinFn).toContain("db.collection('dayPasses').where('purchasedByMemberId','==',memberId)")
-    expect(checkinFn).toContain("const entitlement=membershipOk?'membership':forClass?'class_booking':'day_pass'")
+    expect(checkinFn).toContain("const entitlement=membershipOk?'membership':trialOk?'trial':forClass?'class_booking':'day_pass'")
   })
   it('spends the day pass on entry',()=>{
     expect(checkinFn).toContain("transaction.update(dayPassRef,{status:'used'")
