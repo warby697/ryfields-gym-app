@@ -232,7 +232,7 @@ const PARQ_Q:[string,string][]=[
   ['q6','Are you currently prescribed drugs for blood pressure or a heart condition?'],
   ['q7','Do you know of any other reason you should not do physical activity?'],
 ]
-type FamilyMember={id:string;firstName:string;lastName:string;memberNumber:string;status:string;classCredits:number;hasLogin:boolean;needsDirectDebit?:boolean}
+type FamilyMember={id:string;firstName:string;lastName:string;memberNumber:string;status:string;classCredits:number;hasLogin:boolean;needsDirectDebit?:boolean;scheduledStart?:string}
 function FamilyPanel(){
   const[params]=useSearchParams()
   const[family,setFamily]=useState<FamilyMember[]>([]),[guardian,setGuardian]=useState<{name:string}|null>(null)
@@ -286,7 +286,7 @@ function FamilyPanel(){
         <span className="fam-fact">{person.classCredits} class {person.classCredits===1?'pass':'passes'}</span>
         {!person.hasLogin&&<span className="fam-fact">No login yet</span>}
       </div>
-      {person.status==='pending_payment'&&<button className="primary fam-pay" disabled={paying===person.id} onClick={()=>payFirstMonth(person)}>{paying===person.id?'Opening…':'Pay their first month'}</button>}
+      {person.status==='pending_payment'&&(person.scheduledStart?<button className="primary fam-pay" disabled={paying===person.id} onClick={()=>setUpPayment(person)}>{paying===person.id?'Opening…':'Set up their Direct Debit'}</button>:<button className="primary fam-pay" disabled={paying===person.id} onClick={()=>payFirstMonth(person)}>{paying===person.id?'Opening…':'Pay their first month'}</button>)}
       {person.status!=='pending_payment'&&person.needsDirectDebit&&<button className="primary fam-pay" disabled={paying===person.id} onClick={()=>setUpPayment(person)}>{paying===person.id?'Opening…':'Set up their Direct Debit'}</button>}
     </li>)}</ul>}
     {!open&&<button className="secondary" onClick={()=>setOpen(true)}>Add a young person</button>}
