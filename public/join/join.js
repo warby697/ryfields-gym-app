@@ -148,7 +148,9 @@
       .then(function (res) {
         f.hidden = true
         var ok = $('visitOk'); ok.hidden = false
-        ok.innerHTML = '<h4>See you ' + esc(res.when || 'soon') + '</h4><p>We have emailed you the details and will send a reminder the day before. Can’t see it? Check your junk folder and mark it as not junk. Ryfields Village, Orford, Warrington WA2 7GB.</p>'
+        ok.innerHTML = '<h4>See you ' + esc(res.when || 'soon') + '</h4><p>We have emailed you the details and will send a reminder the day before. Can’t see it? Check your junk folder and mark it as not junk. Ryfields Village, Orford, Warrington WA2 7GB.</p>' +
+          '<div class="after"><a class="btn" href="/.netlify/functions/look-round-ics?at=' + Number(slot.value) + '">Add to my calendar</a>' +
+          '<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=Ryfields+Gym+WA2+7GB" target="_blank" rel="noopener">Get directions</a></div>'
       })
       .catch(function (e2) { showErr(err, e2.message); btn.disabled = false })
   })
