@@ -435,7 +435,7 @@ fetch('/.netlify/functions/public-timetable?format=json').then(function(r){retur
   var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   document.getElementById('soonList').innerHTML=list.map(function(s){
     var full=s.spaces===0,low=s.spaces!==null&&s.spaces<=3;
-    return '<a class="cl" href="/home/classes/?book='+encodeURIComponent(s.id)+'"><span class="d">'+day.format(s.at)+' · '+time.format(s.at)+'</span><b>'+esc(s.name.split(' (')[0])+'</b><span class="s'+(low?' low':'')+'">'+(full?'Full':s.spaces===null?esc(s.location):low?'Only '+s.spaces+' left':s.spaces+' spaces')+'</span><span class="go">'+(full?'See the timetable →':'Book £5 →')+'</span></a>';
+    return '<a class="cl" href="/home/classes/?book='+encodeURIComponent(s.id)+'"><span class="d">'+day.format(s.at)+' · '+time.format(s.at)+'</span><b>'+esc(s.name.split(' (')[0])+'</b><span class="s'+(low?' low':'')+'">'+(full?'Full':s.spaces===null?esc(s.location):low?'Only '+s.spaces+' left':'Spaces available')+'</span><span class="go">'+(full?'See the timetable →':'Book £5 →')+'</span></a>';
   }).join('');
   document.getElementById('soon').hidden=false;
 }).catch(function(){});

@@ -25,7 +25,7 @@
     if (e.ticketed) return 'Special event: tickets in the app'
     if (e.spaces === null) return 'Spaces available'
     if (e.spaces === 0) return 'Full'
-    return e.spaces <= 3 ? 'Only ' + e.spaces + (e.spaces === 1 ? ' space left' : ' spaces left') : e.spaces + ' spaces'
+    return e.spaces <= 3 ? 'Only ' + e.spaces + (e.spaces === 1 ? ' space left' : ' spaces left') : 'Spaces available'
   }
   var low = function (e) { return !e.cancelled && e.spaces !== null && e.spaces <= 3 }
 
