@@ -148,7 +148,7 @@
       .then(function (res) {
         f.hidden = true
         var ok = $('visitOk'); ok.hidden = false
-        ok.innerHTML = '<h4>See you ' + esc(res.when || 'soon') + '</h4><p>We have emailed you the details and will send a reminder the day before. Ryfields Village, Orford, Warrington WA2 7GB.</p>'
+        ok.innerHTML = '<h4>See you ' + esc(res.when || 'soon') + '</h4><p>We have emailed you the details and will send a reminder the day before. Can’t see it? Check your junk folder and mark it as not junk. Ryfields Village, Orford, Warrington WA2 7GB.</p>'
       })
       .catch(function (e2) { showErr(err, e2.message); btn.disabled = false })
   })

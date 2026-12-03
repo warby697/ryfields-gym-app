@@ -287,7 +287,7 @@ export async function bookVisit(db: Firestore, raw: unknown, deps: { now: number
     notes: FieldValue.arrayUnion({ at: Date.now(), by: 'join page', text: `Booked a look round for ${label}` }),
   })
   await bookingRef.update({ leadId: lead.id })
-  const joinLink = `${baseOf(deps.base)}/join/?r=${encodeURIComponent(`${lead.id}.${lead.get('unsubscribeToken') || ''}`)}#choose`
+  const joinLink = `https://ryfieldsgym.com/join/?r=${encodeURIComponent(`${lead.id}.${lead.get('unsubscribeToken') || ''}`)}#choose`
   await queueEmail(db, `visit-booked-${bookingRef.id}`, { kind: 'visit_booked', to: d.email, firstName, signoff: 'Paul', variables: { when: label, link: joinLink } })
   await queueEmail(db, `visit-alert-${bookingRef.id}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
     subject: `Look round booked: ${firstName} ${lastName}, ${label}`.trim(),

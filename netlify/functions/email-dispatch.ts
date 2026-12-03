@@ -167,7 +167,7 @@ ${signoff}`}
 default:return{subject:String(v.subject||'Important update from Ryfields Gym'),body:`${hi}\n\n${String(v.message||'Please open the Ryfields Gym app for an important update.')}\n\n${signoff}`}}}
 function html(text:string){return`<!doctype html><html><body style="margin:0;background:#f4f6ef;font-family:Arial,sans-serif;color:#263019"><div style="max-width:580px;margin:auto;padding:30px 18px"><div style="background:#fff;border-radius:18px;border-top:6px solid #8cab45;padding:30px"><strong style="letter-spacing:.12em;color:#6f873c">RYFIELDS GYM</strong>${text.split('\n\n').map(p=>`<p style="line-height:1.65;margin:0 0 14px">${esc(p).replace(/\n/g,"<br>")}</p>`).join('')}</div></div></body></html>`}
 export default async()=>{
-  const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM
+  const apiKey=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM,replyTo=process.env.RESEND_REPLY_TO||'ryfieldsgym@gmail.com'
   if(!apiKey||!from)return new Response('Email not configured',{status:503})
   const db=getFirestore(),now=Date.now(),leaseUntil=Timestamp.fromMillis(now+5*60_000)
   const [queued,sending]=await Promise.all([
@@ -188,7 +188,7 @@ export default async()=>{
     if(!claimed)continue
     const {subject,body}=content(String(claimed.kind),String(claimed.firstName||'there'),claimed.variables||{},String(claimed.signoff||'Paul & Becky'))
     try{
-      const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`outbox/${item.id}`},body:JSON.stringify({from,to:[claimed.to],subject,text:body,html:html(body)})})
+      const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`outbox/${item.id}`},body:JSON.stringify({from,reply_to:replyTo,to:[claimed.to],subject,text:body,html:html(body)})})
       if(!response.ok)throw new Error(`Resend ${response.status}: ${await response.text()}`)
       const result=await response.json() as{id:string}
       await item.ref.update({status:'sent',leaseUntil:FieldValue.delete(),providerMessageId:result.id,sentAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()})
