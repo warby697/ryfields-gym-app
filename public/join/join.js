@@ -73,6 +73,13 @@
   }
 
   // ---------- Plans ----------
+  // On a phone the button can sit just below the screen once a plan is picked: bring it up.
+  function showJoinBtn() {
+    setTimeout(function () {
+      var btn = $('joinBtn'), r = btn.getBoundingClientRect()
+      if (r.bottom > window.innerHeight - 24 || r.top < 0) btn.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    }, 60)
+  }
   function renderPlans(d) {
     var box = $('plans'); box.innerHTML = ''
     d.plans.forEach(function (p) {
@@ -82,7 +89,7 @@
         '<span class="box"><span class="name">' + esc(p.name) + '</span><span class="price">' + money(p.priceMinor) + '<small>/ ' + per(p) + '</small></span><span class="what">' + esc(WHAT[p.id] || '') + '</span></span>'
       box.appendChild(lab)
     })
-    box.addEventListener('change', function (e) { if (e.target.name === 'plan') { plan = e.target.value; resetCheckout(); renderSum() } })
+    box.addEventListener('change', function (e) { if (e.target.name === 'plan') { plan = e.target.value; resetCheckout(); renderSum(); showJoinBtn() } })
     renderSum()
   }
   function renderSum() {
