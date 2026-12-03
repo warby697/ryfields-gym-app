@@ -85,7 +85,9 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
       // Signed up in person with a later first payment: no card, and nothing is taken before that date.
       const scheduledStart = String(msnap.get('scheduledDirectDebitStart') || '')
       if (!startDate && scheduledStart && scheduledStart > new Date().toISOString().slice(0, 10)) startDate = scheduledStart
-      const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount: type.get('priceMinor'), currency: 'GBP', name: type.get('name'), interval_unit: String(type.get('billingInterval') || 'monthly') === 'annual' ? 'yearly' : 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
+      // A member keeps the price they joined on, even after the plan price goes up.
+      const amount = typeof msnap.get('priceMinor') === 'number' && msnap.get('priceMinor') > 0 ? msnap.get('priceMinor') : type.get('priceMinor')
+      const create = (on: string | null) => goCardlessPost<any>('/subscriptions', { subscriptions: { amount, currency: 'GBP', name: type.get('name'), interval_unit: String(type.get('billingInterval') || 'monthly') === 'annual' ? 'yearly' : 'monthly', interval: 1, retry_if_possible: true, ...(on ? { start_date: on } : {}), metadata: { member_id: memberId }, links: { mandate: mandateId } } }, `${mandateId}-sub-v1${on ? '' : '-asap'}`)
       // A brand new Direct Debit cannot collect for several working days, so somebody
       // who leaves this until the end of their paid month asks for a date GoCardless
       // will refuse. Take its earliest date instead: a couple of free days is far
@@ -103,7 +105,7 @@ async function handleBillingRequest(db: Firestore, event: GcEvent): Promise<{ me
         // created, cancelling it first would leave them with no way of paying at all.
         if (cardSubscription && msnap.get('needsDirectDebit') === true)
           await stripeCall(`/subscriptions/${cardSubscription}`, { cancel_at_period_end: 'true' })
-        await db.collection('subscriptions').doc(sub.id).set({ provider: 'gocardless', providerSubscriptionId: sub.id, memberId, mandateId, membershipTypeId: typeId, status: sub.status || 'pending', amountMinor: type.get('priceMinor'), currency: 'GBP', interval: 'monthly', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+        await db.collection('subscriptions').doc(sub.id).set({ provider: 'gocardless', providerSubscriptionId: sub.id, memberId, mandateId, membershipTypeId: typeId, status: sub.status || 'pending', amountMinor: amount, currency: 'GBP', interval: 'monthly', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true })
       }
     }
   }

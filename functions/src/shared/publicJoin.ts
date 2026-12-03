@@ -187,7 +187,7 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
     if (fresh.get('memberId')) return false
     const common = {
       firstName, lastName, phone, ...(who.address?.postal_code ? { postcode: String(who.address.postal_code).toUpperCase() } : {}),
-      membershipTypeId: j.planId, membershipTypeName: j.planName, membershipStatus: 'active', paymentProvider: 'stripe',
+      membershipTypeId: j.planId, membershipTypeName: j.planName, membershipStatus: 'active', paymentProvider: 'stripe', priceMinor: Number(j.planPriceMinor) || null,
       stripeCustomerId: session.customer || null, stripeSubscriptionId: session.subscription || null,
       // The same fields the in-app card join sets, so the optional "switch to Direct Debit" nudge and handover work unchanged.
       cardFirstMonthPaidAt: FieldValue.serverTimestamp(), needsDirectDebit: true, ...(j.firstPaymentDate ? { cardCoverUntil: j.firstPaymentDate } : {}),
