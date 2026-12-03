@@ -53,7 +53,7 @@ p{margin:0}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,20,10,.96) 0%,rgba(7,20,10,.55) 45%,rgba(7,20,10,.55) 100%),linear-gradient(90deg,rgba(7,20,10,.7),rgba(7,20,10,0) 70%)}
 .hero .wrap{position:relative;z-index:2;width:100%;padding-bottom:clamp(28px,6vh,64px)}
 .hero .tagline{font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(17px,1.8vw,24px);color:#fff}
-.words{position:relative;margin:10px 0 22px;font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(54px,min(13vw,19vh),210px);line-height:.95;letter-spacing:-.04em}
+.words{position:relative;margin:10px 0 22px;font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(40px,min(11vw,14vh),170px);line-height:.95;letter-spacing:-.04em}
 .words span{display:block;white-space:nowrap}
 .words span:nth-child(2){color:var(--lime)}
 .story .words{height:1em;overflow:hidden}
@@ -192,6 +192,7 @@ p{margin:0}
 /* Sticky join bar */
 .joinbar{position:fixed;left:50%;bottom:16px;z-index:55;transform:translate(-50%,140%);background:rgba(15,36,20,.94);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--cut);padding:10px 10px 10px 22px;display:flex;align-items:center;gap:18px;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:transform .6s cubic-bezier(.2,.7,.2,1);width:max-content;max-width:calc(100vw - 24px)}
 .joinbar.show{transform:translate(-50%,0)}
+@media (min-width:901px){.joinbar{display:none}}
 .joinbar span{font-size:15px}
 .joinbar span b{font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;color:var(--lime)}
 .joinbar .btn{padding:10px 18px;font-size:15px}
@@ -209,7 +210,7 @@ p{margin:0}
 /* Phones: a tighter text block so more of the photo shows above it, and it all fits on one screen */
 @media (max-width:600px){
   .hero .wrap{padding-bottom:22px}
-  .words{margin:6px 0 14px}
+  .words{margin:6px 0 14px;font-size:clamp(40px,13vw,64px)}
   .hero .base{padding-top:14px;gap:14px}
   .hero .lede{font-size:15.5px;line-height:1.5}
   .hero .cta{flex-wrap:nowrap;gap:8px}
@@ -237,9 +238,6 @@ p{margin:0}
 <main id="top">
 <section class="hero" id="hero">
   <div class="bg"><img src="photos/pt.jpg" alt="The quiet gym floor at Ryfields Gym"></div>
-  <div class="bg"><img src="photos/class.jpg" alt="A small group class under purple studio lights"></div>
-  <div class="bg"><img src="photos/classes2.jpg" alt="A step class under red studio lights"></div>
-  <div class="ticks3" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap">
     <p class="tagline">For people who don’t like the big gyms.</p>
     <h1 class="words"><span>No crowds.</span><span>No pressure.</span><span>No egos.</span></h1>
@@ -311,13 +309,6 @@ p{margin:0}
   </div>
 </section>
 
-<section class="statement pad" style="padding-top:0">
-  <div class="wrap">
-    <blockquote id="quote">Serious about training, but never serious about itself.</blockquote>
-    <p class="rv">Training at Ryfields Gym is refreshingly calm. It is quieter than most gyms, you can actually get on the kit you want without waiting around, and most of the time you can pick your own music too. People enjoy being here, and that is usually the reason they stay.</p>
-  </div>
-</section>
-
 <section class="pad" id="people" style="padding-top:0">
   <div class="wrap two">
     <div class="ppl rv"><img src="photos/hero.jpg" alt="The gym floor at Ryfields Gym" loading="lazy"></div>
@@ -336,7 +327,7 @@ p{margin:0}
     <p class="rv lr">Look rounds are Tuesdays and Saturdays at 10am. Booking only: book a time, or we won’t be there to show you round.</p>
     <div class="row">
       <address class="rv"><b>Ryfields Gym</b><span>Ryfields Village, Orford, Warrington, WA2 7GB</span><span>Open 6am – 8pm, every single day</span><a href="tel:07868306736">07868 306736</a><a href="mailto:ryfieldsgym@gmail.com">ryfieldsgym@gmail.com</a></address>
-      <div class="cta rv"><a class="btn" href="/join/#visit">Book a look round <span class="arr">→</span></a><a class="btn ghost" href="/join/#choose">Join now</a></div>
+      <div class="cta rv"><a class="btn" href="/join/#visit">Book a look round <span class="arr">→</span></a></div>
     </div>
   </div>
 </section>
@@ -399,29 +390,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
   var mm=gsap.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)',function(){
     var ease='power3.out',hero=document.getElementById('hero');
-    hero.classList.add('story');
-    var w=hero.querySelectorAll('.words span'),bg=hero.querySelectorAll('.bg'),tk=hero.querySelectorAll('.ticks3 i');
-    gsap.set([w[1],w[2]],{yPercent:105});
-    gsap.set(tk[0],{'--p':1});
-    // entrance
+    var w=hero.querySelectorAll('.words span'),bg=hero.querySelectorAll('.bg');
     gsap.timeline({defaults:{ease:ease}})
       .from(bg[0].firstElementChild,{scale:1.12,duration:2.4,ease:'power2.out'},0)
-      .from('.hero .words',{y:60,autoAlpha:0,duration:1.1},.2)
+      .from(w,{y:50,autoAlpha:0,duration:1,stagger:.18},.2)
       .from('.hero .tagline, .hero .base',{y:20,autoAlpha:0,duration:.9,stagger:.15},.45);
-    // scroll story: one promise per step
-    var st=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:hero,start:'top top',end:'+=160%',pin:true,scrub:.5,anticipatePin:1}});
-    st.to(w[0],{yPercent:-105,duration:1},.4).to(w[1],{yPercent:0,duration:1},.4).to(bg[1],{opacity:1,duration:1},.4).to(tk[1],{'--p':1,duration:1},.4)
-      .to(w[1],{yPercent:-105,duration:1},2).to(w[2],{yPercent:0,duration:1},2).to(bg[2],{opacity:1,duration:1},2).to(tk[2],{'--p':1,duration:1},2)
-      .to({}, {duration:.6});
 
     ScrollTrigger.batch('.rv',{start:'top 90%',once:true,onEnter:function(els){gsap.from(els,{y:30,autoAlpha:0,duration:.9,ease:ease,stagger:.08,overwrite:true})}});
     ScrollTrigger.batch('.tl',{start:'top 88%',once:true,onEnter:function(els){gsap.from(els,{y:50,autoAlpha:0,scale:.96,duration:1,ease:ease,stagger:.1,overwrite:true})}});
 
-    var q=document.getElementById('quote');
-    q.innerHTML=q.textContent.trim().split(/\s+/).map(function(x){return '<span class="w">'+x+'</span>'}).join(' ');
-    gsap.fromTo('#quote .w',{opacity:.14},{opacity:1,color:'#A9CF3A',ease:'none',stagger:.4,scrollTrigger:{trigger:'#quote',start:'top 82%',end:'bottom 45%',scrub:.5}});
     window.addEventListener('load',function(){ScrollTrigger.refresh()});
-    return function(){hero.classList.remove('story')};
   });
 })();
 </script>
@@ -450,7 +428,7 @@ fetch('/.netlify/functions/join-api?action=info').then(function(r){return r.json
 <script>
 // The next few classes, live, each straight to booking.
 fetch('/.netlify/functions/public-timetable?format=json').then(function(r){return r.json()}).then(function(d){
-  var now=Date.now(),list=(d.sessions||[]).filter(function(s){return !s.cancelled&&!s.ticketed&&s.at>now}).slice(0,6);
+  var now=Date.now(),list=(d.sessions||[]).filter(function(s){return !s.cancelled&&!s.ticketed&&s.at>now}).slice(0,5);
   if(!list.length)return;
   var day=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'}),time=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
   var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
