@@ -261,11 +261,66 @@ footer{background:var(--night);border-top:1px solid var(--line)}
 .hero .cta .btn[data-open="visit"]{color:#fff}
 .hero .cta .btn[data-open="visit"]:hover{background:#fff!important;color:var(--night)}
 @media (max-width:860px){.fact:nth-child(n+3){border-top-color:var(--line)}}
+
+/* Header and phone menu, same as the other pages */
+.hdr{position:sticky;top:0;z-index:60;background:rgba(7,20,10,.9);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.14);color:#fff;padding:12px 0}
+.hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.hdr .brand{color:#fff}
+.nav{display:flex;align-items:center;gap:26px}
+.nav a.lk{text-decoration:none;font-size:15px;font-weight:600;color:#EDF3EA;opacity:.85}
+.nav a.lk:hover{opacity:1;color:#A9CF3A}
+.nav a.tel{color:#A9CF3A;opacity:1;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.menu-btn{display:none;align-items:center;justify-content:center;width:46px;height:44px;background:transparent;border:2px solid rgba(255,255,255,.4);color:#fff;border-radius:0 12px;padding:0;cursor:pointer}
+.menu-btn i{display:grid;gap:4px}.menu-btn i b{display:block;width:18px;height:2px;background:currentColor;border-radius:2px}
+.mnav{position:fixed;inset:0;z-index:100;background:rgba(7,20,10,.97);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:22px clamp(20px,5vw,40px) 30px;overflow:auto}
+.mnav[hidden]{display:none}
+.mnav .mtop{display:flex;justify-content:space-between;align-items:center}
+.mnav .mtop a{font-family:var(--display);font-style:italic;font-weight:800;font-size:22px;color:#fff;text-decoration:none}
+.mnav .x{background:#16331C;border:0;color:#A9CF3A;width:44px;height:44px;border-radius:50%;font-size:28px;line-height:1;cursor:pointer}
+.mnav ul{list-style:none;margin:34px 0 0;padding:0;display:grid;gap:4px}
+.mnav ul a{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(36px,10vw,52px);letter-spacing:-.03em;color:#fff;text-decoration:none;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.mnav .end{margin-top:auto;padding-top:28px}
+.mnav .end p{color:#A3B5A4;font-size:15px;margin:0}
+.mnav .end p a{color:#fff;font-weight:700}
+@media (max-width:860px){.nav a.lk:not(.tel){display:none}.menu-btn{display:inline-flex}.nav{gap:14px}}
+@media (max-width:420px){.nav a.tel{font-size:14px}}
 </style>
 </head>
 <body>
 
-<div class="top"><div class="wrap"><a class="brand" href="/home/">Ryfields Gym</a><a class="tel" href="tel:07868306736">07868 306736</a></div></div>
+<header class="hdr">
+  <div class="wrap">
+    <a class="brand" href="/home/">Ryfields Gym</a>
+    <nav class="nav" aria-label="Main">
+      <a class="lk" href="/home/">Home</a>
+      <a class="lk" href="/home/#prices">Prices</a>
+      <a class="lk" href="/home/classes/">Classes</a>
+      <a class="lk" href="/home/#people">About</a>
+      <a class="lk" href="/home/#visit">Visit</a>
+      <a class="lk tel" href="tel:07868306736">07868 306736</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mnav"><i><b></b><b></b><b></b></i><span class="sr">Menu</span></button>
+    </nav>
+  </div>
+</header>
+<nav class="mnav" id="mnav" aria-label="Menu" hidden>
+  <div class="mtop"><a href="/home/">Ryfields Gym</a><button class="x" type="button" id="mnavX" aria-label="Close menu">×</button></div>
+  <ul>
+    <li><a href="/home/">Home</a></li>
+    <li><a href="/home/#prices">Prices</a></li>
+    <li><a href="/home/classes/">Classes</a></li>
+    <li><a href="/home/#people">About</a></li>
+    <li><a href="/home/#visit">Visit</a></li>
+  </ul>
+  <div class="end"><p>Open 6am to 8pm every day · <a href="tel:07868306736">07868 306736</a></p></div>
+</nav>
+<script>
+(function(){var m=document.getElementById('mnav'),b=document.getElementById('menuBtn');
+function set(o){m.hidden=!o;b.setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':'';if(o)document.getElementById('mnavX').focus();else b.focus()}
+b.addEventListener('click',function(){set(true)});document.getElementById('mnavX').addEventListener('click',function(){set(false)});
+m.addEventListener('click',function(e){if(e.target.closest('ul a, .end a'))set(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)set(false)})})();
+</script>
 
 <main>
 <section class="hero">
