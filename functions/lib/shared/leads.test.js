@@ -19,7 +19,7 @@ describe('parseMetaFields', () => {
             { name: 'email', values: ['Jane@Example.com'] },
             { name: "what's_your_main_goal?", values: ['lose_weight'] },
         ]);
-        expect(lead).toEqual({ firstName: 'Jane', lastName: 'Smith-Jones', email: 'jane@example.com', phone: '+447309959666', goal: 'lose weight', keenness: '', bestTime: '' });
+        expect(lead).toEqual({ firstName: 'Jane', lastName: 'Smith-Jones', email: 'jane@example.com', phone: '+447309959666', goal: 'lose weight', keenness: '', bestTime: '', area: '', nearby: null });
     });
     it('copes with separate first and last name fields and missing answers', () => {
         const lead = parseMetaFields([{ name: 'first_name', values: ['sam'] }, { name: 'last_name', values: [] }]);

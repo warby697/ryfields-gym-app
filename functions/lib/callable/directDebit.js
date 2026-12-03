@@ -39,7 +39,8 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async (request
     const isResponsibleAdult = Boolean(callerMemberId) && snap.get('linkedAdultMemberId') === callerMemberId;
     if (!isTheirOwn && !isResponsibleAdult && !['staff', 'admin'].includes(String(role)))
         throw new HttpsError('permission-denied', 'You cannot set up payment for this member.');
-    if (String(snap.get('membershipStatus') || '') === 'pending_payment' && !snap.get('cardFirstMonthPaidAt'))
+    // Staff can sign someone up in person with a later first payment date; that member goes straight to the Direct Debit.
+    if (String(snap.get('membershipStatus') || '') === 'pending_payment' && !snap.get('cardFirstMonthPaidAt') && !snap.get('scheduledDirectDebitStart'))
         throw new HttpsError('failed-precondition', 'The first month is paid by card, and the Direct Debit is set up after that. Open the app and it will show you the card payment.');
     await assertNotBlocked(db, { firstName: snap.get('firstName'), lastName: snap.get('lastName'), dob: snap.get('dob'), email: snap.get('email'), phone: snap.get('phone') }, 'set up a Direct Debit');
     const typeId = String(snap.get('membershipTypeId') || '');
@@ -73,5 +74,40 @@ export const startDirectDebit = onCall({ enforceAppCheck: true }, async (request
     await memberRef.update({ gocardlessBillingRequestId: billing.id, paidForByMemberId: isResponsibleAdult && !isTheirOwn ? callerMemberId : null, paymentSetupStartedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     return { authorisationUrl: flow.authorisation_url };
 });
+// Signing someone up in person with a later first payment. Staff pick the plan and the date the
+// first Direct Debit should be taken; the member then sets the Direct Debit up on their own phone
+// (no card). They can train from the moment it is set up, and nothing is collected until that date.
+// The date has to be far enough away for GoCardless to collect on it.
+const scheduleSchema = z.object({ memberId: z.string().min(1), membershipTypeId: z.string().min(1), startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+export const scheduleMembershipStart = onCall({ enforceAppCheck: true }, async (request) => {
+    requireStaff(request);
+    const p = scheduleSchema.safeParse(request.data);
+    if (!p.success)
+        throw new HttpsError('invalid-argument', 'Choose a plan and a date for the first payment.');
+    const start = new Date(`${p.data.startDate}T00:00:00Z`), today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const days = Math.round((start.getTime() - today.getTime()) / 86400000);
+    if (Number.isNaN(days) || start.toISOString().slice(0, 10) !== p.data.startDate)
+        throw new HttpsError('invalid-argument', 'That date is not valid.');
+    if (days < 7 || days > 45)
+        throw new HttpsError('invalid-argument', 'The first payment has to be between a week and six weeks from today.');
+    const db = getFirestore(), ref = db.collection('members').doc(p.data.memberId);
+    const [member, type] = await Promise.all([ref.get(), db.collection('membershipTypes').doc(p.data.membershipTypeId).get()]);
+    if (!member.exists)
+        throw new HttpsError('not-found', 'Member not found.');
+    if (!['none', 'cancelled', ''].includes(String(member.get('membershipStatus') || 'none')))
+        throw new HttpsError('failed-precondition', 'This person already has a membership.');
+    if (!type.exists || type.get('active') === false)
+        throw new HttpsError('failed-precondition', 'That membership is unavailable.');
+    if (type.get('requiresAdult') === true || p.data.membershipTypeId === 'teen')
+        throw new HttpsError('failed-precondition', 'A teen membership is added from the adult’s account, so it cannot be set up this way.');
+    await assertNotBlocked(db, { firstName: member.get('firstName'), lastName: member.get('lastName'), dob: member.get('dob'), email: member.get('email'), phone: member.get('phone') }, 'start a membership');
+    const name = String(type.get('name') || p.data.membershipTypeId);
+    await ref.update({ membershipTypeId: p.data.membershipTypeId, membershipTypeName: name, membershipStatus: 'pending_payment', scheduledDirectDebitStart: p.data.startDate, needsReview: true, reviewReason: `Signed up in person: ${name}, first payment ${p.data.startDate}`, reviewRequestedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    await writeAudit(request.auth.uid, 'member.membership.schedule', 'member', ref.id, null, { membershipTypeId: p.data.membershipTypeId, startDate: p.data.startDate });
+    return { ok: true };
+});
 import '../config.js';
 import { assertNotBlocked } from '../shared/blocked.js';
+import { writeAudit } from '../shared/audit.js';
+import { requireStaff } from '../shared/auth.js';

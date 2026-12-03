@@ -23,7 +23,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/timetable/, /^\/share\//, /^\/\.netlify\//],
+        navigateFallbackDenylist: [/^\/join/, /^\/home/, /^\/timetable/, /^\/share\//, /^\/\.netlify\//],
       }
     })
   ]

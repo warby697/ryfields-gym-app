@@ -117,11 +117,27 @@ export const selectMembershipPlan = onCall({ enforceAppCheck: true }, async (req
     throw new HttpsError('permission-denied', 'You cannot change this account.'); await assertNotBlocked(db, { firstName: member.get('firstName'), lastName: member.get('lastName'), dob: member.get('dob'), email: member.get('email'), phone: member.get('phone') }, 'start a membership'); if (!['none', 'cancelled'].includes(String(member.get('membershipStatus') || 'none')))
     throw new HttpsError('failed-precondition', 'This account already has a membership.'); if (!type.exists || type.get('active') === false)
     throw new HttpsError('failed-precondition', 'That membership is unavailable.'); await ref.update({ membershipTypeId: p.data.membershipTypeId, membershipTypeName: type.get('name') || p.data.membershipTypeId, membershipStatus: 'pending_payment', ...reviewUpdate(`Membership selected: ${String(type.get('name') || p.data.membershipTypeId)}`), updatedAt: FieldValue.serverTimestamp() }); return { ok: true }; });
-export const claimMembership = onCall({ enforceAppCheck: true }, async (request) => { if (!request.auth)
-    throw new HttpsError('unauthenticated', 'Sign-in is required.'); const parsed = claimSchema.safeParse(request.data); if (!parsed.success)
-    throw new HttpsError('invalid-argument', 'Please provide the email and name we hold for you.'); const db = getFirestore(); if (!(await db.collection('members').where('authUid', '==', request.auth.uid).limit(1).get()).empty)
-    throw new HttpsError('already-exists', 'Your account is already linked to a membership.'); const email = parsed.data.email.toLowerCase(), fn = parsed.data.firstName.trim().toLowerCase(), ln = parsed.data.lastName.trim().toLowerCase(); const candidates = await db.collection('members').where('email', '==', email).get(); const match = candidates.docs.find(d => !d.get('authUid') && String(d.get('firstName') || '').trim().toLowerCase() === fn && String(d.get('lastName') || '').trim().toLowerCase() === ln); if (!match)
-    throw new HttpsError('not-found', 'We could not find an unclaimed membership matching those details. Please double-check, or contact the gym.'); await match.ref.update({ authUid: request.auth.uid, ...reviewUpdate('Existing membership claimed'), updatedAt: FieldValue.serverTimestamp() }); await getAuth().setCustomUserClaims(request.auth.uid, { role: 'member', memberId: match.id }); await writeAudit(request.auth.uid, 'member.claim', 'member', match.id, null, { email, memberNumber: match.get('memberNumber') }); return { memberId: match.id, memberNumber: match.get('memberNumber'), firstName: match.get('firstName'), lastName: match.get('lastName') }; });
+export const claimMembership = onCall({ enforceAppCheck: true }, async (request) => {
+    if (!request.auth)
+        throw new HttpsError('unauthenticated', 'Sign-in is required.');
+    const parsed = claimSchema.safeParse(request.data);
+    if (!parsed.success)
+        throw new HttpsError('invalid-argument', 'Please provide the email and name we hold for you.');
+    const db = getFirestore();
+    if (!(await db.collection('members').where('authUid', '==', request.auth.uid).limit(1).get()).empty)
+        throw new HttpsError('already-exists', 'Your account is already linked to a membership.');
+    const email = parsed.data.email.toLowerCase(), fn = parsed.data.firstName.trim().toLowerCase(), ln = parsed.data.lastName.trim().toLowerCase();
+    const candidates = await db.collection('members').where('email', '==', email).get();
+    const sameFirst = (d) => String(d.get('firstName') || '').trim().toLowerCase() === fn, sameLast = (d) => String(d.get('lastName') || '').trim().toLowerCase() === ln;
+    // Website joiners gave the name on their card, which is often not the name they use (Pete, not Peter), so either name will do for them.
+    const match = candidates.docs.find(d => !d.get('authUid') && sameFirst(d) && sameLast(d)) || candidates.docs.find(d => !d.get('authUid') && Boolean(d.get('joinRequestId')) && (sameFirst(d) || sameLast(d)));
+    if (!match)
+        throw new HttpsError('not-found', 'We could not find an unclaimed membership matching those details. Please double-check, or contact the gym.');
+    await match.ref.update({ authUid: request.auth.uid, ...reviewUpdate('Existing membership claimed'), updatedAt: FieldValue.serverTimestamp() });
+    await getAuth().setCustomUserClaims(request.auth.uid, { role: 'member', memberId: match.id });
+    await writeAudit(request.auth.uid, 'member.claim', 'member', match.id, null, { email, memberNumber: match.get('memberNumber') });
+    return { memberId: match.id, memberNumber: match.get('memberNumber'), firstName: match.get('firstName'), lastName: match.get('lastName') };
+});
 const checkedSchema = z.object({ memberId: z.string().min(1), checked: z.boolean() });
 export const setMemberChecked = onCall({ enforceAppCheck: true }, async (request) => { requireStaff(request); const p = checkedSchema.safeParse(request.data); if (!p.success)
     throw new HttpsError('invalid-argument', 'Invalid request.'); const ref = getFirestore().collection('members').doc(p.data.memberId); if (!(await ref.get()).exists)
@@ -228,6 +244,10 @@ export const addYoungPersonToMyAccount = onCall({ enforceAppCheck: true }, async
     if (String(guardian.get('membershipTypeId') || '') === 'teen')
         throw new HttpsError('failed-precondition', 'A teen membership cannot add someone else.');
     const age = Math.floor((Date.now() - new Date(d.dob).getTime()) / 31557600000);
+    if (Number.isFinite(age) && age >= 0 && age < 13) {
+        const born = new Date(`${d.dob}T00:00:00Z`), turns13 = new Date(Date.UTC(born.getUTCFullYear() + 13, born.getUTCMonth(), born.getUTCDate()));
+        throw new HttpsError('invalid-argument', `${titleCaseName(d.firstName)} can join the teen membership from their 13th birthday on ${turns13.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Speak to Paul or Becky if you would like them in sooner.`);
+    }
     if (!Number.isFinite(age) || age < 13 || age > 17)
         throw new HttpsError('invalid-argument', 'A teen membership is for 13 to 17 year olds. Please speak to us for anyone outside that.');
     const firstName = titleCaseName(d.firstName), lastName = titleCaseName(d.lastName);
@@ -276,7 +296,7 @@ export const myFamily = onCall({ enforceAppCheck: true }, async (request) => {
     return { guardian, members: linked.docs.map(d => ({
             id: d.id, firstName: String(d.get('firstName') || ''), lastName: String(d.get('lastName') || ''),
             memberNumber: String(d.get('memberNumber') || ''), status: String(d.get('membershipStatus') || ''),
-            classCredits: Number(d.get('classCredits') || 0), hasLogin: Boolean(d.get('authUid')), needsDirectDebit: d.get('needsDirectDebit') === true
+            classCredits: Number(d.get('classCredits') || 0), hasLogin: Boolean(d.get('authUid')), needsDirectDebit: d.get('needsDirectDebit') === true, scheduledStart: String(d.get('scheduledDirectDebitStart') || '')
         })) };
 });
 import '../config.js';

@@ -32,15 +32,19 @@ export function nextAction(lead, now, canSms = false) {
 }
 export const unsubscribeUrl = (baseUrl, id, token) => `${baseUrl.replace(/\/$/, '')}/.netlify/functions/lead-unsubscribe?id=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`;
 export async function runLeadFollowUps(db, deps) {
-    await syncJoinedLeads(db);
+    // One brand new lead straight from the advert skips the tidy-up, so its first message goes in seconds.
+    if (!deps.onlyLeadId)
+        await syncJoinedLeads(db);
     const settings = await db.collection('systemConfig').doc('leadFollowUp').get();
     if (settings.get('enabled') !== true)
         return { enabled: false, sent: 0, skipped: 0, failed: 0 };
     const offer = String(settings.get('offer') || DEFAULT_OFFER);
     const canSms = Boolean(deps.sendSms);
     const result = { enabled: true, sent: 0, skipped: 0, failed: 0 };
-    const open = await db.collection('leads').where('status', '==', 'new').get();
-    for (const doc of open.docs) {
+    const open = deps.onlyLeadId
+        ? [await db.collection('leads').doc(deps.onlyLeadId).get()].filter(doc => doc.exists && doc.get('status') === 'new')
+        : (await db.collection('leads').where('status', '==', 'new').get()).docs;
+    for (const doc of open) {
         const lead = {
             status: String(doc.get('status') || ''), optedOut: doc.get('optedOut') === true, alreadyMemberId: doc.get('alreadyMemberId') || null,
             email: String(doc.get('email') || ''), mobile: ukMobile(doc.get('whatsapp') || doc.get('phone')), createdAt: doc.get('createdAt')?.toMillis?.() || 0,
@@ -64,8 +68,8 @@ export async function runLeadFollowUps(db, deps) {
             continue;
         }
         const way = channelsFor(lead, todo.step, canSms);
-        // A personal link: signing up through it is how we know this person came from the ad.
-        const joinUrl = `${deps.baseUrl.replace(/\/$/, '')}/register?lead=${encodeURIComponent(leadJoinRef(doc.id, doc.get('unsubscribeToken')))}`;
+        // A personal link to the join page (prices, hours, the three choices) with their details filled in.
+        const joinUrl = `${deps.baseUrl.replace(/\/$/, '')}/join/?r=${encodeURIComponent(leadJoinRef(doc.id, doc.get('unsubscribeToken')))}`;
         const firstName = String(doc.get('firstName') || '');
         const delivered = [];
         let optedOut = false, problem = null;

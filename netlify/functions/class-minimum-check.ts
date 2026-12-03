@@ -54,9 +54,9 @@ export default async () => {
     for(const booking of cancelled){
       const memberId=String(booking.data.memberId||'')
       try{
-        const member=await db.collection('members').doc(memberId).get(),to=String(member.get('email')||'')
+        const member=await db.collection('members').doc(memberId).get(),to=String(member.get('email')||booking.data.email||'')
         if(!to)throw new Error('Member has no email address.')
-        const result=await sendCancellationEmail({to,firstName:String(member.get('firstName')||'there'),className,startsAt,instructor})
+        const result=await sendCancellationEmail({to,firstName:String(member.get('firstName')||booking.data.firstName||'there'),className,startsAt,instructor})
         await s.ref.collection('bookings').doc(booking.id).set({cancellationEmail:{status:'sent',sentAt:FieldValue.serverTimestamp(),providerMessageId:result.id,recipient:to}},{merge:true})
       }catch(error){
         console.error('Class cancellation email failed',s.id,memberId,error)

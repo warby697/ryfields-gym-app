@@ -11,9 +11,9 @@ describe('nextAction', () => {
   it('sends the first email straight away', () => {
     expect(nextAction(lead(), created + 60_000)).toEqual({ step: 0, action: 'send' })
   })
-  it('waits until day 2 for the second', () => {
-    expect(nextAction(lead({ followUpStep: 1 }), created + DAY)).toBeNull()
-    expect(nextAction(lead({ followUpStep: 1 }), created + 2 * DAY + 60_000)).toEqual({ step: 1, action: 'send' })
+  it('waits until the next day for the second', () => {
+    expect(nextAction(lead({ followUpStep: 1 }), created + DAY / 2)).toBeNull()
+    expect(nextAction(lead({ followUpStep: 1 }), created + DAY + 60_000)).toEqual({ step: 1, action: 'send' })
   })
   it('stops after the fourth email', () => {
     expect(nextAction(lead({ followUpStep: 4 }), created + 30 * DAY)).toBeNull()
@@ -46,7 +46,7 @@ describe('leadMessage', () => {
   it('copes with no name or goal', () => {
     const message = leadMessage(0, { firstName: '', goal: '', offer: '' })
     expect(message.text).toContain('Hi there')
-    expect(message.text).toContain('a free week')
+    expect(message.text).toContain('nothing more until 5 January')
   })
 })
 
@@ -70,10 +70,10 @@ describe('requireLeadsAccess', () => {
 })
 
 describe('join link', () => {
-  it('puts the free week sign-up link in every email when given, and leaves it out otherwise', () => {
+  it('puts the join page link in every email when given, and leaves it out otherwise', () => {
     const input = { firstName: 'Sam', goal: '', offer: 'a free trial', joinUrl: 'https://app.example.com/register' }
     for (const step of [0, 1, 2, 3]) expect(leadMessage(step, input).text).toContain('https://app.example.com/register')
-    for (const step of [0, 1, 2, 3]) expect(leadMessage(step, { ...input, joinUrl: undefined }).text).not.toContain('Start your free week here')
+    for (const step of [0, 1, 2, 3]) expect(leadMessage(step, { ...input, joinUrl: undefined }).text).not.toContain('Everything is on one page')
   })
 })
 
@@ -81,8 +81,8 @@ describe('texts', () => {
   const both = { email: 'a@b.com', mobile: '447700900123' }
   it('sends a text on steps 0 and 2 when there is an email too, and the email carries the rest', () => {
     expect(channelsFor(both, 0, true)).toEqual({ email: true, sms: true })
-    expect(channelsFor(both, 1, true)).toEqual({ email: true, sms: false })
-    expect(channelsFor(both, 2, true)).toEqual({ email: true, sms: true })
+    expect(channelsFor(both, 1, true)).toEqual({ email: true, sms: true })
+    expect(channelsFor(both, 2, true)).toEqual({ email: true, sms: false })
     expect(channelsFor(both, 3, true)).toEqual({ email: true, sms: false })
   })
   it('texts every step when the mobile is all we have', () => {

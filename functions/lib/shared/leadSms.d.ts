@@ -16,3 +16,4 @@ export declare function twilioSender(config: {
     authToken: string;
     from: string;
 }): SendSms;
+export declare function smsSenderFromEnv(env: Record<string, string | undefined>): SendSms | undefined;

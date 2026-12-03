@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Ryfields Gym</title>
+<meta name="description" content="Ryfields Gym, Warrington. Open 6am to 8pm every day. Join today, come and have a look round, or tell us it is not for you.">
+<meta property="og:title" content="Ryfields Gym: start for £5">
+<meta property="og:description" content="The small, calm gym in Ryfields Village. Open 6am to 8pm every day. No long contract.">
+<meta property="og:image" content="/home/photos/pt.jpg">
+<meta name="theme-color" content="#07140A">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,500;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --green:#15451C; --green-deep:#0C2E12; --lime:#A9CF3A; --ink:#212121; --paper:#fff; --mist:#F2F6F0; --line:#D9E3D6; --muted:#55615a;
+  --display:"Figtree","Helvetica Neue",Arial,sans-serif; --body:"Inter","Helvetica Neue",Arial,sans-serif;
+  --cut:0 16px; --cut-lg:0 32px; --gutter:clamp(16px,5vw,64px); --max:1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);font-style:italic;font-weight:800;line-height:1.04;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:var(--display);font-style:italic;font-weight:800;font-size:17px;text-decoration:none;padding:15px 26px;border-radius:var(--cut);background:var(--green);color:#fff;border:2px solid var(--green);cursor:pointer;transition:background .25s,transform .25s,border-color .25s,color .25s}
+.btn:hover{transform:translateY(-2px);background:var(--green-deep);border-color:var(--green-deep)}
+.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:var(--green-deep)}
+.btn.lime:hover{background:#c0e25a;border-color:#c0e25a}
+.btn.ghost{background:transparent;color:var(--green);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--green)}
+.btn.full{width:100%}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--lime)}
+
+/* Top bar */
+.top{background:var(--green-deep);color:#fff;font-size:14px}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.brand{font-family:var(--display);font-style:italic;font-weight:800;font-size:20px;text-decoration:none}
+.top a.tel{text-decoration:none;font-weight:600;white-space:nowrap}
+
+/* Hero */
+.hero{position:relative;color:#fff;background:var(--green);overflow:hidden}
+.hero-img{position:absolute;inset:0}
+.hero-img img{width:100%;height:100%;object-fit:cover;object-position:60% 50%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,46,18,.95) 0%,rgba(21,69,28,.86) 50%,rgba(21,69,28,.55) 100%),linear-gradient(0deg,rgba(12,46,18,.9),rgba(12,46,18,0) 50%)}
+.hero .wrap{position:relative;z-index:2;padding-top:clamp(36px,7vw,84px);padding-bottom:clamp(36px,6vw,72px);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,64px);align-items:end}
+.hero h1{font-size:clamp(40px,7vw,84px);font-weight:900;margin:16px 0 18px}
+.hero h1 em{color:var(--lime)}
+.hero .lede{font-size:clamp(17px,1.6vw,20px);color:rgba(255,255,255,.9);max-width:44ch}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.offer-line{display:inline-block;margin-top:18px;font-weight:600;background:rgba(169,207,58,.16);border:1px solid rgba(169,207,58,.5);color:#eaf5c9;padding:8px 14px;border-radius:var(--cut);font-size:15px}
+
+/* Counter */
+.count{background:rgba(12,46,18,.72);border:1px solid rgba(255,255,255,.18);border-radius:var(--cut-lg);padding:24px 24px 22px;backdrop-filter:blur(6px)}
+.count .lbl{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime)}
+.count .big{font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(76px,11vw,128px);line-height:.9;letter-spacing:-.04em;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.count .sub{font-size:16px;color:rgba(255,255,255,.88)}
+.bar{height:14px;border-radius:0 8px;background:rgba(255,255,255,.14);margin:18px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--lime);border-radius:0 8px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.count.full{border:3px solid var(--lime);background:rgba(12,46,18,.9)}
+.count.full .big{color:var(--lime);text-transform:uppercase}
+.count.full .live::before{background:#fff;animation:none}
+.contact{margin-top:22px;padding:22px;border-radius:var(--cut);background:var(--mist);border:1px solid var(--line)}
+.contact h4{font-family:var(--display);font-style:italic;font-weight:800;font-size:22px;color:var(--green);margin:0 0 4px}
+.contact .row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:12px;align-items:end}
+@media (max-width:700px){.contact .row{grid-template-columns:1fr}}
+.count .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:rgba(255,255,255,.75);margin-top:12px}
+.count .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(169,207,58,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(169,207,58,0)}100%{box-shadow:0 0 0 0 rgba(169,207,58,0)}}
+@media (prefers-reduced-motion:reduce){.count .live::before{animation:none}}
+
+/* Facts */
+.facts{background:var(--mist);border-bottom:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.fact{padding:20px 16px 22px 0}
+.fact+.fact{padding-left:20px;border-left:1px solid var(--line)}
+.fact b{display:block;font-family:var(--display);font-style:italic;font-weight:800;font-size:clamp(22px,2.6vw,32px);color:var(--green);line-height:1.1}
+.fact span{font-size:14px;color:var(--muted)}
+
+/* Choose */
+.pad{padding:clamp(56px,8vw,104px) 0}
+.h2{font-size:clamp(34px,5vw,58px);color:var(--green)}
+.intro{margin-bottom:clamp(26px,4vw,44px)}
+.intro p{margin-top:12px;color:var(--muted);max-width:52ch}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.choice{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:10px;padding:26px 24px;border-radius:var(--cut-lg);border:2px solid var(--line);background:#fff;transition:border-color .25s,transform .25s,box-shadow .25s,background .25s}
+.choice:hover{border-color:var(--green);transform:translateY(-3px);box-shadow:0 18px 40px rgba(12,46,18,.12)}
+.choice:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.choice[aria-expanded="true"]{border-color:var(--green);background:var(--mist)}
+.choice .n{font-family:var(--display);font-style:italic;font-weight:900;font-size:15px;color:var(--green-deep);background:var(--lime);width:34px;height:34px;display:grid;place-items:center;border-radius:0 12px}
+.choice h3{font-size:clamp(26px,2.6vw,32px);color:var(--green)}
+.choice p{color:var(--muted);font-size:16px}
+.choice .go{margin-top:auto;font-family:var(--display);font-style:italic;font-weight:800;color:var(--green)}
+.choice.one{background:var(--green);border-color:var(--green)}
+.choice.one h3,.choice.one .go{color:#fff}
+.choice.one p{color:rgba(255,255,255,.85)}
+.choice.one[aria-expanded="true"]{background:var(--green-deep)}
+.choice.three h3{color:#5d6b60}
+
+.panel{margin-top:22px;border-radius:var(--cut-lg);background:var(--mist);border:1px solid var(--line);padding:clamp(22px,4vw,40px)}
+.panel[hidden]{display:none}
+.panel h3{font-size:clamp(26px,3vw,36px);color:var(--green)}
+.panel .note{color:var(--muted);margin-top:8px;max-width:60ch}
+
+/* Plans */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 8px}
+.plan{position:relative;display:block;cursor:pointer}
+.plan input{position:absolute;opacity:0;pointer-events:none}
+.plan .box{display:flex;flex-direction:column;gap:4px;height:100%;padding:18px 18px 16px;border-radius:var(--cut-lg);background:#fff;border:2px solid var(--line);transition:border-color .2s,box-shadow .2s}
+.plan input:checked+.box{border-color:var(--green);box-shadow:0 0 0 3px rgba(169,207,58,.6)}
+.plan input:focus-visible+.box{outline:3px solid var(--lime);outline-offset:3px}
+.plan .name{font-family:var(--display);font-style:italic;font-weight:800;font-size:20px;color:var(--green)}
+.plan .price{font-family:var(--display);font-style:italic;font-weight:900;font-size:40px;color:var(--green);line-height:1;letter-spacing:-.02em}
+.plan .price small{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:0;margin-left:4px}
+.plan .what{font-size:14px;color:var(--muted)}
+.plan .flag{position:absolute;top:-10px;right:14px;background:var(--lime);color:var(--green-deep);font-family:var(--display);font-style:italic;font-weight:800;font-size:12px;padding:4px 10px;border-radius:0 10px}
+
+.sum{margin:18px 0 4px;padding:16px 18px;border-radius:var(--cut);background:#fff;border-left:5px solid var(--lime);font-size:16px}
+.sum b{color:var(--green)}
+
+/* Forms */
+form{margin-top:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.grid2 .field{margin-top:0}
+label.l{font-weight:600;font-size:15px}
+input[type=text],input[type=email],input[type=tel],input[type=date],textarea{font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid #b9c7b6;border-radius:10px;background:#fff;color:var(--ink);width:100%}
+input:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(169,207,58,.45)}
+textarea{min-height:80px;resize:vertical}
+.tick{display:flex;gap:12px;align-items:flex-start;margin-top:14px;font-size:15px}
+.tick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--green);flex:none}
+.radios{display:flex;flex-wrap:wrap;gap:10px}
+.radios label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid #b9c7b6;border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
+.radios input{accent-color:var(--green);width:18px;height:18px;margin:0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.err{margin-top:14px;padding:12px 14px;border-radius:10px;background:#fdecea;color:#8a1c12;font-weight:600}
+.err[hidden]{display:none}
+.ok{margin-top:14px;padding:18px;border-radius:var(--cut);background:#fff;border-left:5px solid var(--lime)}
+.ok h4{font-family:var(--display);font-style:italic;font-weight:800;font-size:24px;color:var(--green);margin:0 0 6px}
+.submit{margin-top:20px}
+.checkout{margin-top:18px;background:#fff;border-radius:var(--cut-lg);padding:8px;min-height:120px}
+.checkout[hidden]{display:none}
+.small{font-size:14px;color:var(--muted);margin-top:10px}
+
+/* Slots */
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:18px}
+.slot{position:relative;cursor:pointer}
+.slot input{position:absolute;opacity:0}
+.slot span{display:flex;flex-direction:column;padding:14px 16px;border-radius:12px;background:#fff;border:2px solid var(--line);font-weight:600;transition:border-color .2s}
+.slot span small{font-weight:400;color:var(--muted);font-size:13px}
+.slot input:checked+span{border-color:var(--green);box-shadow:0 0 0 3px rgba(169,207,58,.6)}
+.slot input:focus-visible+span{outline:3px solid var(--lime);outline-offset:2px}
+.slot input:disabled+span{opacity:.45;cursor:not-allowed}
+
+/* Prices + hours */
+.prices{background:var(--green);color:#fff}
+.prices .h2{color:#fff}
+.pgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,5vw,64px);margin-top:28px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.16)}
+.rows li b{font-family:var(--display);font-style:italic;font-weight:800;font-size:20px}
+.rows li span{color:rgba(255,255,255,.75);font-size:15px;display:block}
+.rows li strong{font-family:var(--display);font-style:italic;font-weight:900;font-size:24px;color:var(--lime);white-space:nowrap}
+.hours{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:var(--cut-lg);padding:26px}
+.hours .big{font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(40px,5vw,60px);line-height:1;color:var(--lime)}
+.hours p{color:rgba(255,255,255,.86);margin-top:12px}
+
+/* FAQ */
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-family:var(--display);font-style:italic;font-weight:800;font-size:21px;color:var(--green);list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-style:normal;font-size:26px;line-height:1;color:var(--green)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin-top:10px;color:#3d463e;max-width:64ch}
+
+footer{background:var(--green-deep);color:rgba(255,255,255,.8);font-size:14px;padding:28px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
+footer a{color:#fff}
+
+/* Sticky phone button */
+.sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:none}
+.sticky .btn{width:100%;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+
+@media (max-width:860px){
+  .hero .cta .btn{flex:1 1 100%}
+  .hero .wrap{grid-template-columns:1fr}
+  .facts .wrap{grid-template-columns:1fr 1fr}
+  .fact:nth-child(3){border-left:0;padding-left:0}
+  .fact:nth-child(n+3){border-top:1px solid var(--line)}
+  .choices,.plans{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:1fr}
+  .sticky.show{display:block}
+}
+@media (max-width:520px){
+  .grid2{grid-template-columns:1fr}
+  .top .wrap{font-size:13px}
+}
+
+/* After Dark: the same look as the homepage */
+:root{color-scheme:dark;--night:#07140A;--panel:#0F2414;--panel-2:#16331C;--text:#EDF3EA;--dim:#A3B5A4;--paper:var(--night);--mist:var(--panel);--line:rgba(255,255,255,.14);--ink:var(--text);--muted:var(--dim)}
+body{background:var(--night);color:var(--text)}
+.top{background:rgba(7,20,10,.92);border-bottom:1px solid var(--line)}
+.hero{background:var(--night)}
+.hero::after{background:linear-gradient(0deg,rgba(7,20,10,.97) 0%,rgba(7,20,10,.6) 50%,rgba(7,20,10,.55) 100%),linear-gradient(90deg,rgba(7,20,10,.8),rgba(7,20,10,0) 75%)}
+.count{background:rgba(7,20,10,.7)}
+.count.full{background:rgba(7,20,10,.92)}
+.btn{background:var(--lime);color:var(--night);border-color:var(--lime)}
+.btn:hover{background:#fff;border-color:#fff;color:var(--night)}
+.btn.lime:hover{background:#fff;border-color:#fff}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--lime);background:transparent;color:var(--text)}
+.facts{background:var(--panel);border-bottom:1px solid var(--line)}
+.fact b{color:#fff}
+#choose .eyebrow{color:var(--lime)!important}
+.h2{color:#fff}
+.choice{background:var(--panel);border-color:var(--line)}
+.choice:hover{border-color:var(--lime);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.choice[aria-expanded="true"]{border-color:var(--lime);background:var(--panel-2)}
+.choice h3{color:#fff}
+.choice p{color:var(--dim)}
+.choice .go{color:var(--lime)}
+.choice.one{background:var(--lime);border-color:var(--lime)}
+.choice.one h3,.choice.one .go{color:var(--night)}
+.choice.one p{color:rgba(7,20,10,.78)}
+.choice.one .n{background:var(--night);color:var(--lime)}
+.choice.one[aria-expanded="true"]{background:#c0e25a;border-color:#c0e25a}
+.choice.three h3{color:var(--dim)}
+.panel{background:var(--panel);border-color:var(--line)}
+.panel h3{color:#fff}
+.plan .box{background:var(--panel-2);border-color:var(--line)}
+.plan input:checked+.box{border-color:var(--lime);box-shadow:0 0 0 3px rgba(169,207,58,.35)}
+.plan .name{color:#fff}
+.plan .price{color:var(--lime)}
+.sum{background:var(--panel-2)}
+.sum b{color:var(--lime)}
+input[type=text],input[type=email],input[type=tel],input[type=date],textarea{background:var(--night);color:var(--text);border-color:rgba(255,255,255,.22)}
+input:focus,textarea:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(169,207,58,.3)}
+.radios label{background:var(--night);border-color:rgba(255,255,255,.22)}
+.err{background:rgba(255,90,70,.12);color:#FFB3A7}
+.ok{background:var(--panel-2)}
+.ok h4{color:var(--lime)}
+.slot span{background:var(--panel-2);border-color:var(--line)}
+.slot input:checked+span{border-color:var(--lime);box-shadow:0 0 0 3px rgba(169,207,58,.35)}
+.contact{background:var(--panel-2);border-color:var(--line)}
+.contact h4{color:var(--lime)}
+.prices{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.faq details{border-color:var(--line)}
+.faq summary{color:#fff}
+.faq summary::after{color:var(--lime)}
+.faq details p{color:var(--dim)}
+footer{background:var(--night);border-top:1px solid var(--line)}
+.hero .cta .btn[data-open="visit"]{color:#fff}
+.hero .cta .btn[data-open="visit"]:hover{background:#fff!important;color:var(--night)}
+@media (max-width:860px){.fact:nth-child(n+3){border-top-color:var(--line)}}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap"><a class="brand" href="/home/">Ryfields Gym</a><a class="tel" href="tel:07868306736">07868 306736</a></div></div>
+
+<main>
+<section class="hero">
+  <div class="hero-img"><img src="/home/photos/pt.jpg" alt=""></div>
+  <div class="wrap">
+    <div>
+      <p class="eyebrow hi">Ryfields Village, Warrington</p>
+      <h1 class="hi" id="headline">No crowds. No pressure. <em>No egos.</em></h1>
+      <p class="lede hi">For people who don’t like the big gyms. Open 6am to 8pm every day. Small group classes, one to one coaching if you want it, and no long contract.</p>
+      <p class="offer-line hi" id="offerLine" hidden></p>
+      <div class="cta hi">
+        <a class="btn lime" href="#choose" data-open="join" id="heroJoin">Join now <span>→</span></a>
+        <a class="btn" style="background:transparent;border-color:rgba(255,255,255,.6)" href="#choose" data-open="visit">Come and see it first</a>
+      </div>
+    </div>
+    <div class="count hi" id="countBox" aria-live="polite">
+      <div class="lbl" id="countLbl">Filling up</div>
+      <div class="big"><span id="left">52</span></div>
+      <div class="sub" id="leftWords">places left before we’re full</div>
+      <div class="bar" role="progressbar" aria-label="How full we are" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="barFill"></i></div>
+      <div class="live" id="countLive">Once we’re full, joining closes</div>
+    </div>
+  </div>
+</section>
+
+<section class="facts">
+  <div class="wrap">
+    <div class="fact"><b>6am to 8pm</b><span>every day of the week</span></div>
+    <div class="fact"><b id="fromPrice">£25 a month</b><span>for the gym, one class a week included</span></div>
+    <div class="fact"><b>No contract</b><span>cancel whenever you like</span></div>
+    <div class="fact"><b>Never busy</b><span>no crowds, no egos</span></div>
+  </div>
+</section>
+
+<section class="pad" id="choose">
+  <div class="wrap">
+    <div class="intro">
+      <p class="eyebrow" style="color:var(--green)">Three choices</p>
+      <h2 class="h2" style="margin-top:14px">What would you like to do?</h2>
+      <p>All three are fine by us.</p>
+    </div>
+    <div class="choices">
+      <button class="choice one" type="button" aria-expanded="false" aria-controls="joinPanel" data-choice="join">
+        <span class="n">1</span><h3>Join now</h3><p id="joinBlurb">Pick a membership, pay on the spot, start this week. One step.</p><span class="go">Let’s go →</span>
+      </button>
+      <button class="choice" type="button" aria-expanded="false" aria-controls="visitPanel" data-choice="visit">
+        <span class="n">2</span><h3>Come and see it</h3><p>Tuesdays and Saturdays at 10am, booking only. About 15 minutes, no hard sell.</p><span class="go">Pick a time →</span>
+      </button>
+      <button class="choice three" type="button" aria-expanded="false" aria-controls="noPanel" data-choice="no">
+        <span class="n">3</span><h3>Not for me</h3><p>No problem. Tell us and we will stop getting in touch.</p><span class="go">That’s me →</span>
+      </button>
+    </div>
+
+    <!-- 1. Join -->
+    <div class="panel" id="joinPanel" hidden>
+      <div id="fullBox" hidden>
+        <h3>We’re full</h3>
+        <p class="note">Every place is taken, so joining is closed for now. Leave your details and you’ll be first in when a place comes up.</p>
+        <form class="contact" id="waitForm" data-kind="waitlist" novalidate style="margin-top:12px">
+          <h4>Join the waiting list</h4>
+          <div class="row">
+            <div class="field"><label class="l" for="w-first">First name</label><input id="w-first" name="firstName" type="text" autocomplete="given-name"></div>
+            <div class="field"><label class="l" for="w-phone">Mobile</label><input id="w-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+            <button class="btn lime" type="submit">Add me →</button>
+          </div>
+          <input type="hidden" name="email">
+          <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="err" role="alert" hidden></div>
+        </form>
+      </div>
+      <div id="openBox">
+      <h3>Pick your membership</h3>
+      <p class="note" id="joinNote">Tap one and pay on the spot. That is it: you are a member.</p>
+      <div class="plans" id="plans" role="radiogroup" aria-label="Membership"></div>
+      <div class="sum" id="sum" hidden></div>
+      <div class="err" id="joinErr" role="alert" hidden></div>
+      <button class="btn lime full submit" type="button" id="joinBtn" disabled>Choose a membership above</button>
+      <div id="checkout" class="checkout" hidden></div>
+      <p class="small" id="joinSmall">Secure card payment by Stripe, right here. No contract, cancel any time. Under 18? Ring us on 07868 306736 and we will set up a teen membership.</p>
+      </div>
+    </div>
+
+    <!-- 2. Look round -->
+    <div class="panel" id="visitPanel" hidden>
+      <h3>Come and see it</h3>
+      <p class="note"><b>Booking only.</b> Look rounds are Tuesdays and Saturdays at 10am. Book a time below, otherwise we won’t be there to show you round. It takes about 15 minutes; come in normal clothes.</p>
+      <form id="visitForm" novalidate>
+        <div class="slots" id="slots" role="radiogroup" aria-label="Look-round times"></div>
+        <div class="grid2" style="margin-top:18px">
+          <div class="field"><label class="l" for="v-first">First name</label><input id="v-first" name="firstName" type="text" autocomplete="given-name" required></div>
+          <div class="field"><label class="l" for="v-last">Last name</label><input id="v-last" name="lastName" type="text" autocomplete="family-name"></div>
+        </div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="field"><label class="l" for="v-email">Email</label><input id="v-email" name="email" type="email" autocomplete="email" inputmode="email" required></div>
+          <div class="field"><label class="l" for="v-phone">Mobile</label><input id="v-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div>
+        </div>
+        <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="err" id="visitErr" role="alert" hidden></div>
+        <button class="btn full submit" type="submit" id="visitBtn">Book my look round →</button>
+        <p class="small">None of these times work? Use the call back box below, or ring 07868 306736.</p>
+      </form>
+      <div class="ok" id="visitOk" hidden></div>
+    </div>
+
+    <!-- 3. Not for me -->
+    <!-- (call back box sits after the panels) -->
+    <div class="panel" id="noPanel" hidden>
+      <h3>No problem at all</h3>
+      <p class="note" id="noNote">Thanks for letting us know. Good luck with your training, and if you ever change your mind, we are here 6am to 8pm every day.</p>
+    </div>
+
+    <form class="contact" id="callForm" data-kind="callback" novalidate>
+      <h4>Rather talk first?</h4>
+      <p class="small" style="margin:0">Leave your number and Paul will give you a ring.</p>
+      <div class="row">
+        <div class="field"><label class="l" for="c-first">First name</label><input id="c-first" name="firstName" type="text" autocomplete="given-name"></div>
+        <div class="field"><label class="l" for="c-phone">Mobile</label><input id="c-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+        <button class="btn" type="submit">Ring me →</button>
+      </div>
+      <input type="hidden" name="email">
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="err" role="alert" hidden></div>
+    </form>
+  </div>
+</section>
+
+<section class="prices pad" id="prices">
+  <div class="wrap">
+    <p class="eyebrow">Prices and opening hours</p>
+    <h2 class="h2" style="margin-top:14px">Simple, honest prices</h2>
+    <div class="pgrid">
+      <ul class="rows" id="priceRows">
+        <li><div><b>Gym Membership</b><span>Unlimited gym, 1 class a week</span></div><strong>£25 / month</strong></li>
+        <li><div><b>Gym Plus</b><span>Unlimited gym and unlimited classes</span></div><strong>£40 / month</strong></li>
+        <li><div><b>Annual Membership</b><span>Gym Membership for a year, save £50</span></div><strong>£250 / year</strong></li>
+        <li><div><b>Teen (13 to 17)</b><span>Added to a parent’s full membership</span></div><strong>£10 / month</strong></li>
+        <li><div><b>Drop-in class</b><span>No membership needed</span></div><strong>£5</strong></li>
+        <li><div><b>Personal training</b><span>From £28 a session in a block of 10</span></div><strong>£35</strong></li>
+      </ul>
+      <div class="hours">
+        <div class="big">6am to 8pm</div>
+        <p><strong>Every day</strong>, including weekends. Scan in with the app and train whenever suits you.</p>
+        <p>Ryfields Gym, Ryfields Village, Orford, Warrington WA2 7GB</p>
+        <p><a href="tel:07868306736">07868 306736</a> · <a href="mailto:ryfieldsgym@gmail.com">ryfieldsgym@gmail.com</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pad faq">
+  <div class="wrap">
+    <h2 class="h2">Good questions</h2>
+    <div style="margin-top:20px">
+      <details id="faqFiveWrap"><summary>What does the £5 get me?</summary><p id="faqFive">Everything your membership includes, from today until 5 January. Your card is then billed for your membership from 5 January.</p></details>
+      <details><summary>Is there a contract?</summary><p>No. There is no joining fee and no minimum term. Cancel whenever you like. You can also switch to Direct Debit in the app later if you prefer.</p></details>
+      <details><summary>How do I get in?</summary><p>Once you have joined we send you a link to our app. You sign up with the same email, then scan the code at the door. The app also books classes.</p></details>
+      <details><summary>I have not been to a gym in years. Is that alright?</summary><p>That is most of our members. It is quiet, nobody is watching you, and if you want a hand getting started, just ask Paul or Becky.</p></details>
+      <details><summary>What are the classes like?</summary><p>Small groups led by Becky, at your own level. Gym Membership includes one a week; Gym Plus is unlimited.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© Ryfields Gym</span><span><a href="/home/">Home</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></footer>
+
+<div class="sticky" id="sticky"><a class="btn lime" href="#choose" data-open="join" id="stickyBtn">Join now <span>→</span></a></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<script src="/join/join.js"></script>
+</body>
+</html>

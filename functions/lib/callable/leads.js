@@ -7,7 +7,7 @@ import { DEFAULT_OFFER, FOLLOW_UP_STEPS, leadEmailHtml, leadEmailText, leadMessa
 import { smsText } from '../shared/leadSms.js';
 import { leadJoinRef } from '../shared/trialEligibility.js';
 import { parseLeadFile } from '../shared/leadImport.js';
-import { CALL_OUTCOMES, callOutcomeUpdate } from '../shared/leadCalls.js';
+import { CALL_OUTCOMES, callOutcomeUpdate, londonDayStart } from '../shared/leadCalls.js';
 import { LEAD_STATUSES, saveLead, syncJoinedLeads } from '../shared/leads.js';
 // Reads and writes go through here rather than the browser, so the leads
 // collection stays closed to the client and firestore.rules needs no change.
@@ -22,9 +22,10 @@ export const listLeads = onCall({ enforceAppCheck: true }, async (request) => {
             whatsapp: doc.get('whatsapp') || null, goal: doc.get('goal') || '', source: doc.get('source') || '', campaign: doc.get('campaign') || '', adName: doc.get('adName') || '',
             status: doc.get('status') || 'new', notes: doc.get('notes') || [], optedOut: doc.get('optedOut') === true, repeatEnquiries: Number(doc.get('repeatEnquiries') || 0),
             nextCallAt: ms(doc.get('nextCallAt')), trialEndsAt: ms(doc.get('trialEndsAt')), lastCalledAt: ms(doc.get('lastCalledAt')), callAttempts: Number(doc.get('callAttempts') || 0),
-            keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''),
+            keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''), area: String(doc.get('area') || ''), nearby: typeof doc.get('nearby') === 'boolean' ? doc.get('nearby') : null,
             joinRef: leadJoinRef(doc.id, doc.get('unsubscribeToken')), joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
             alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
+            visitAt: ms(doc.get('visitAt')),
         })),
     };
 });
@@ -45,13 +46,15 @@ export const addLead = onCall({ enforceAppCheck: true }, async (request) => {
 const updateSchema = z.object({
     id: z.string().min(1).max(100), status: z.enum(LEAD_STATUSES).optional(),
     note: z.string().trim().max(500).optional(), optedOut: z.boolean().optional(),
+    // When the look round is booked for (milliseconds). Null clears it.
+    visitAt: z.number().int().min(1e12).max(4e12).nullable().optional(),
 });
 export const updateLead = onCall({ enforceAppCheck: true }, async (request) => {
     requireLeadsAccess(request);
     const parsed = updateSchema.safeParse(request.data);
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'That update is not valid.');
-    const { id, status, note, optedOut } = parsed.data;
+    const { id, status, note, optedOut, visitAt } = parsed.data;
     const ref = getFirestore().collection('leads').doc(id), snapshot = await ref.get();
     if (!snapshot.exists)
         throw new HttpsError('not-found', 'That lead no longer exists.');
@@ -69,8 +72,20 @@ export const updateLead = onCall({ enforceAppCheck: true }, async (request) => {
     }
     if (typeof optedOut === 'boolean')
         update.optedOut = optedOut;
+    const by = String(request.auth.token.email || request.auth.uid), entries = [];
+    if (visitAt === null)
+        update.visitAt = FieldValue.delete();
+    if (typeof visitAt === 'number') {
+        update.visitAt = Timestamp.fromMillis(visitAt);
+        // Ask how it went the day after the visit.
+        update.nextCallAt = Timestamp.fromMillis(londonDayStart(visitAt, 1));
+        const when = new Date(visitAt).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+        entries.push({ at: Date.now() + 1, by, text: `Look round booked for ${when}.` });
+    }
     if (note)
-        update.notes = FieldValue.arrayUnion({ at: Date.now(), by: String(request.auth.token.email || request.auth.uid), text: note });
+        entries.push({ at: Date.now(), by, text: note });
+    if (entries.length)
+        update.notes = FieldValue.arrayUnion(...entries);
     await ref.update(update);
     return { ok: true };
 });
@@ -81,16 +96,22 @@ export const getLeadSettings = onCall({ enforceAppCheck: true }, async (request)
     const snapshot = await settingsRef().get();
     const offer = String(snapshot.get('offer') || DEFAULT_OFFER);
     const smsReady = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
-    const texts = Array.from({ length: FOLLOW_UP_STEPS }, (_, step) => smsText(step, { firstName: 'Sam', offer, joinUrl: 'https://app.ryfieldsgym.com/register' }));
-    return { enabled: snapshot.get('enabled') === true, offer, smsReady, texts };
+    const texts = Array.from({ length: FOLLOW_UP_STEPS }, (_, step) => smsText(step, { firstName: 'Sam', offer, joinUrl: 'https://app.ryfieldsgym.com/join/' }));
+    const retention = await getFirestore().collection('systemConfig').doc('retention').get();
+    return { enabled: snapshot.get('enabled') === true, offer, smsReady, texts, retention: retention.get('enabled') === true };
 });
-const settingsSchema = z.object({ enabled: z.boolean().optional(), offer: z.string().trim().min(3).max(80).optional() });
+const settingsSchema = z.object({ enabled: z.boolean().optional(), offer: z.string().trim().min(3).max(80).optional(), retention: z.boolean().optional() });
 export const setLeadSettings = onCall({ enforceAppCheck: true }, async (request) => {
     requireAdmin(request);
     const parsed = settingsSchema.safeParse(request.data);
     if (!parsed.success)
         throw new HttpsError('invalid-argument', 'That setting is not valid.');
-    await settingsRef().set({ ...parsed.data, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth.uid }, { merge: true });
+    const { retention, ...leadSettings } = parsed.data;
+    // The member check-in emails (gone quiet, milestones, one month in) have their own switch.
+    if (typeof retention === 'boolean')
+        await getFirestore().collection('systemConfig').doc('retention').set({ enabled: retention, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth.uid }, { merge: true });
+    if (Object.keys(leadSettings).length)
+        await settingsRef().set({ ...leadSettings, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth.uid }, { merge: true });
     return { ok: true };
 });
 // Emails all four follow-ups to the admin's own address, so the wording can be
@@ -105,7 +126,7 @@ export const previewLeadEmails = onCall({ enforceAppCheck: true }, async (reques
         throw new HttpsError('failed-precondition', 'Email sending is not set up.');
     const offer = String((await settingsRef().get()).get('offer') || DEFAULT_OFFER);
     for (let step = 0; step < FOLLOW_UP_STEPS; step++) {
-        const message = leadMessage(step, { firstName: 'Sam', goal: 'Build strength', offer, joinUrl: 'https://app.ryfieldsgym.com/register' });
+        const message = leadMessage(step, { firstName: 'Sam', goal: 'Build strength', offer, joinUrl: 'https://app.ryfieldsgym.com/join/' });
         const link = 'https://app.ryfieldsgym.com/';
         await sendEmail({ to, from, apiKey, subject: `[Preview ${step + 1} of ${FOLLOW_UP_STEPS}] ${message.subject}`, text: leadEmailText(message.text, link), html: leadEmailHtml(message.text, link) });
     }
@@ -145,6 +166,10 @@ export const logCall = onCall({ enforceAppCheck: true }, async (request) => {
     const ref = getFirestore().collection('leads').doc(parsed.data.id), snapshot = await ref.get();
     if (!snapshot.exists)
         throw new HttpsError('not-found', 'That lead no longer exists.');
+    // The same "no answer" tapped again within a couple of minutes is a double tap, not another call.
+    const lastCalled = ms(snapshot.get('lastCalledAt'));
+    if (parsed.data.outcome === 'no_answer' && lastCalled && Date.now() - lastCalled < 120000)
+        return { ok: true, duplicate: true, note: 'Already logged a moment ago.' };
     const result = callOutcomeUpdate({ status: String(snapshot.get('status') || 'new'), callAttempts: Number(snapshot.get('callAttempts') || 0) }, parsed.data.outcome, parsed.data.days ?? 1, Date.now());
     const by = String(request.auth.token.email || request.auth.uid);
     await ref.update({
@@ -153,5 +178,5 @@ export const logCall = onCall({ enforceAppCheck: true }, async (request) => {
         nextCallAt: result.nextCallAt === null ? null : Timestamp.fromMillis(result.nextCallAt), callAttempts: result.callAttempts,
         lastCalledAt: FieldValue.serverTimestamp(), notes: FieldValue.arrayUnion({ at: Date.now(), by, text: result.note }), updatedAt: FieldValue.serverTimestamp(),
     });
-    return { ok: true };
+    return { ok: true, note: result.note };
 });

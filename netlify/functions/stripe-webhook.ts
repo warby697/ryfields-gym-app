@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { billingEmail, queueEmail } from '../../functions/lib/shared/emailOutbox.js'
+import { completeJoin } from '../../functions/lib/shared/publicJoin.js'
+import { completeDropIn } from '../../functions/lib/shared/dropIn.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore,Timestamp, type Firestore } from 'firebase-admin/firestore'
 
@@ -59,6 +61,20 @@ async function processEvent(db: Firestore, event: StripeEvent) {
   const obj = event.data.object
   const customerId = typeof obj.customer === 'string' ? obj.customer : undefined
   const metadata=(obj.metadata||{}) as Record<string,string>,metadataMemberId=metadata.member_id
+  // Someone joining on the public join page: there is no member yet, so it is made here.
+  if(metadata.kind==='join_page'){
+    if((event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded')&&obj.payment_status==='paid'&&metadata.join_id)
+      await completeJoin(db,metadata.join_id,obj as never,{base:process.env.APP_BASE_URL||'https://app.ryfieldsgym.com',stripeKey:process.env.STRIPE_SECRET_KEY?.trim()})
+    await eventRef.set({provider:'stripe',type:event.type,objectId:obj.id||null,processingStatus:'processed',processedAt:FieldValue.serverTimestamp(),receivedAt:FieldValue.serverTimestamp(),note:'Join page.'},{merge:true})
+    return
+  }
+  // A £5 drop-in from the classes page: no member, the booking goes on the register.
+  if(metadata.kind==='drop_in'){
+    if((event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded')&&obj.payment_status==='paid'&&metadata.drop_in_id&&String(obj.id||'').startsWith('cs_'))
+      await completeDropIn(db,metadata.drop_in_id,obj as never,{base:process.env.APP_BASE_URL||'https://app.ryfieldsgym.com'})
+    await eventRef.set({provider:'stripe',type:event.type,objectId:obj.id||null,processingStatus:'processed',processedAt:FieldValue.serverTimestamp(),receivedAt:FieldValue.serverTimestamp(),note:'Class drop-in.'},{merge:true})
+    return
+  }
   let member = metadataMemberId?await db.collection('members').doc(metadataMemberId).get():await findMember(db, customerId)
   const linkedPaymentIntent=typeof obj.payment_intent==='string'?obj.payment_intent:''
   if(!member&&linkedPaymentIntent){const linked=await db.collection('payments').where('providerPaymentId','==',linkedPaymentIntent).limit(1).get(),linkedMemberId=String(linked.docs[0]?.get('memberId')||'');if(linkedMemberId)member=await db.collection('members').doc(linkedMemberId).get()}

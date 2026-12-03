@@ -1,21 +1,23 @@
 import { DEFAULT_OFFER } from './leadMessages.js';
 // The text-message side of the lead follow-ups, sent through Twilio.
 //
-// Someone with an email gets a text on the first and third steps (straight away
-// and day 5); the emails carry the rest. Someone with only a mobile number gets
-// a text at every step. Every text says "Reply STOP to opt out": Twilio blocks
-// further texts to anyone who does, and we treat that as an opt-out too.
-export const SMS_STEPS_WHEN_EMAIL_TOO = [0, 2];
+// The first text goes the moment the lead arrives from the advert: people who
+// hear back within minutes are far more likely to pick up and join. Someone with
+// an email gets texts on the first two steps (straight away and the next day);
+// the emails carry the rest. Someone with only a mobile number gets a text at
+// every step. Every text says "Reply STOP to opt out": Twilio blocks further
+// texts to anyone who does, and we treat that as an opt-out too.
+export const SMS_STEPS_WHEN_EMAIL_TOO = [0, 1];
 export function smsText(step, input) {
     const name = input.firstName.trim() || 'there';
     const offer = input.offer.trim() || DEFAULT_OFFER;
-    const link = input.joinUrl ? ` Start it here: ${input.joinUrl}` : '';
+    const link = input.joinUrl ? ` ${input.joinUrl}` : '';
     const stop = ' Reply STOP to opt out.';
     switch (step) {
-        case 0: return `Hi ${name}, it's Paul at Ryfields Gym. Thanks for your interest! Try our quiet, friendly gym for ${offer}, nothing to pay.${link}${stop}`;
-        case 1: return `Hi ${name}, Paul at Ryfields Gym again. Still keen? ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is there whenever you want it, no pressure.${link}${stop}`;
-        case 2: return `Hi ${name}, Paul at Ryfields Gym. We'd still love to see you for ${offer}. Ask us anything about classes or what to expect.${link}${stop}`;
-        default: return `Hi ${name}, last message from Ryfields Gym. ${offer.charAt(0).toUpperCase()}${offer.slice(1)} is still yours if you want it.${link}${stop}`;
+        case 0: return `Hi ${name}, it's Paul at Ryfields Gym. Thanks for asking! It's ${offer}. Join now, book a look round, or tell us it's not for you, all here:${link}${stop}`;
+        case 1: return `Hi ${name}, Paul at Ryfields Gym. Fancy seeing the gym first? Pick a look-round time here:${link} Or just reply with any question.${stop}`;
+        case 2: return `Hi ${name}, Paul at Ryfields Gym. Still ${offer}. Small, quiet, no long contract.${link}${stop}`;
+        default: return `Hi ${name}, last message from Ryfields Gym. If now's not the time, no worries.${link}${stop}`;
     }
 }
 export class SmsOptedOut extends Error {
@@ -36,4 +38,10 @@ export function twilioSender(config) {
             throw new SmsOptedOut('They replied STOP');
         throw new Error(`Twilio ${response.status}: ${detail.message || 'send failed'}`);
     };
+}
+// The text and email senders, built from the site's settings. Shared by the
+// ten-minute follow-up run and the instant first message from the advert.
+export function smsSenderFromEnv(env) {
+    const sid = env.TWILIO_ACCOUNT_SID?.trim(), token = env.TWILIO_AUTH_TOKEN?.trim(), sender = env.TWILIO_FROM?.trim();
+    return sid && token && sender ? twilioSender({ accountSid: sid, authToken: token, from: sender }) : undefined;
 }

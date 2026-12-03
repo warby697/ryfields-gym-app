@@ -21,13 +21,23 @@ export const KEEN_QUESTION = /keen|how_soon|ready_to_start|get_started/;
 export const TIME_QUESTION = /best_time|time_to_call|call_you|when.*call/;
 export function keenFromAnswer(answer) {
     const text = answer.toLowerCase().replace(/_/g, ' ');
-    if (/this week|very keen|right away|straight away|asap|as soon as/.test(text))
+    if (/right now|this week|very keen|right away|straight away|asap|as soon as|today/.test(text))
         return 'hot';
-    if (/month|soon|fairly|quite|few weeks/.test(text))
+    if (/new year|january|month|soon|fairly|quite|few weeks/.test(text))
         return 'warm';
     if (/look|browsing|not sure|maybe|just|curious|thinking/.test(text))
         return 'cold';
     return '';
+}
+// "Where do you live?" Near enough to come three times a week is what matters.
+export const AREA_QUESTION = /where_do_you_live|which_area|your_area|how_far|distance|live_near/;
+export function nearbyFromAnswer(answer) {
+    const text = answer.toLowerCase().replace(/_/g, ' ');
+    if (/further|outside|over \d|more than|far|not local/.test(text))
+        return false;
+    if (/orford|ryfields|wa2|walk|under|within|nearby|close|local|warrington/.test(text))
+        return true;
+    return null;
 }
 // Meta sends answers as [{name, values}]. Names are the field keys on the form,
 // so be forgiving: the standard ones first, then anything else is "the goal".
@@ -46,11 +56,14 @@ export function parseMetaFields(fieldData) {
         lastName = lastName || rest.join(' ');
     }
     const keenKey = [...answers.keys()].find(key => KEEN_QUESTION.test(key)), timeKey = [...answers.keys()].find(key => TIME_QUESTION.test(key));
-    const known = new Set(['first_name', 'last_name', 'full_name', 'email', 'phone_number', 'phone', 'city', 'zip_code', 'post_code', keenKey, timeKey]);
+    const areaKey = [...answers.keys()].find(key => AREA_QUESTION.test(key));
+    const known = new Set(['first_name', 'last_name', 'full_name', 'email', 'phone_number', 'phone', 'city', 'zip_code', 'post_code', keenKey, timeKey, areaKey]);
+    const area = areaKey ? (answers.get(areaKey) || '').replace(/_/g, ' ') : '';
     const goal = [...answers.entries()].filter(([key]) => !known.has(key)).map(([, value]) => value.replace(/_/g, ' ')).join(', ');
     return {
         keenness: keenKey ? keenFromAnswer(answers.get(keenKey) || '') : '',
         bestTime: timeKey ? (answers.get(timeKey) || '').replace(/_/g, ' ') : '',
+        area, nearby: area ? nearbyFromAnswer(area) : null,
         firstName: titleCase(firstName), lastName: titleCase(lastName),
         email: (answers.get('email') || '').toLowerCase(),
         phone: answers.get('phone_number') || answers.get('phone') || '',
@@ -81,7 +94,7 @@ export async function saveLead(db, input) {
     const member = lookups[2]?.docs[0];
     const doc = {
         firstName: input.firstName.trim(), lastName: String(input.lastName || '').trim(), email, phone: String(input.phone || '').trim(), whatsapp,
-        goal: String(input.goal || '').trim(), keenness: input.keenness || '', bestTime: String(input.bestTime || '').trim(), source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
+        goal: String(input.goal || '').trim(), keenness: input.keenness || '', bestTime: String(input.bestTime || '').trim(), area: String(input.area || '').trim(), nearby: input.nearby ?? null, source: input.source, campaign: input.campaign || '', adName: input.adName || '', formName: input.formName || '',
         status: 'new', notes: [], optedOut: false, repeatEnquiries: 0,
         alreadyMemberId: member?.id || null, createdBy: input.createdBy || null,
         unsubscribeToken: randomBytes(16).toString('hex'),

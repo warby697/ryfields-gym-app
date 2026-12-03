@@ -25,7 +25,7 @@ export const listLeads = onCall({ enforceAppCheck: true }, async request => {
       whatsapp: doc.get('whatsapp') || null, goal: doc.get('goal') || '', source: doc.get('source') || '', campaign: doc.get('campaign') || '', adName: doc.get('adName') || '',
       status: doc.get('status') || 'new', notes: doc.get('notes') || [], optedOut: doc.get('optedOut') === true, repeatEnquiries: Number(doc.get('repeatEnquiries') || 0),
       nextCallAt: ms(doc.get('nextCallAt')), trialEndsAt: ms(doc.get('trialEndsAt')), lastCalledAt: ms(doc.get('lastCalledAt')), callAttempts: Number(doc.get('callAttempts') || 0),
-      keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''),
+      keenness: String(doc.get('keenness') || ''), bestTime: String(doc.get('bestTime') || ''), area: String(doc.get('area') || ''), nearby: typeof doc.get('nearby') === 'boolean' ? doc.get('nearby') : null,
       joinRef: leadJoinRef(doc.id, doc.get('unsubscribeToken')), joinedMemberNumber: doc.get('joinedMemberNumber') || null, followUpStep: Number(doc.get('followUpStep') || 0), followUpFailures: Number(doc.get('followUpFailures') || 0),
       alreadyMemberId: doc.get('alreadyMemberId') || null, createdAt: ms(doc.get('createdAt')), lastContactedAt: ms(doc.get('lastContactedAt')),
       visitAt: ms(doc.get('visitAt')),
@@ -90,16 +90,20 @@ export const getLeadSettings = onCall({ enforceAppCheck: true }, async request =
   const snapshot = await settingsRef().get()
   const offer = String(snapshot.get('offer') || DEFAULT_OFFER)
   const smsReady = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM)
-  const texts = Array.from({ length: FOLLOW_UP_STEPS }, (_, step) => smsText(step, { firstName: 'Sam', offer, joinUrl: 'https://app.ryfieldsgym.com/register' }))
-  return { enabled: snapshot.get('enabled') === true, offer, smsReady, texts }
+  const texts = Array.from({ length: FOLLOW_UP_STEPS }, (_, step) => smsText(step, { firstName: 'Sam', offer, joinUrl: 'https://app.ryfieldsgym.com/join/' }))
+  const retention = await getFirestore().collection('systemConfig').doc('retention').get()
+  return { enabled: snapshot.get('enabled') === true, offer, smsReady, texts, retention: retention.get('enabled') === true }
 })
 
-const settingsSchema = z.object({ enabled: z.boolean().optional(), offer: z.string().trim().min(3).max(80).optional() })
+const settingsSchema = z.object({ enabled: z.boolean().optional(), offer: z.string().trim().min(3).max(80).optional(), retention: z.boolean().optional() })
 export const setLeadSettings = onCall({ enforceAppCheck: true }, async request => {
   requireAdmin(request)
   const parsed = settingsSchema.safeParse(request.data)
   if (!parsed.success) throw new HttpsError('invalid-argument', 'That setting is not valid.')
-  await settingsRef().set({ ...parsed.data, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid }, { merge: true })
+  const { retention, ...leadSettings } = parsed.data
+  // The member check-in emails (gone quiet, milestones, one month in) have their own switch.
+  if (typeof retention === 'boolean') await getFirestore().collection('systemConfig').doc('retention').set({ enabled: retention, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid }, { merge: true })
+  if (Object.keys(leadSettings).length) await settingsRef().set({ ...leadSettings, updatedAt: FieldValue.serverTimestamp(), updatedBy: request.auth!.uid }, { merge: true })
   return { ok: true }
 })
 
@@ -113,7 +117,7 @@ export const previewLeadEmails = onCall({ enforceAppCheck: true }, async request
   if (!apiKey || !from) throw new HttpsError('failed-precondition', 'Email sending is not set up.')
   const offer = String((await settingsRef().get()).get('offer') || DEFAULT_OFFER)
   for (let step = 0; step < FOLLOW_UP_STEPS; step++) {
-    const message = leadMessage(step, { firstName: 'Sam', goal: 'Build strength', offer, joinUrl: 'https://app.ryfieldsgym.com/register' })
+    const message = leadMessage(step, { firstName: 'Sam', goal: 'Build strength', offer, joinUrl: 'https://app.ryfieldsgym.com/join/' })
     const link = 'https://app.ryfieldsgym.com/'
     await sendEmail({ to, from, apiKey, subject: `[Preview ${step + 1} of ${FOLLOW_UP_STEPS}] ${message.subject}`, text: leadEmailText(message.text, link), html: leadEmailHtml(message.text, link) })
   }

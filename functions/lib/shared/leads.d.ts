@@ -6,12 +6,16 @@ export type Keenness = 'hot' | 'warm' | 'cold' | '';
 export declare const KEEN_QUESTION: RegExp;
 export declare const TIME_QUESTION: RegExp;
 export declare function keenFromAnswer(answer: string): Keenness;
+export declare const AREA_QUESTION: RegExp;
+export declare function nearbyFromAnswer(answer: string): boolean | null;
 export declare function parseMetaFields(fieldData: Array<{
     name?: string;
     values?: string[];
 }>): {
     keenness: Keenness;
     bestTime: string;
+    area: string;
+    nearby: boolean | null;
     firstName: string;
     lastName: string;
     email: string;
@@ -24,7 +28,7 @@ export type NewLead = {
     email?: string;
     phone?: string;
     goal?: string;
-    source: 'meta' | 'manual';
+    source: 'meta' | 'manual' | 'website';
     campaign?: string;
     adName?: string;
     formName?: string;
@@ -32,6 +36,8 @@ export type NewLead = {
     createdBy?: string;
     keenness?: Keenness;
     bestTime?: string;
+    area?: string;
+    nearby?: boolean | null;
     imported?: boolean;
     createdAtMs?: number | null;
 };

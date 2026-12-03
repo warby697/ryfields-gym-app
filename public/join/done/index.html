@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Ryfields Gym</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07140A">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--green:#15451C;--green-deep:#0C2E12;--lime:#A9CF3A;--ink:#212121;--muted:#55615a;--line:#D9E3D6;--mist:#F2F6F0;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif;--cut:0 16px;--cut-lg:0 32px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--green);color:#fff;font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}
+h1,h2{font-family:var(--display);font-style:italic;font-weight:900;letter-spacing:-.02em;line-height:1.02;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(28px,6vw,64px) 16px}
+.brand{font-family:var(--display);font-style:italic;font-weight:800;font-size:20px;text-decoration:none;display:inline-block;margin-bottom:clamp(28px,6vw,56px)}
+h1{font-size:clamp(46px,9vw,84px)}
+h1 em{color:var(--lime)}
+.lede{font-size:19px;color:rgba(255,255,255,.9);margin:18px 0 0;max-width:48ch}
+.card{background:#fff;color:var(--ink);border-radius:var(--cut-lg);padding:clamp(22px,4vw,34px);margin-top:28px}
+.card h2{font-size:28px;color:var(--green)}
+ol{margin:16px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+ol li{counter-increment:s;display:grid;grid-template-columns:38px 1fr;gap:14px;align-items:start}
+ol li::before{content:counter(s);font-family:var(--display);font-style:italic;font-weight:900;background:var(--lime);color:var(--green-deep);width:38px;height:38px;display:grid;place-items:center;border-radius:0 12px}
+ol li b{display:block;color:var(--green)}
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-style:italic;font-weight:800;font-size:17px;text-decoration:none;padding:15px 24px;border-radius:var(--cut);background:var(--green);color:#fff;margin-top:22px}
+.muted{color:var(--muted);font-size:15px;margin-top:14px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.facts div{background:var(--mist);border-radius:var(--cut);padding:14px 16px}
+.facts b{display:block;font-family:var(--display);font-style:italic;font-weight:800;color:var(--green);font-size:20px}
+.facts span{font-size:14px;color:var(--muted)}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid rgba(255,255,255,.3);border-top-color:var(--lime);border-radius:50%;animation:s 1s linear infinite;vertical-align:-4px;margin-right:10px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+[hidden]{display:none!important}
+/* After Dark */
+body{background:#07140A;color:#EDF3EA}
+.card{background:#0F2414;color:#EDF3EA;border:1px solid rgba(255,255,255,.14)}
+.card h2,ol li b{color:#fff}
+.btn{background:var(--lime);color:#07140A}
+.muted{color:#A3B5A4}
+.facts div{background:#0F2414;border:1px solid rgba(255,255,255,.14)}
+.facts b{color:var(--lime)}
+.facts span{color:#A3B5A4}
+@media (max-width:480px){.facts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="brand" href="/home/">Ryfields Gym</a>
+
+  <div id="wait"><h1><span class="spin" aria-hidden="true"></span>One moment…</h1><p class="lede">Checking your payment.</p></div>
+
+  <div id="done" hidden>
+    <h1>You’re in, <em id="name">welcome</em>.</h1>
+    <p class="lede" id="lede">Your membership is live. You can start training today.</p>
+    <div class="facts">
+      <div><b id="plan">Membership</b><span>your plan</span></div>
+      <div><b id="number">Member</b><span>your member number</span></div>
+    </div>
+    <div class="card">
+      <h2>How to get through the door</h2>
+      <ol>
+        <li><span><b>Get the app</b>On your phone, open app.ryfieldsgym.com and create an account with <strong id="email">the email you just used</strong>. When it asks, tap <strong>I’m already a member</strong>.</span></li>
+        <li><span><b>Add it to your home screen</b>So it is one tap away at the door.</span></li>
+        <li><span><b>Scan in</b>Scan the code at the door with the app. Open 6am to 8pm, every day.</span></li>
+      </ol>
+      <a class="btn" href="/register">Get the app now →</a>
+      <p class="muted">We have emailed you all of this too. Any questions, ring or text Paul on <a href="tel:07868306736">07868 306736</a>.</p>
+    </div>
+  </div>
+
+  <div id="problem" hidden>
+    <h1>Nearly there</h1>
+    <p class="lede" id="problemText">We could not confirm your payment just yet. If you paid, it will sort itself out in a minute: refresh this page. Otherwise ring 07868 306736.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search), jr = p.get('jr') || '', t = p.get('t') || '', session = p.get('session_id') || ''
+  var $ = function (id) { return document.getElementById(id) }
+  function show(id) { ['wait', 'done', 'problem'].forEach(function (x) { $(x).hidden = x !== id }) }
+  function call(tries) {
+    return fetch('/.netlify/functions/join-api?action=confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jr: jr, t: t, session: session }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'error'); return j }) })
+      .then(function (s) {
+        if (s.blocked) { $('problemText').textContent = 'We cannot set that up online. Please have a word with Paul or Becky at the gym.'; return show('problem') }
+        if (!s.paid) { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 2500) }).then(function () { return call(tries - 1) }); return show('problem') }
+        $('name').textContent = s.firstName || 'welcome'
+        $('plan').textContent = s.plan || 'Membership'
+        $('number').textContent = s.memberNumber || 'On its way'
+        if (s.email) $('email').textContent = s.email
+        $('lede').textContent = s.firstPayment
+          ? 'Your membership is live, so you can start training today. Your card is billed ' + s.amount + ' a ' + (s.interval === 'annual' ? 'year' : 'month') + ' from ' + s.firstPayment + '.'
+          : 'Your membership is live. You can start training today.'
+        show('done')
+      })
+      .catch(function () { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 2500) }).then(function () { return call(tries - 1) }); show('problem') })
+  }
+  if (!jr || !t) show('problem'); else call(4)
+})()
+</script>
+</body>
+</html>

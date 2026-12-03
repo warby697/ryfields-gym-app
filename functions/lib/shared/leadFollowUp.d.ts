@@ -30,6 +30,7 @@ export declare function runLeadFollowUps(db: Firestore, deps: {
     baseUrl: string;
     send: Send;
     sendSms?: SendSms;
+    onlyLeadId?: string;
 }): Promise<{
     enabled: boolean;
     sent: number;

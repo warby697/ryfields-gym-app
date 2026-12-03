@@ -20,6 +20,8 @@ export declare const listLeads: import("firebase-functions/v2/https").CallableFu
         callAttempts: number;
         keenness: string;
         bestTime: string;
+        area: string;
+        nearby: any;
         joinRef: string;
         joinedMemberNumber: any;
         followUpStep: number;
@@ -27,6 +29,7 @@ export declare const listLeads: import("firebase-functions/v2/https").CallableFu
         alreadyMemberId: any;
         createdAt: number | null;
         lastContactedAt: number | null;
+        visitAt: number | null;
     }[];
 }>, unknown>;
 export declare const addLead: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
@@ -41,6 +44,7 @@ export declare const getLeadSettings: import("firebase-functions/v2/https").Call
     offer: string;
     smsReady: boolean;
     texts: string[];
+    retention: boolean;
 }>, unknown>;
 export declare const setLeadSettings: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
@@ -55,4 +59,10 @@ export declare const importLeads: import("firebase-functions/v2/https").Callable
 }>, unknown>;
 export declare const logCall: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     ok: boolean;
+    duplicate: boolean;
+    note: string;
+} | {
+    ok: boolean;
+    note: string;
+    duplicate?: undefined;
 }>, unknown>;

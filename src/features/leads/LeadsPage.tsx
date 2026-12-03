@@ -15,7 +15,7 @@ type Lead = {
   notes: Array<{ at: number; by: string; text: string }>; optedOut: boolean; repeatEnquiries: number
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
-  keenness: '' | 'hot' | 'warm' | 'cold'; bestTime: string
+  keenness: '' | 'hot' | 'warm' | 'cold'; bestTime: string; area?: string; nearby?: boolean | null
   joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number; visitAt: number | null
 }
 type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
@@ -42,7 +42,8 @@ const ago = (at: number | null) => {
 // Whoever's time has come: open, not asked to stop, next call date passed. Same rule the backend uses.
 const isDue = (lead: Lead, now: number) => Boolean(lead.nextCallAt) && (lead.nextCallAt as number) <= now && !['joined', 'lost'].includes(lead.status) && !lead.optedOut
 // The keenest go first, people just having a look last; within each group, whoever has waited longest.
-const keenRank = (lead: Lead) => ({ hot: 0, warm: 1, '': 2, cold: 3 }[lead.keenness] ?? 2)
+// Someone who lives a fair way off drops one place: they rarely keep coming.
+const keenRank = (lead: Lead) => ({ hot: 0, warm: 1, '': 2, cold: 3 }[lead.keenness] ?? 2) + (lead.nearby === false ? 1 : 0)
 const KEEN_LABEL: Record<string, string> = { hot: 'Very keen: wants to start this week', warm: 'Keen: within the next month', cold: 'Just having a look' }
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 // One line telling the caller why this person is on the list and what to say.
@@ -51,7 +52,7 @@ function callReason(lead: Lead, now: number): string {
   if (lead.status === 'booked') return 'Booked in for a visit. Ask how it went.'
   if (lead.status === 'contacted') return 'You agreed to call them back.'
   if (lead.callAttempts > 0) return `Tried ${lead.callAttempts} time${lead.callAttempts === 1 ? '' : 's'} already with no answer. Try again.`
-  return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are looking for, and offer the free week.`
+  return `New enquiry ${ago(lead.createdAt)}. Say hello, ask what they are after, and get a look round booked or send the join link.`
 }
 const hello = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym.\n\nThanks for your interest in joining us.\n\nWhen's a good time to pop in and have a look round?\n\nOr would you prefer a quick call?`
 // Where this person is on the way from enquiry to member, and what to do next.
@@ -75,7 +76,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const toInput = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's the link to start your free week whenever you're ready: ${window.location.origin}/register?lead=${encodeURIComponent(lead.joinRef)}`
+const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's everything in one place, prices and opening hours too. You can join, or book a time to come and see it: ${window.location.origin}/join/?r=${encodeURIComponent(lead.joinRef)}`
 
 // A laptop-sized screen gets the board; a phone keeps the list.
 function useWide(px = 1100) {
@@ -104,7 +105,7 @@ export function LeadsPage() {
   const [note, setNote] = useState<Record<string, string>>({})
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', goal: '' })
-  const [auto, setAuto] = useState<{ enabled: boolean; offer: string; smsReady: boolean; texts: string[] } | null>(null)
+  const [auto, setAuto] = useState<{ enabled: boolean; offer: string; smsReady: boolean; texts: string[]; retention?: boolean } | null>(null)
   const [offer, setOffer] = useState('')
   const [autoMessage, setAutoMessage] = useState('')
   const [importNote, setImportNote] = useState('')
@@ -141,16 +142,16 @@ export function LeadsPage() {
   }, [])
   useEffect(() => {
     if (role !== 'admin') return
-    httpsCallable<Record<string, never>, { enabled: boolean; offer: string; smsReady: boolean; texts: string[] }>(functions, 'getLeadSettings')({})
+    httpsCallable<Record<string, never>, { enabled: boolean; offer: string; smsReady: boolean; texts: string[]; retention?: boolean }>(functions, 'getLeadSettings')({})
       .then(({ data }) => { setAuto(data); setOffer(data.offer) }).catch(() => setAuto(null))
   }, [role])
 
-  async function saveAuto(change: { enabled?: boolean; offer?: string }) {
+  async function saveAuto(change: { enabled?: boolean; offer?: string; retention?: boolean }) {
     setSaving('auto'); setError(''); setAutoMessage('')
     try {
       await httpsCallable(functions, 'setLeadSettings')(change)
       setAuto(current => current ? { ...current, ...change } : current)
-      setAutoMessage(change.enabled === true ? 'Automatic emails are on.' : change.enabled === false ? 'Automatic emails are off.' : 'Offer saved.')
+      setAutoMessage(change.retention === true ? 'Member check-in emails are on.' : change.retention === false ? 'Member check-in emails are off.' : change.enabled === true ? 'Automatic emails are on.' : change.enabled === false ? 'Automatic emails are off.' : 'Offer saved.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That setting could not be saved.')
     } finally { setSaving('') }
@@ -254,7 +255,7 @@ export function LeadsPage() {
     <div className="leads-auto-head">
       <div>
         <h2>Automatic follow-ups</h2>
-        <p className="field-hint">Each new lead gets 4 emails: straight away, then after 2, 5 and 7 days. Leads with a UK mobile also get a text at the start and on day 5 (every step if there is no email). They stop as soon as you mark the lead as Contacted or anything further on.</p>
+        <p className="field-hint">Each new lead gets 4 emails: within a minute of the advert, then the next day, day 3 and day 7. Leads with a UK mobile also get a text straight away and the next day (every step if there is no email). Every message links to the join page. They stop as soon as you mark the lead as Contacted or anything further on.</p>
       </div>
       <span className={auto.enabled ? 'fam-pill ok' : 'fam-pill wait'}>{auto.enabled ? 'On' : 'Off'}</span>
     </div>
@@ -291,7 +292,7 @@ export function LeadsPage() {
       <div className="lead-who">
         <strong>{lead.firstName} {lead.lastName}</strong>
         <span className="fam-fact">{lead.source === 'meta' ? 'Facebook/Instagram' : 'added by hand'}{lead.createdAt ? `, ${ago(lead.createdAt)}` : ''}</span>
-        {lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
+        {lead.nearby === false && <span className="fam-pill">Lives a fair way off{lead.area ? `: ${lead.area}` : ''}</span>}{lead.keenness && <span className={lead.keenness === 'hot' ? 'fam-pill ok' : lead.keenness === 'cold' ? 'fam-pill' : 'fam-pill wait'}>{KEEN_LABEL[lead.keenness]}</span>}
         {lead.status === 'joined' && lead.joinedMemberNumber && <span className="fam-pill ok">joined as {lead.joinedMemberNumber}</span>}
         {lead.status === 'booked' && <span className={lead.visitAt ? 'fam-pill ok' : 'fam-pill wait'}>{lead.visitAt ? `Booked for ${visitLabel(lead.visitAt)}` : 'Booked, no time set'}</span>}
         {lead.followUpStep > 0 && <span className="fam-pill ok">auto messages sent {lead.followUpStep} of 4</span>}

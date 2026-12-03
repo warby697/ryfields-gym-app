@@ -43,6 +43,28 @@ export default async (req: Request) => {
     })
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
 
+  // ?format=json feeds the website's classes page (/home/classes/): the same month of
+  // classes, plus the weekly classes with their descriptions.
+  if (new URL(req.url).searchParams.get('format') === 'json') {
+    const templates = await db.collection('classTemplates').where('active', '==', true).get()
+    const weekly = templates.docs.map(t => ({
+      name: String(t.get('name') || ''), description: String(t.get('description') || ''),
+      day: Number(t.get('dayOfWeek')), time: String(t.get('startTime') || ''), minutes: Number(t.get('durationMinutes') || 0),
+      location: String(t.get('location') || 'Ryfields Gym'), instructor: String((t.get('instructorNames') || [])[0] || ''),
+    })).sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7) || a.time.localeCompare(b.time))
+    const bookBase = base
+    return new Response(JSON.stringify({
+      weekly,
+      dropInMinor: 500,
+      sessions: sessions.map(s => ({
+        id: s.id, at: s.startsAt.getTime(), name: s.name, location: s.location, instructor: s.instructor, spaces: s.spaces, cancelled: s.cancelled, ticketed: s.ticketed,
+        // Members book with credits in the app; everyone else can pay £5 on the page.
+        member: s.cancelled ? null : `${bookBase}/classes?session=${encodeURIComponent(s.id)}`,
+        book: s.cancelled ? null : s.ticketed && s.eventId ? `${bookBase}/?event=${encodeURIComponent(s.eventId)}` : `${bookBase}/classes?session=${encodeURIComponent(s.id)}`,
+      })),
+    }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })
+  }
+
   const dayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' })
   const timeLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
   const groups: { label: string; items: typeof sessions }[] = []

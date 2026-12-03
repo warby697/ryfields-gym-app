@@ -91,6 +91,79 @@ If you would rather sort it in person, or you have changed your mind, just let u
 
 ${signoff}`}
 case'shop_refund':return{subject:'Your Ryfields Gym shop refund',body:`${hi}\n\nA refund of ${amount||'your payment'} has been processed for ${String(v.item||'your shop order')}. Your bank may take a few working days to display it.\n\n${signoff}`}
+case'join_welcome':return{subject:'You are in. Welcome to Ryfields Gym.',body:`${hi}
+
+Welcome to Ryfields Gym. Your ${String(v.plan||'membership')} is live, so you can start training today.
+
+${v.firstPayment?`Your card is billed for your membership from ${String(v.firstPayment)}. Nothing more to pay before then.
+
+`:''}How to get in:
+1. On your phone, go to app.ryfieldsgym.com and create an account with this same email address. When it asks, tap "I’m already a member".
+2. Add it to your home screen.
+3. At the door, scan the code with the app. That is it.
+
+We are open 6am to 8pm every day. Becky’s classes are in the app and you can book straight from it.
+
+Our one tip: put your first two sessions in your phone now. The people who come twice in their first fortnight are the ones still training with us a year later.
+
+Any questions, just reply.
+
+${signoff}`}
+case'drop_in_booked':return{subject:`You're booked: ${String(v.className||'your class')}, ${String(v.when||'')}`,body:`${hi}
+
+You're booked on ${String(v.className||'the class')} on ${String(v.when||'the day you picked')}. Your £5 is paid, so just turn up.
+
+Where: ${String(v.location||'Ryfields Gym')}, Ryfields Village, Orford, Warrington WA2 7GB.
+Bring: a bottle of water and trainers. Get there 5 minutes early and say hello, and tell us about any injuries so we can work around them.
+
+Can't make it? Reply to this email or ring 07868 306736.
+
+Enjoy it. If you want to come back every week, memberships start at £25 a month with a class a week included: ${String(v.join||'app.ryfieldsgym.com/join')}
+
+${signoff}`}
+case'visit_booked':return{subject:`See you ${String(v.when||'soon')}`,body:`${hi}
+
+You are booked in for a look round at Ryfields Gym on ${String(v.when||'the time you picked')}.
+
+Where: Ryfields Gym, Ryfields Village, Orford, Warrington WA2 7GB. Come in normal clothes, it takes about 15 minutes and there is no hard sell.
+
+If you need to change it, just reply to this email or ring 07868 306736.
+
+And if you decide before then that you want to start, you can join here: ${String(v.link||'app.ryfieldsgym.com/join')}
+
+${signoff}`}
+case'visit_reminder':return{subject:'Your look round is tomorrow',body:`${hi}
+
+Just a reminder that you are coming for a look round at Ryfields Gym on ${String(v.when||'tomorrow')}.
+
+Ryfields Village, Orford, Warrington WA2 7GB. Can't make it? Just reply and we will find another time.
+
+${signoff}`}
+case'gone_quiet':return{subject:'Everything alright?',body:`${hi}
+
+We have not seen you scan in for a couple of weeks, so just checking in. No telling off, life gets busy.
+
+If something has got in the way, like the times, an injury, or not knowing what to do next, reply and tell us. We are good at sorting those.
+
+If you fancy some company to get going again, Becky’s classes are in the app and a class is the easiest way back in.
+
+And if you have been coming in and just not scanning, ignore us completely.
+
+${signoff}`}
+case'visit_milestone':return{subject:`That’s ${String(v.visits||'lots of')} visits!`,body:`${hi}
+
+You have just clocked up ${String(v.visits||'a lot of')} visits to Ryfields Gym. That is properly good going, and most people never get there.
+
+Keep doing what you are doing. If you want a fresh plan or a new challenge, just ask.
+
+${signoff}`}
+case'month_one_checkin':return{subject:'One month in. How’s it going?',body:`${hi}
+
+You have been with us a month now, so we wanted to ask: how is it going?
+
+Is there anything you are not sure how to use, a class time that does not suit, or a goal you want a hand with? Just reply. It comes straight to us.
+
+${signoff}`}
 default:return{subject:String(v.subject||'Important update from Ryfields Gym'),body:`${hi}\n\n${String(v.message||'Please open the Ryfields Gym app for an important update.')}\n\n${signoff}`}}}
 function html(text:string){return`<!doctype html><html><body style="margin:0;background:#f4f6ef;font-family:Arial,sans-serif;color:#263019"><div style="max-width:580px;margin:auto;padding:30px 18px"><div style="background:#fff;border-radius:18px;border-top:6px solid #8cab45;padding:30px"><strong style="letter-spacing:.12em;color:#6f873c">RYFIELDS GYM</strong>${text.split('\n\n').map(p=>`<p style="line-height:1.65;margin:0 0 14px">${esc(p).replace(/\n/g,"<br>")}</p>`).join('')}</div></div></body></html>`}
 export default async()=>{
