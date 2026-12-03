@@ -19,6 +19,200 @@
 [build.environment]
   SECRETS_SCAN_ENABLED = "false"
 
+# The old WordPress addresses on ryfieldsgym.com land on the matching part of the new website.
+# force: a file at the same path (the app at /) must not stop these.
+[[redirects]]
+  from = "https://ryfieldsgym.com/"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/about"
+  to = "https://app.ryfieldsgym.com/home/#people"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/about/*"
+  to = "https://app.ryfieldsgym.com/home/#people"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/contact"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/contact/*"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/tour"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/tour/*"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/welcome"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/welcome/*"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/classes"
+  to = "https://app.ryfieldsgym.com/home/classes/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/classes/*"
+  to = "https://app.ryfieldsgym.com/home/classes/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/prices"
+  to = "https://app.ryfieldsgym.com/home/#prices"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/prices/*"
+  to = "https://app.ryfieldsgym.com/home/#prices"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/join"
+  to = "https://app.ryfieldsgym.com/join/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/join/*"
+  to = "https://app.ryfieldsgym.com/join/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://ryfieldsgym.com/*"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/about"
+  to = "https://app.ryfieldsgym.com/home/#people"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/about/*"
+  to = "https://app.ryfieldsgym.com/home/#people"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/contact"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/contact/*"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/tour"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/tour/*"
+  to = "https://app.ryfieldsgym.com/home/#visit"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/welcome"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/welcome/*"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/classes"
+  to = "https://app.ryfieldsgym.com/home/classes/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/classes/*"
+  to = "https://app.ryfieldsgym.com/home/classes/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/prices"
+  to = "https://app.ryfieldsgym.com/home/#prices"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/prices/*"
+  to = "https://app.ryfieldsgym.com/home/#prices"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/join"
+  to = "https://app.ryfieldsgym.com/join/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/join/*"
+  to = "https://app.ryfieldsgym.com/join/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.ryfieldsgym.com/*"
+  to = "https://app.ryfieldsgym.com/home/"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/timetable"
   to = "/.netlify/functions/public-timetable"
