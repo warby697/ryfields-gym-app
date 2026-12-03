@@ -65,11 +65,11 @@ body{background:#07140A;color:#EDF3EA}
     <div class="card">
       <h2>How to get through the door</h2>
       <ol>
-        <li><span><b>Get the app</b>On your phone, open app.ryfieldsgym.com and create an account with <strong id="email">the email you just used</strong>. When it asks, tap <strong>I’m already a member</strong>.</span></li>
+        <li><span><b>Choose a password</b>Your app account is ready, under <strong id="email">the email you just used</strong>. Tap the button below and pick a password.</span></li>
         <li><span><b>Add it to your home screen</b>So it is one tap away at the door.</span></li>
         <li><span><b>Scan in</b>Scan the code at the door with the app. Open 6am to 8pm, every day.</span></li>
       </ol>
-      <a class="btn" href="https://app.ryfieldsgym.com/register">Get the app now →</a>
+      <a class="btn" id="setPw" href="https://app.ryfieldsgym.com/login">Choose my password →</a>
       <p class="muted">We have emailed you all of this too. Any questions, ring or text Paul on <a href="tel:07868306736">07868 306736</a>.</p>
     </div>
   </div>
@@ -94,6 +94,7 @@ body{background:#07140A;color:#EDF3EA}
         $('plan').textContent = s.plan || 'Membership'
         $('number').textContent = s.memberNumber || 'On its way'
         if (s.email) $('email').textContent = s.email
+        $('setPw').href = '/.netlify/functions/join-api?action=password&jr=' + encodeURIComponent(jr) + '&t=' + encodeURIComponent(t)
         $('lede').textContent = s.firstPayment
           ? 'Your membership is live, so you can start training today. Your card is billed ' + s.amount + ' a ' + (s.interval === 'annual' ? 'year' : 'month') + ' from ' + s.firstPayment + '.'
           : 'Your membership is live. You can start training today.'

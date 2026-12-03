@@ -1,10 +1,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore'
+import { getAuth } from 'firebase-admin/auth'
 import { z } from 'zod'
 import { findBlock } from './blocked.js'
 import { queueEmail } from './emailOutbox.js'
 import { formatDate, formatLondon, joinOfferFrom, londonMoment, upcomingVisitSlots, type JoinOffer } from './joinOffer.js'
 import { saveLead, ukMobile } from './leads.js'
+import { ryfieldsResetLink } from './email.js'
 import { sendMetaEvent } from './metaConversions.js'
 import { titleCaseName } from './text.js'
 
@@ -226,6 +228,9 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
     : email ? (await db.collection('leads').where('email', '==', email).limit(1).get()).docs[0] : undefined
   if (lead?.exists) await lead.ref.update({ status: 'joined', joinedMemberId: memberRef.id, joinedMemberNumber: memberNumber || null, joinedAt: FieldValue.serverTimestamp(), nextCallAt: null, updatedAt: FieldValue.serverTimestamp(), notes: FieldValue.arrayUnion({ at: Date.now(), by: 'join page', text: `Joined online: ${j.planName}` }) })
 
+  // Their app login is made for them, so all they do is choose a password.
+  await ensureMemberLogin(db, memberRef.id).catch(error => console.error('join: app login not made', memberRef.id, error))
+
   const count = await memberCount(db).catch(() => 0), offer = await loadOffer(db)
   await queueEmail(db, `join-alert-${joinId}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
     subject: `New member: ${firstName} ${lastName} (${j.planName})`.trim(),
@@ -345,4 +350,45 @@ Email: ${d.email || 'not given'}
 They are on the Leads board.`,
   } })
   return { ok: true }
+}
+
+// Paying makes the app login. Nobody gets into the app without having bought something:
+// the login is made here, linked to the member, and they only have to pick a password.
+// Never touches a login that belongs to staff or to a different member.
+export async function ensureMemberLogin(db: Firestore, memberId: string): Promise<string | null> {
+  const ref = db.collection('members').doc(memberId), m = await ref.get()
+  if (!m.exists) return null
+  if (m.get('authUid')) return String(m.get('authUid'))
+  const email = String(m.get('email') || '').trim().toLowerCase()
+  if (!email) return null
+  const auth = getAuth()
+  let user = await auth.getUserByEmail(email).catch(error => { if (error?.code === 'auth/user-not-found') return null; throw error })
+  if (user) {
+    const claims = user.customClaims || {}
+    if (claims.role && claims.role !== 'member') return null
+    if (claims.memberId && claims.memberId !== memberId) {
+      const other = await db.collection('members').doc(String(claims.memberId)).get()
+      if (other.exists) return null
+    }
+    const linked = await db.collection('members').where('authUid', '==', user.uid).limit(1).get()
+    if (!linked.empty && linked.docs[0]!.id !== memberId) return null
+  } else {
+    user = await auth.createUser({ email, emailVerified: true, displayName: `${m.get('firstName') || ''} ${m.get('lastName') || ''}`.trim() || undefined })
+  }
+  await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), role: 'member', memberId })
+  await ref.update({ authUid: user.uid, appLoginMadeAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() })
+  return user.uid
+}
+
+// "Set your password" from the thank-you page or the welcome email. Until they have a
+// password this hands them a fresh set-password page; after that it is just the login.
+export async function setPasswordLink(db: Firestore, joinId: string, token: string, appBase: string): Promise<string> {
+  const base = appBase.replace(/\/$/, '')
+  const join = await db.collection('joinRequests').doc(joinId).get()
+  if (!join.exists || !sameToken(join.get('token'), token) || !join.get('memberId')) return `${base}/login`
+  const uid = await ensureMemberLogin(db, String(join.get('memberId')))
+  if (!uid) return `${base}/login`
+  const user = await getAuth().getUser(uid)
+  if (user.providerData.some(p => p.providerId === 'password') || !user.email) return `${base}/login`
+  return ryfieldsResetLink(await getAuth().generatePasswordResetLink(user.email, { url: `${base}/login` }), base)
 }

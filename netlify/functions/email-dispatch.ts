@@ -98,7 +98,7 @@ Welcome to Ryfields Gym. Your ${String(v.plan||'membership')} is live, so you ca
 ${v.firstPayment?`Your card is billed for your membership from ${String(v.firstPayment)}. Nothing more to pay before then.
 
 `:''}How to get in:
-1. On your phone, go to app.ryfieldsgym.com and create an account with this same email address. When it asks, tap "I’m already a member".
+${v.passwordLink?`1. Your app account is ready. On your phone, tap here and choose a password: ${String(v.passwordLink)}`:`1. On your phone, go to app.ryfieldsgym.com and sign in with this same email address.`}
 2. Add it to your home screen.
 3. At the door, scan the code with the app. That is it.
 

@@ -2,7 +2,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import {
   JoinError, bookVisit, completeJoin, depositOfferLive, fetchStripeSession, joinStatus,
-  leadFromRef, loadOffer, memberCount, notForMe, publicPlans, requestContact, startJoin, visitSlotsWithSpace,
+  leadFromRef, loadOffer, memberCount, notForMe, publicPlans, requestContact, setPasswordLink, startJoin, visitSlotsWithSpace,
 } from '../../functions/lib/shared/publicJoin.js'
 import { formatDate } from '../../functions/lib/shared/joinOffer.js'
 import { DropInError, completeDropIn, dropInStatus, fetchCheckout, startDropIn } from '../../functions/lib/shared/dropIn.js'
@@ -18,6 +18,7 @@ if (!getApps().length) {
 // member count, book a look round, or start a membership with a card payment.
 //
 //   GET  ?action=info[&r=<lead ref>]      prices, hours, counter, look-round times
+//   GET  ?action=password&jr=&t=           after joining: straight to "choose a password" for the app
 //   POST ?action=join     {plan,ref}       opens the Stripe card payment on the page
 //   POST ?action=confirm  {jr,t,session}   after paying: make the member (the webhook does it too)
 //   POST ?action=status   {jr,t}           where a joiner has got to
@@ -34,6 +35,12 @@ export default async (req: Request) => {
   const url = new URL(req.url), action = url.searchParams.get('action') || ''
   const db = getFirestore(), now = Date.now()
   try {
+    // "Set your password": a link on the thank-you page and in the welcome email.
+    if (req.method === 'GET' && action === 'password') {
+      const jr = url.searchParams.get('jr') || '', t = url.searchParams.get('t') || ''
+      const to = /^[A-Za-z0-9]{10,40}$/.test(jr) ? await setPasswordLink(db, jr, t, base()) : `${base()}/login`
+      return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } })
+    }
     if (req.method === 'GET' && action === 'info') {
       const offer = await loadOffer(db)
       const [count, plans, slots, lead] = await Promise.all([memberCount(db), publicPlans(db, offer), visitSlotsWithSpace(db, offer, now), leadFromRef(db, url.searchParams.get('r'))])
