@@ -2,7 +2,7 @@
 // Talks to /.netlify/functions/join-api. No login, no app needed.
 (function () {
   var API = '/.netlify/functions/join-api'
-  var params = new URLSearchParams(location.search)
+  var params = new URLSearchParams(location.search), arrived = window.arrivedFor || location.hash.slice(1)
   var ref = params.get('r') || ''
   var info = null, plan = params.get('plan') || '', checkout = null, busy = false
   var $ = function (id) { return document.getElementById(id) }
@@ -196,7 +196,8 @@
       v.firstName.value = d.lead.firstName || ''; v.lastName.value = d.lead.lastName || ''; v.email.value = d.lead.email || ''; v.phone.value = d.lead.phone || ''
       ;[$('callForm'), $('waitForm')].forEach(function (f) { f.firstName.value = d.lead.firstName || ''; f.phone.value = d.lead.phone || ''; f.email.value = d.lead.email || '' })
     }
-    if (plan || location.hash === '#choose' && params.get('plan')) open('join', true)
+    if (plan || arrived === 'choose' && params.get('plan')) open('join', true)
+    else if (arrived === 'visit') open('visit', true)
     // The counter keeps itself up to date while the page is open.
     setInterval(function () { if (!document.hidden) load(false).then(renderCount).catch(function () {}) }, 30000)
   }).catch(function () {

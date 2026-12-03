@@ -316,7 +316,7 @@ body{background:var(--night);color:var(--ink)}
           <div><h2 id="mname" aria-live="polite">December 2026</h2><p class="count" id="count"></p></div>
           <button class="step" id="next" aria-label="Next month">›</button>
         </div>
-        <a class="btn" href="/" id="memberApp">Members: book in the app <span class="arr">→</span></a>
+        <a class="btn" href="/classes" id="memberApp">Members: book in the app <span class="arr">→</span></a>
       </div>
       <div class="legend" id="legend" role="group" aria-label="Show one class"></div>
       <label class="kind" id="kindWrap"><span>Show</span><select id="kindSel" aria-label="Show one class"><option value="">All classes</option></select></label>
@@ -371,7 +371,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
       <p class="fine">Card, Apple Pay or Google Pay, right here. You’re booked the moment it goes through and we email you the details.</p>
     </form>
     <div id="dropPay" class="pay" hidden></div>
-    <a class="member" id="sheetMember" href="/">Already a member? Book with your class credits in the app →</a>
+    <a class="member" id="sheetMember" href="/classes">Already a member? Book with your class credits in the app →</a>
   </div>
   <p class="off" id="sheetOff" hidden></p>
 </section>
@@ -379,6 +379,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
 <footer class="ftr"><div class="wrap"><span>© Ryfields Gym 2026</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></footer>
 <script src="https://js.stripe.com/v3/"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/tidy.js"></script>
 <script src="/home/classes/classes.js"></script>
 
 </body>
