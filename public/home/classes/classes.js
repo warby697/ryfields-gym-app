@@ -84,6 +84,7 @@
     var on = strip.querySelector('[aria-selected="true"]')
     if (on && strip.offsetParent) strip.scrollTo({ left: Math.max(0, on.offsetLeft - 24), behavior: rm ? 'auto' : 'smooth' })
     if (sel) $('mname').textContent = MONTHS[parse(sel).getMonth()] + ' ' + parse(sel).getFullYear()
+    if (typeof stripSteps === 'function') stripSteps()
   }
   strip.addEventListener('click', function (e) {
     var b = e.target.closest('.sd'); if (!b) return
@@ -207,8 +208,24 @@
   pop.addEventListener('mouseenter', function () { clearTimeout(timer) })
   pop.addEventListener('mouseleave', function () { hide() })
   window.addEventListener('scroll', function () { if (pop.classList.contains('on')) hide(true) }, { passive: true })
-  $('prev').addEventListener('click', function () { if (mi > 0) { mi--; render(-1) } })
-  $('next').addEventListener('click', function () { if (mi < months.length - 1) { mi++; render(1) } })
+  var phone = matchMedia('(max-width:860px)')
+  // Phones: the arrows jump the day strip to the start of the month before or after.
+  function stripMonth(step) {
+    var at = (sel || today).slice(0, 7), keys = [].map.call(strip.children, function (b) { return b.dataset.d })
+    var months2 = keys.map(function (k) { return k.slice(0, 7) }).filter(function (m, i, a) { return a.indexOf(m) === i })
+    var want = months2[months2.indexOf(at) + step]; if (!want) return
+    var inMonth = keys.filter(function (k) { return k.slice(0, 7) === want })
+    sel = inMonth.filter(function (k) { return (byDay[k] || []).some(function (e) { return !e.cancelled && (!filter || e.k === filter) }) })[0] || inMonth[0]
+    markStrip(); renderAgenda()
+    if (G) G.from(agenda.children, { y: 14, autoAlpha: 0, duration: .35, ease: 'power3.out', stagger: .05, clearProps: 'all' })
+  }
+  function stripSteps() {
+    if (!phone.matches || !strip.children.length) return
+    var at = (sel || today).slice(0, 7), first = strip.firstElementChild.dataset.d.slice(0, 7), last = strip.lastElementChild.dataset.d.slice(0, 7)
+    $('prev').disabled = at <= first; $('next').disabled = at >= last
+  }
+  $('prev').addEventListener('click', function () { if (phone.matches) return stripMonth(-1); if (mi > 0) { mi--; render(-1) } })
+  $('next').addEventListener('click', function () { if (phone.matches) return stripMonth(1); if (mi < months.length - 1) { mi++; render(1) } })
 
   // ---------- Load ----------
   today = london(Date.now()).date

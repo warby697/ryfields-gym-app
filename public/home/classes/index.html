@@ -246,7 +246,9 @@ body{background:var(--night);color:var(--ink)}
 .strip{display:none}
 .kind{display:none}
 @media (max-width:860px){
-  .dow,.grid,.step,.month .count,.legend{display:none!important}
+  .dow,.grid,.month .count,.legend{display:none!important}
+  .step{width:40px;height:40px;font-size:18px;flex:0 0 auto}
+  .month{gap:10px}
   .kind{display:flex;align-items:center;gap:10px;margin:16px 0 12px;padding-top:14px;border-top:1px solid var(--line);font-weight:700;font-size:14px;color:var(--soft)}
   .kind select{flex:1;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23A9CF3A' stroke-width='2.2'/%3E%3C/svg%3E") no-repeat right 16px center;border:2px solid var(--line);border-radius:12px;padding:12px 44px 12px 14px;-webkit-appearance:none;appearance:none}
   .kind select:focus{border-color:var(--lime);outline:none}
