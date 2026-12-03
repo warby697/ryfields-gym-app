@@ -88,6 +88,7 @@ body{background:#07140A;color:#EDF3EA}
     return fetch('/.netlify/functions/join-api?action=confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jr: jr, t: t, session: session }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'error'); return j }) })
       .then(function (s) {
+        if (s.alreadyMember) { $('problemText').innerHTML = 'Good news: you are already a member, so we have not set up a second membership and you will not be charged twice. Paul will be in touch about today’s payment. Open the app at <a href="https://app.ryfieldsgym.com/">app.ryfieldsgym.com</a> to get in.'; document.querySelector('#problem h1').textContent = 'You’re already one of us'; return show('problem') }
         if (s.blocked) { $('problemText').textContent = 'We cannot set that up online. Please have a word with Paul or Becky at the gym.'; return show('problem') }
         if (!s.paid) { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 2500) }).then(function () { return call(tries - 1) }); return show('problem') }
         $('name').textContent = s.firstName || 'welcome'

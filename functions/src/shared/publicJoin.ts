@@ -158,6 +158,7 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
   if (!before.exists) throw new JoinError('We could not find that sign-up.', 404)
   if (before.get('stripeSessionId') !== session.id) throw new JoinError('That payment does not match this sign-up.', 409)
   if (before.get('memberId') || before.get('status') === 'blocked') return { memberId: before.get('memberId') || null }
+  if (before.get('status') === 'already_member') return { memberId: before.get('existingMemberId') || null }
   const j = before.data()!
   const who = session.customer_details || {}
   const email = String(who.email || '').trim().toLowerCase(), phone = String(who.phone || '').trim()
@@ -176,8 +177,31 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
     return { memberId: null }
   }
 
-  // Somebody who already has an account (made the app login, cancelled, or never finished) is picked up rather than made twice.
+  // Already a member (Brian, 3 Dec 2026: his card failed, it then went through, and he
+  // joined again on the website). No second membership: the new card payment is stopped,
+  // what they paid today is recorded against their real membership, and Paul is told so
+  // he can decide about a refund. Matched on email, or on mobile plus surname.
   const sameEmail = email ? await db.collection('members').where('email', '==', email).limit(10).get() : null
+  const digits = (v: unknown) => String(v || '').replace(/\D/g, '').replace(/^44/, '0')
+  const samePhone = digits(phone).length >= 10 ? (await db.collection('members').where('membershipStatus', 'in', [...ACTIVE, 'suspended']).get()).docs
+    .filter(m => digits(m.get('phone')) === digits(phone) && String(m.get('lastName') || '').trim().toLowerCase() === lastName.toLowerCase()) : []
+  const existing = [...(sameEmail?.docs || []), ...samePhone].find(m => [...ACTIVE, 'suspended'].includes(String(m.get('membershipStatus'))) && !m.get('linkedAdultMemberId') && !m.get('duplicateOf'))
+  if (existing) {
+    if (deps.stripeKey && session.subscription) await stripe(deps.stripeKey, `/subscriptions/${session.subscription}`, undefined, 'DELETE').catch(() => null)
+    const paid = Number(session.amount_total || 0), paymentId = String(session.invoice || session.id)
+    await db.collection('payments').doc(paymentId).set({
+      provider: 'stripe', providerPaymentId: paymentId, checkoutSessionId: session.id, memberId: existing.id, memberName: `${existing.get('firstName') || ''} ${existing.get('lastName') || ''}`.trim(),
+      amountMinor: paid, currency: 'GBP', status: 'confirmed', method: 'stripe', purpose: 'join_page_already_member', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true })
+    await joinRef.update({ status: 'already_member', existingMemberId: existing.id, email, firstName, lastName, phone, paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() })
+    await queueEmail(db, `join-already-member-${joinId}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
+      subject: `${existing.get('firstName')} ${existing.get('lastName')} joined again, but is already a member`,
+      message: `${existing.get('firstName')} ${existing.get('lastName')} (${existing.get('memberNumber')}) is already a member (${existing.get('membershipStatus')}), and has just paid ${money(paid)} on the website join page as ${who.name || 'unknown'}, ${email}.\n\nNo second membership was made and the new card subscription was stopped, so they will not be charged twice. The ${money(paid)} is recorded on their existing membership. Refund it in Stripe if you want to.\n\nPhone: ${phone || 'not given'}`,
+    } })
+    return { memberId: existing.id }
+  }
+
+  // Somebody who already has an account (made the app login, cancelled, or never finished) is picked up rather than made twice.
   const reuse = sameEmail?.docs.find(m => !ACTIVE.includes(String(m.get('membershipStatus'))) && !m.get('linkedAdultMemberId'))
   const counterRef = db.collection('counters').doc('members')
   const memberRef = reuse ? reuse.ref : db.collection('members').doc()
@@ -231,6 +255,13 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
   // Their app login is made for them, so all they do is choose a password.
   await ensureMemberLogin(db, memberRef.id).catch(error => console.error('join: app login not made', memberRef.id, error))
 
+  // The welcome email goes from here. It used to rely on the email scan's status-history
+  // query, which needs an index this project cannot create, so it never sent (found 3 Dec 2026).
+  const passwordLink = j.token ? `https://ryfieldsgym.com/.netlify/functions/join-api?action=password&jr=${encodeURIComponent(joinId)}&t=${encodeURIComponent(String(j.token))}` : ''
+  await queueEmail(db, `join-welcome-${memberRef.id}-${joinId}`, { kind: 'join_welcome', to: email, firstName, signoff: 'Paul & Becky', variables: {
+    plan: String(j.planName || 'membership'), firstPayment: j.firstPaymentDate ? formatDate(String(j.firstPaymentDate)) : '', passwordLink,
+  } }).catch(error => console.error('join: welcome email not queued', joinId, error))
+
   const count = await memberCount(db).catch(() => 0), offer = await loadOffer(db)
   await queueEmail(db, `join-alert-${joinId}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
     subject: `New member: ${firstName} ${lastName} (${j.planName})`.trim(),
@@ -249,7 +280,7 @@ export async function joinStatus(db: Firestore, joinId: string, token: string) {
   return {
     firstName: String(join.get('firstName') || ''), plan: String(join.get('planName') || ''), email: String(join.get('email') || ''),
     firstPayment: first ? formatDate(first) : '', amount: money(Number(join.get('planPriceMinor') || 0)), interval: String(join.get('planInterval') || 'monthly'),
-    paid: Boolean(memberId), blocked: join.get('status') === 'blocked', memberNumber: String(member?.get('memberNumber') || ''),
+    paid: Boolean(memberId), blocked: join.get('status') === 'blocked', alreadyMember: join.get('status') === 'already_member', memberNumber: String(member?.get('memberNumber') || ''),
   }
 }
 
