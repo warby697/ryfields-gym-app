@@ -142,7 +142,7 @@
     var problem = e.cancelled ? 'This class is not running.' : e.spaces === 0 ? 'Sorry, this class is full. Members can join the waiting list in the app.' : ''
     $('sheetOff').hidden = !problem; $('sheetOff').textContent = problem
     $('dropForm').hidden = !!problem
-    $('sheetMember').href = e.member || '/'
+    $('sheetMember').href = e.member || 'https://app.ryfieldsgym.com/'
     $('sheetMember').textContent = e.spaces === 0 ? 'Members: join the waiting list in the app →' : 'Already a member? Book with your class credits in the app →'
     $('sheetMember').hidden = e.cancelled
     $('dropBtn').innerHTML = 'Pay ' + pound(priceMinor) + ' and book <span class="arr">→</span>'
