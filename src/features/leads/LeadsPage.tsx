@@ -16,13 +16,13 @@ type Lead = {
   alreadyMemberId: string | null; createdAt: number | null; lastContactedAt: number | null
   followUpStep: number; followUpFailures: number; joinedMemberNumber: string | null
   keenness: '' | 'hot' | 'warm' | 'cold'; bestTime: string; area?: string; nearby?: boolean | null
-  joinRef: string; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number; visitAt: number | null
+  joinRef: string; archived?: boolean; nextCallAt: number | null; trialEndsAt: number | null; lastCalledAt: number | null; callAttempts: number; visitAt: number | null
 }
 type Outcome = 'no_answer' | 'callback' | 'booked' | 'starting_trial' | 'not_interested'
 
-const TABS: Array<{ id: Status | 'all' | 'tocall'; label: string }> = [
+const TABS: Array<{ id: Status | 'all' | 'tocall' | 'archived'; label: string }> = [
   { id: 'tocall', label: 'To call' }, { id: 'new', label: 'New' }, { id: 'contacted', label: 'Contacted' }, { id: 'booked', label: 'Booked' },
-  { id: 'trial', label: 'On trial' }, { id: 'joined', label: 'Joined' }, { id: 'lost', label: 'Lost' }, { id: 'all', label: 'All' },
+  { id: 'trial', label: 'On trial' }, { id: 'joined', label: 'Joined' }, { id: 'lost', label: 'Lost' }, { id: 'all', label: 'All' }, { id: 'archived', label: 'Marketing list' },
 ]
 const NEXT: Partial<Record<Status, Array<{ to: Status; label: string }>>> = {
   new: [{ to: 'contacted', label: 'Contacted' }, { to: 'lost', label: 'Not interested' }],
@@ -40,7 +40,7 @@ const ago = (at: number | null) => {
   return `${Math.round(minutes / 1440)}d ago`
 }
 // Whoever's time has come: open, not asked to stop, next call date passed. Same rule the backend uses.
-const isDue = (lead: Lead, now: number) => Boolean(lead.nextCallAt) && (lead.nextCallAt as number) <= now && !['joined', 'lost'].includes(lead.status) && !lead.optedOut
+const isDue = (lead: Lead, now: number) => !lead.archived && Boolean(lead.nextCallAt) && (lead.nextCallAt as number) <= now && !['joined', 'lost'].includes(lead.status) && !lead.optedOut
 // The keenest go first, people just having a look last; within each group, whoever has waited longest.
 // Someone who lives a fair way off drops one place: they rarely keep coming.
 const keenRank = (lead: Lead) => ({ hot: 0, warm: 1, '': 2, cold: 3 }[lead.keenness] ?? 2) + (lead.nearby === false ? 1 : 0)
@@ -94,7 +94,7 @@ const COLUMNS: Array<{ id: Status; label: string }> = [{ id: 'new', label: 'New'
 export function LeadsPage() {
   const { role } = useAuth()
   const [leads, setLeads] = useState<Lead[]>([])
-  const [tab, setTab] = useState<Status | 'all' | 'tocall'>('tocall')
+  const [tab, setTab] = useState<Status | 'all' | 'tocall' | 'archived'>('tocall')
   const [callback, setCallback] = useState('')
   const [busy, setBusy] = useState(true)
   const [saving, setSaving] = useState('')
@@ -115,6 +115,7 @@ export function LeadsPage() {
   const view = wide ? (viewPref || 'board') : 'list'
   const [selectedId, setSelectedId] = useState('')
   const [showLost, setShowLost] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
   const [visitFor, setVisitFor] = useState<{ id: string; how: 'call' | 'status' | 'time' } | null>(null)
   const [visitValue, setVisitValue] = useState('')
 
@@ -171,11 +172,11 @@ export function LeadsPage() {
   const due = useMemo(() => leads.filter(lead => isDue(lead, Date.now())).sort((a, b) => Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) || keenRank(a) - keenRank(b) || (a.nextCallAt || 0) - (b.nextCallAt || 0)), [leads])
   const messagedToday = due.filter(lead => sameDay(lastWhatsApp(lead), Date.now())).length
   const counts = useMemo(() => {
-    const result: Record<string, number> = { all: leads.length, tocall: due.length }
-    for (const lead of leads) result[lead.status] = (result[lead.status] || 0) + 1
+    const result: Record<string, number> = { all: 0, tocall: due.length, archived: 0 }
+    for (const lead of leads) { if (lead.archived) { result.archived++; continue } result.all++; result[lead.status] = (result[lead.status] || 0) + 1 }
     return result
   }, [leads, due])
-  const shown = tab === 'tocall' ? due : leads.filter(lead => tab === 'all' || lead.status === tab)
+  const shown = tab === 'tocall' ? due : tab === 'archived' ? leads.filter(lead => lead.archived) : leads.filter(lead => !lead.archived && (tab === 'all' || lead.status === tab))
 
   async function logCall(lead: Lead, outcome: Outcome, days?: number) {
     setSaving(lead.id); setError(''); setCallback('')
@@ -189,7 +190,7 @@ export function LeadsPage() {
     } finally { setSaving('') }
   }
 
-  async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean; visitAt?: number | null }) {
+  async function update(lead: Lead, change: { status?: Status; note?: string; optedOut?: boolean; visitAt?: number | null; archived?: boolean }) {
     setSaving(lead.id); setError('')
     try {
       await httpsCallable(functions, 'updateLead')({ id: lead.id, ...change })
@@ -276,8 +277,8 @@ export function LeadsPage() {
   </article>
 
   const selected = leads.find(lead => lead.id === selectedId) || null
-  const boardColumns = showLost ? [...COLUMNS, { id: 'lost' as Status, label: 'Not interested' }] : COLUMNS
-  const boardLeads = (status: Status) => leads.filter(lead => lead.status === status)
+  const boardColumns: Array<{ id: Status | 'archived'; label: string }> = [...COLUMNS, ...(showLost ? [{ id: 'lost' as Status, label: 'Not interested' }] : []), ...(showArchived ? [{ id: 'archived' as const, label: 'Marketing list' }] : [])]
+  const boardLeads = (status: Status | 'archived') => leads.filter(lead => status === 'archived' ? lead.archived : !lead.archived && lead.status === status)
     .sort((a, b) => (status === 'booked' ? (a.visitAt || 9e15) - (b.visitAt || 9e15) : status === 'new' ? Number(sameDay(lastWhatsApp(a), Date.now())) - Number(sameDay(lastWhatsApp(b), Date.now())) : 0) || (b.createdAt || 0) - (a.createdAt || 0))
   const stamp = (at: number) => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   // Everything that has happened to this lead, newest first, for the side panel.
@@ -300,6 +301,7 @@ export function LeadsPage() {
         {lead.repeatEnquiries > 0 && <span className="fam-pill wait">asked again {lead.repeatEnquiries}x</span>}
         {lead.alreadyMemberId && <span className="fam-pill wait">email matches an existing member</span>}
         {lead.optedOut && <span className="fam-pill wait">asked us to stop</span>}
+        {lead.archived && <span className="fam-pill">marketing list</span>}
         {lastWhatsApp(lead) > 0 && <span className={sameDay(lastWhatsApp(lead), Date.now()) ? 'fam-pill ok' : 'fam-pill'}>{whatsAppLabel(lastWhatsApp(lead))}</span>}
       </div>
       <div className="fam-meta">
@@ -333,6 +335,7 @@ export function LeadsPage() {
         {showStatus && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => (step.to === 'booked' ? openVisit(lead, 'status') : void update(lead, { status: step.to }))}>{step.label}</button>)}
         {lead.status === 'booked' && <button className="secondary compact" disabled={saving === lead.id} onClick={() => openVisit(lead, 'time')}>{lead.visitAt ? 'Change visit time' : 'Set visit time'}</button>}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>
+        <button className="secondary compact" disabled={saving === lead.id} onClick={() => { void update(lead, { archived: !lead.archived }); setSelectedId('') }}>{lead.archived ? 'Back on the board' : 'Move to marketing list'}</button>
       </div>
       {visitFor?.id === lead.id && <div className="leads-row visit-picker">
         <span className="fam-fact">Visit day and time:</span>
@@ -399,6 +402,7 @@ export function LeadsPage() {
         {!boardLeads(column.id).length && <p className="board-empty">Nobody here</p>}
       </section>)}</div>
       <label className="check-toggle"><input type="checkbox" checked={showLost} onChange={e => setShowLost(e.target.checked)}/> Show people who were not interested</label>
+      <label className="check-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Show the marketing list ({counts.archived || 0}): off the board, kept until they unsubscribe</label>
       {autoPanel}
       {selected && <><div className="lead-drawer-backdrop" onClick={() => setSelectedId('')}/><aside className="lead-drawer"><div className="leads-row"><button className="secondary compact" onClick={() => setSelectedId('')}>Close</button></div><article className="lead-card">{renderLead(selected, true)}</article></aside></>}
     </> : <>
