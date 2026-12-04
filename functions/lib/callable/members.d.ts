@@ -67,6 +67,7 @@ export declare const myFamily: import("firebase-functions/v2/https").CallableFun
         lastName: string;
         memberNumber: string;
         status: string;
+        membershipTypeId: string;
         classCredits: number;
         hasLogin: boolean;
         needsDirectDebit: boolean;

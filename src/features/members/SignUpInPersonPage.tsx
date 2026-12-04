@@ -40,7 +40,8 @@ export function SignUpInPersonPage() {
 
   useEffect(() => subscribeToMembershipTypes(items => setPlans(items.filter(plan => plan.active && plan.billingInterval !== 'annual')), () => undefined), [])
   const plan = plans.find(item => item.id === form.membershipTypeId)
-  const isTeen = form.membershipTypeId === 'teen'
+  // Teen and Family both sit under a paying adult member.
+  const isTeen = form.membershipTypeId === 'teen' || form.membershipTypeId === 'family' || form.membershipTypeId === 'family_plus'
   const anyParq = Object.values(parq).some(Boolean)
   const set = (key: keyof typeof blank) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value })
 

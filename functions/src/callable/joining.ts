@@ -15,7 +15,10 @@ import { assertNotBlocked } from '../shared/blocked.js'
 // subscription is stopped at the end of the month already paid for, and the
 // Direct Debit starts on that same date. No gap, and never both at once.
 
-const schema = z.object({ memberId: z.string().min(1), embedded: z.boolean().optional() })
+// membershipTypeId: the plan picked in the app. Nothing is saved on the member until
+// the payment goes through (the Stripe webhook records it), so backing out of the
+// payment form leaves the account exactly as it was.
+const schema = z.object({ memberId: z.string().min(1), embedded: z.boolean().optional(), membershipTypeId: z.string().min(1).max(60).optional() })
 
 export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign-in is required.')
@@ -33,12 +36,17 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
 
   await assertNotBlocked(db, { firstName: member.get('firstName'), lastName: member.get('lastName'), dob: member.get('dob'), email: member.get('email'), phone: member.get('phone') }, 'start a membership')
 
-  const typeId = String(member.get('membershipTypeId') || '')
+  const picked = input.data.membershipTypeId
+  // A family member whose paying member has left may take their own membership.
+  const familyFreed = ['family', 'family_plus'].includes(String(member.get('membershipTypeId'))) && Boolean(member.get('familyPayerLeftAt'))
+  if (picked && !familyFreed && !['none', 'cancelled', 'pending_payment', ''].includes(String(member.get('membershipStatus') || 'none'))) throw new HttpsError('failed-precondition', 'This account already has a membership.')
+  const typeId = picked || String(member.get('membershipTypeId') || '')
   const type = typeId ? await db.collection('membershipTypes').doc(typeId).get() : null
-  if (!type?.exists || type.get('active') === false) throw new HttpsError('failed-precondition', 'Choose a membership first.')
+  if (!type?.exists || (type.get('active') === false && type.get('pendingLaunch') !== true)) throw new HttpsError('failed-precondition', 'Choose a membership first.')
   const amount = Number(type.get('priceMinor') || 0)
   if (!amount) throw new HttpsError('failed-precondition', 'That membership has no price set.')
-  if (String(type.get('billingInterval') || 'monthly') !== 'monthly') throw new HttpsError('failed-precondition', 'Only monthly memberships can be started this way.')
+  // Monthly plans renew monthly on the card; the Annual plan renews yearly.
+  const yearly = String(type.get('billingInterval') || 'monthly') === 'annual'
 
   const already = String(member.get('stripeSubscriptionId') || '')
   if (already && member.get('cardFirstMonthPaidAt')) throw new HttpsError('failed-precondition', 'This membership has already been paid for. Refresh the app and it will show you what is left to do.')
@@ -59,12 +67,12 @@ export const startMembershipCardCheckout = onCall({ enforceAppCheck: true }, asy
     mode: 'subscription',
     ...(embedded
       ? { ui_mode: 'embedded', redirect_on_completion: 'never' }
-      : { success_url: `${base}/?joined=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/shop?joined=cancelled` }),
+      : { success_url: `${base}/?joined=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/` }),
     customer_email: payerEmail,
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'gbp',
     'line_items[0][price_data][unit_amount]': String(amount),
-    'line_items[0][price_data][recurring][interval]': 'month',
+    'line_items[0][price_data][recurring][interval]': yearly ? 'year' : 'month',
     'line_items[0][price_data][product_data][name]': String(type.get('name') || 'Ryfields Gym membership'),
     'metadata[kind]': 'membership_start',
     'metadata[member_id]': member.id,

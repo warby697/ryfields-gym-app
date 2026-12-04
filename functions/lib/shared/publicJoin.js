@@ -1,10 +1,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 import { z } from 'zod';
 import { findBlock } from './blocked.js';
 import { queueEmail } from './emailOutbox.js';
 import { formatDate, formatLondon, joinOfferFrom, londonMoment, upcomingVisitSlots } from './joinOffer.js';
 import { saveLead, ukMobile } from './leads.js';
+import { ryfieldsResetLink } from './email.js';
 import { sendMetaEvent } from './metaConversions.js';
 import { titleCaseName } from './text.js';
 // The public join page: one tap to join, a look round, or "not for me".
@@ -152,6 +154,8 @@ export async function completeJoin(db, joinId, session, deps) {
         throw new JoinError('That payment does not match this sign-up.', 409);
     if (before.get('memberId') || before.get('status') === 'blocked')
         return { memberId: before.get('memberId') || null };
+    if (before.get('status') === 'already_member')
+        return { memberId: before.get('existingMemberId') || null };
     const j = before.data();
     const who = session.customer_details || {};
     const email = String(who.email || '').trim().toLowerCase(), phone = String(who.phone || '').trim();
@@ -169,8 +173,31 @@ export async function completeJoin(db, joinId, session, deps) {
             } });
         return { memberId: null };
     }
-    // Somebody who already has an account (made the app login, cancelled, or never finished) is picked up rather than made twice.
+    // Already a member (Brian, 3 Dec 2026: his card failed, it then went through, and he
+    // joined again on the website). No second membership: the new card payment is stopped,
+    // what they paid today is recorded against their real membership, and Paul is told so
+    // he can decide about a refund. Matched on email, or on mobile plus surname.
     const sameEmail = email ? await db.collection('members').where('email', '==', email).limit(10).get() : null;
+    const digits = (v) => String(v || '').replace(/\D/g, '').replace(/^44/, '0');
+    const samePhone = digits(phone).length >= 10 ? (await db.collection('members').where('membershipStatus', 'in', [...ACTIVE, 'suspended']).get()).docs
+        .filter(m => digits(m.get('phone')) === digits(phone) && String(m.get('lastName') || '').trim().toLowerCase() === lastName.toLowerCase()) : [];
+    const existing = [...(sameEmail?.docs || []), ...samePhone].find(m => [...ACTIVE, 'suspended'].includes(String(m.get('membershipStatus'))) && !m.get('linkedAdultMemberId') && !m.get('duplicateOf'));
+    if (existing) {
+        if (deps.stripeKey && session.subscription)
+            await stripe(deps.stripeKey, `/subscriptions/${session.subscription}`, undefined, 'DELETE').catch(() => null);
+        const paid = Number(session.amount_total || 0), paymentId = String(session.invoice || session.id);
+        await db.collection('payments').doc(paymentId).set({
+            provider: 'stripe', providerPaymentId: paymentId, checkoutSessionId: session.id, memberId: existing.id, memberName: `${existing.get('firstName') || ''} ${existing.get('lastName') || ''}`.trim(),
+            amountMinor: paid, currency: 'GBP', status: 'confirmed', method: 'stripe', purpose: 'join_page_already_member', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        await joinRef.update({ status: 'already_member', existingMemberId: existing.id, email, firstName, lastName, phone, paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        await queueEmail(db, `join-already-member-${joinId}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
+                subject: `${existing.get('firstName')} ${existing.get('lastName')} joined again, but is already a member`,
+                message: `${existing.get('firstName')} ${existing.get('lastName')} (${existing.get('memberNumber')}) is already a member (${existing.get('membershipStatus')}), and has just paid ${money(paid)} on the website join page as ${who.name || 'unknown'}, ${email}.\n\nNo second membership was made and the new card subscription was stopped, so they will not be charged twice. The ${money(paid)} is recorded on their existing membership. Refund it in Stripe if you want to.\n\nPhone: ${phone || 'not given'}`,
+            } });
+        return { memberId: existing.id };
+    }
+    // Somebody who already has an account (made the app login, cancelled, or never finished) is picked up rather than made twice.
     const reuse = sameEmail?.docs.find(m => !ACTIVE.includes(String(m.get('membershipStatus'))) && !m.get('linkedAdultMemberId'));
     const counterRef = db.collection('counters').doc('members');
     const memberRef = reuse ? reuse.ref : db.collection('members').doc();
@@ -183,7 +210,7 @@ export async function completeJoin(db, joinId, session, deps) {
             return false;
         const common = {
             firstName, lastName, phone, ...(who.address?.postal_code ? { postcode: String(who.address.postal_code).toUpperCase() } : {}),
-            membershipTypeId: j.planId, membershipTypeName: j.planName, membershipStatus: 'active', paymentProvider: 'stripe',
+            membershipTypeId: j.planId, membershipTypeName: j.planName, membershipStatus: 'active', paymentProvider: 'stripe', priceMinor: Number(j.planPriceMinor) || null,
             stripeCustomerId: session.customer || null, stripeSubscriptionId: session.subscription || null,
             // The same fields the in-app card join sets, so the optional "switch to Direct Debit" nudge and handover work unchanged.
             cardFirstMonthPaidAt: FieldValue.serverTimestamp(), needsDirectDebit: true, ...(j.firstPaymentDate ? { cardCoverUntil: j.firstPaymentDate } : {}),
@@ -222,6 +249,14 @@ export async function completeJoin(db, joinId, session, deps) {
         : email ? (await db.collection('leads').where('email', '==', email).limit(1).get()).docs[0] : undefined;
     if (lead?.exists)
         await lead.ref.update({ status: 'joined', joinedMemberId: memberRef.id, joinedMemberNumber: memberNumber || null, joinedAt: FieldValue.serverTimestamp(), nextCallAt: null, updatedAt: FieldValue.serverTimestamp(), notes: FieldValue.arrayUnion({ at: Date.now(), by: 'join page', text: `Joined online: ${j.planName}` }) });
+    // Their app login is made for them, so all they do is choose a password.
+    await ensureMemberLogin(db, memberRef.id).catch(error => console.error('join: app login not made', memberRef.id, error));
+    // The welcome email goes from here. It used to rely on the email scan's status-history
+    // query, which needs an index this project cannot create, so it never sent (found 3 Dec 2026).
+    const passwordLink = j.token ? `https://ryfieldsgym.com/.netlify/functions/join-api?action=password&jr=${encodeURIComponent(joinId)}&t=${encodeURIComponent(String(j.token))}` : '';
+    await queueEmail(db, `join-welcome-${memberRef.id}-${joinId}`, { kind: 'join_welcome', to: email, firstName, signoff: 'Paul & Becky', variables: {
+            plan: String(j.planName || 'membership'), firstPayment: j.firstPaymentDate ? formatDate(String(j.firstPaymentDate)) : '', passwordLink,
+        } }).catch(error => console.error('join: welcome email not queued', joinId, error));
     const count = await memberCount(db).catch(() => 0), offer = await loadOffer(db);
     await queueEmail(db, `join-alert-${joinId}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
             subject: `New member: ${firstName} ${lastName} (${j.planName})`.trim(),
@@ -240,7 +275,7 @@ export async function joinStatus(db, joinId, token) {
     return {
         firstName: String(join.get('firstName') || ''), plan: String(join.get('planName') || ''), email: String(join.get('email') || ''),
         firstPayment: first ? formatDate(first) : '', amount: money(Number(join.get('planPriceMinor') || 0)), interval: String(join.get('planInterval') || 'monthly'),
-        paid: Boolean(memberId), blocked: join.get('status') === 'blocked', memberNumber: String(member?.get('memberNumber') || ''),
+        paid: Boolean(memberId), blocked: join.get('status') === 'blocked', alreadyMember: join.get('status') === 'already_member', memberNumber: String(member?.get('memberNumber') || ''),
     };
 }
 // ---------- Look rounds ----------
@@ -284,7 +319,7 @@ export async function bookVisit(db, raw, deps) {
         notes: FieldValue.arrayUnion({ at: Date.now(), by: 'join page', text: `Booked a look round for ${label}` }),
     });
     await bookingRef.update({ leadId: lead.id });
-    const joinLink = `${baseOf(deps.base)}/join/?r=${encodeURIComponent(`${lead.id}.${lead.get('unsubscribeToken') || ''}`)}#choose`;
+    const joinLink = `https://ryfieldsgym.com/join/?r=${encodeURIComponent(`${lead.id}.${lead.get('unsubscribeToken') || ''}`)}#choose`;
     await queueEmail(db, `visit-booked-${bookingRef.id}`, { kind: 'visit_booked', to: d.email, firstName, signoff: 'Paul', variables: { when: label, link: joinLink } });
     await queueEmail(db, `visit-alert-${bookingRef.id}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
             subject: `Look round booked: ${firstName} ${lastName}, ${label}`.trim(),
@@ -341,4 +376,54 @@ Email: ${d.email || 'not given'}
 They are on the Leads board.`,
         } });
     return { ok: true };
+}
+// Paying makes the app login. Nobody gets into the app without having bought something:
+// the login is made here, linked to the member, and they only have to pick a password.
+// Never touches a login that belongs to staff or to a different member.
+export async function ensureMemberLogin(db, memberId) {
+    const ref = db.collection('members').doc(memberId), m = await ref.get();
+    if (!m.exists)
+        return null;
+    if (m.get('authUid'))
+        return String(m.get('authUid'));
+    const email = String(m.get('email') || '').trim().toLowerCase();
+    if (!email)
+        return null;
+    const auth = getAuth();
+    let user = await auth.getUserByEmail(email).catch(error => { if (error?.code === 'auth/user-not-found')
+        return null; throw error; });
+    if (user) {
+        const claims = user.customClaims || {};
+        if (claims.role && claims.role !== 'member')
+            return null;
+        if (claims.memberId && claims.memberId !== memberId) {
+            const other = await db.collection('members').doc(String(claims.memberId)).get();
+            if (other.exists)
+                return null;
+        }
+        const linked = await db.collection('members').where('authUid', '==', user.uid).limit(1).get();
+        if (!linked.empty && linked.docs[0].id !== memberId)
+            return null;
+    }
+    else {
+        user = await auth.createUser({ email, emailVerified: true, displayName: `${m.get('firstName') || ''} ${m.get('lastName') || ''}`.trim() || undefined });
+    }
+    await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), role: 'member', memberId });
+    await ref.update({ authUid: user.uid, appLoginMadeAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    return user.uid;
+}
+// "Set your password" from the thank-you page or the welcome email. Until they have a
+// password this hands them a fresh set-password page; after that it is just the login.
+export async function setPasswordLink(db, joinId, token, appBase) {
+    const base = appBase.replace(/\/$/, '');
+    const join = await db.collection('joinRequests').doc(joinId).get();
+    if (!join.exists || !sameToken(join.get('token'), token) || !join.get('memberId'))
+        return `${base}/login`;
+    const uid = await ensureMemberLogin(db, String(join.get('memberId')));
+    if (!uid)
+        return `${base}/login`;
+    const user = await getAuth().getUser(uid);
+    if (user.providerData.some(p => p.providerId === 'password') || !user.email)
+        return `${base}/login`;
+    return ryfieldsResetLink(await getAuth().generatePasswordResetLink(user.email, { url: `${base}/login` }), base);
 }

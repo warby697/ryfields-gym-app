@@ -17,7 +17,7 @@
   }
   function showErr(el, msg) { el.textContent = msg; el.hidden = !msg }
 
-  var WHAT = { gym: 'Unlimited gym, 1 class a week', gym_plus: 'Unlimited gym and classes', annual: 'Gym for a year, save £50' }
+  var WHAT = { gym: 'Unlimited gym, 1 class a week', gym_plus: 'Unlimited gym and classes', annual: 'Gym for a year, save £60' }
 
   // ---------- Counter ----------
   // Never shows the total: just the places left before we are full.

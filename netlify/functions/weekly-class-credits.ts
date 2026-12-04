@@ -23,7 +23,9 @@ export default async () => {
   for (const doc of members.docs) {
     if (!weeklyIds.has(String(doc.get('membershipTypeId') || ''))) continue
     if(doc.get('lastWeeklyCreditKey')===creditKey)continue
-    const next = Math.min(3, Number(doc.get('classCredits') || 0) + 1)
+    // One class a week, as per the deal (Dec 2026): an unused one does not build up.
+    // Passes someone has paid for are never taken away, so it only ever tops up to 1.
+    const next = Math.max(1, Number(doc.get('classCredits') || 0))
     if (next === Number(doc.get('classCredits') || 0)) continue
     batch.update(doc.ref, { classCredits: next, lastWeeklyCreditKey:creditKey, updatedAt: FieldValue.serverTimestamp() })
     if (++writes === 450) { await batch.commit(); batch = db.batch(); writes = 0 }

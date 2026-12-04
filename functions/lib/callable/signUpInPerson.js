@@ -42,11 +42,14 @@ export const signUpInPerson = onCall({ enforceAppCheck: true }, async (request) 
     let linkedAdultMemberId = null, guardianEmail = null, email = (d.email || '').toLowerCase();
     if (teen) {
         const age = Math.floor((Date.now() - new Date(d.dob).getTime()) / 31557600000);
-        if (!Number.isFinite(age) || age < 13 || age > 17)
-            throw new HttpsError('invalid-argument', 'A teen membership is for 13 to 17 year olds.');
+        // Family (Dec 2026) is for anyone 13+ living with the adult; Teen stays 13 to 17.
+        const family = d.membershipTypeId === 'family' || d.membershipTypeId === 'family_plus';
+        const months = (() => { const b = new Date(`${d.dob}T00:00:00Z`), n = new Date(); return (n.getUTCFullYear() - b.getUTCFullYear()) * 12 + n.getUTCMonth() - b.getUTCMonth() - (n.getUTCDate() < b.getUTCDate() ? 1 : 0); })();
+        if (family ? months < 150 : (!Number.isFinite(age) || age < 13 || age > 17))
+            throw new HttpsError('invalid-argument', family ? 'Family members need to be 12 and a half or over.' : 'A teen membership is for 13 to 17 year olds.');
         const adultEmail = normaliseGuardianEmail(d.adultEmail);
         if (!adultEmail)
-            throw new HttpsError('failed-precondition', 'A teen membership sits under an adult member. Enter that adult’s email.');
+            throw new HttpsError('failed-precondition', 'This membership sits under a paying adult member. Enter that adult’s email.');
         const candidates = await db.collection('members').where('email', '==', adultEmail).limit(10).get();
         const adult = selectGuardian(candidates.docs.map(doc => ({ id: doc.id, membershipTypeId: doc.get('membershipTypeId'), membershipStatus: doc.get('membershipStatus') })));
         if (!adult)

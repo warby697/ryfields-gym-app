@@ -4,7 +4,7 @@
 // active adult member. This module holds the pure decision logic so it can be
 // unit-tested in isolation from Firestore; the completeRegistration callable
 // wires these helpers to the live query.
-export const GUARDIAN_ELIGIBLE_TYPES = ['gym', 'gym_plus', 'annual'];
+export const GUARDIAN_ELIGIBLE_TYPES = ['gym', 'gym_plus', 'annual', 'gym_plus_annual'];
 export const GUARDIAN_ELIGIBLE_STATUSES = ['active'];
 /** Does this membership require a linked adult guardian? */
 export function requiresGuardian(membershipTypeId, requiresAdult) {

@@ -196,7 +196,7 @@ export const myFamily=onCall({enforceAppCheck:true},async request=>{
     if(g.exists)guardian={name:`${g.get('firstName')||''} ${g.get('lastName')||''}`.trim()}}
   return{guardian,members:linked.docs.map(d=>({
     id:d.id,firstName:String(d.get('firstName')||''),lastName:String(d.get('lastName')||''),
-    memberNumber:String(d.get('memberNumber')||''),status:String(d.get('membershipStatus')||''),
+    memberNumber:String(d.get('memberNumber')||''),status:String(d.get('membershipStatus')||''),membershipTypeId:String(d.get('membershipTypeId')||''),
     classCredits:Number(d.get('classCredits')||0),hasLogin:Boolean(d.get('authUid')),needsDirectDebit:d.get('needsDirectDebit')===true,scheduledStart:String(d.get('scheduledDirectDebitStart')||'')}))}
 })
 import '../config.js'

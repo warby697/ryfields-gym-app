@@ -1,4 +1,4 @@
-export declare const GUARDIAN_ELIGIBLE_TYPES: readonly ["gym", "gym_plus", "annual"];
+export declare const GUARDIAN_ELIGIBLE_TYPES: readonly ["gym", "gym_plus", "annual", "gym_plus_annual"];
 export declare const GUARDIAN_ELIGIBLE_STATUSES: readonly ["active"];
 export type GuardianCandidate = {
     id: string;

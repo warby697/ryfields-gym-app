@@ -16,7 +16,7 @@ const PARQ: [string, string][] = [
   ['q7', 'Do you know of any other reason why you should not do physical activity?'],
 ]
 
-export function Onboarding(){
+export function Onboarding(){useEffect(()=>{const el=document.documentElement;el.dataset.brand="member";el.dataset.theme="dark";return()=>{delete el.dataset.brand}},[]);
   const { user, logout } = useAuth()
   const parts=(user?.displayName||'').split(' ')
   const [mode,setMode]=useState<'choose'|'claim'|'join'>('choose')
@@ -27,7 +27,7 @@ export function Onboarding(){
   const [plans,setPlans]=useState<MembershipType[]>([])
   const [busy,setBusy]=useState(false),[error,setError]=useState('')
   const leadRef=(()=>{try{return localStorage.getItem('ryfieldsLeadRef')}catch{return null}})()
-  useEffect(()=>{if(!firebaseConfigured)return;return onSnapshot(query(collection(db,'membershipTypes'),orderBy('name')),s=>setPlans(s.docs.map(d=>({id:d.id,...d.data()}) as MembershipType).filter(p=>p.active!==false)))},[])
+  useEffect(()=>{if(!firebaseConfigured)return;return onSnapshot(query(collection(db,'membershipTypes'),orderBy('name')),s=>setPlans(s.docs.map(d=>({id:d.id,...d.data()}) as MembershipType).filter(p=>p.active!==false&&p.id!=='family'&&p.id!=='family_plus')))},[])
 
   const refresh=async()=>{await user?.getIdToken(true)} // picks up the new member role and swaps to the portal
   async function continueWithoutMembership(){if(!parts[0]||!parts.slice(1).join(' ')){setError('Please sign out and create your account again with your full name.');return}setBusy(true);setError('');try{await httpsCallable(functions,'createFreeAccount')({firstName:parts[0],lastName:parts.slice(1).join(' '),leadRef:leadRef||undefined});await refresh()}catch(err){setError(err instanceof Error&&err.message?err.message:'We couldn’t open your account just now.')}finally{setBusy(false)}}
@@ -39,9 +39,11 @@ export function Onboarding(){
 
   const isTeen=join.membershipTypeId==='teen'
   const anyParq=Object.values(parq).some(Boolean)
+  const[noneApply,setNoneApply]=useState(false)
   async function submitJoin(e:FormEvent){e.preventDefault()
     if(!join.membershipTypeId){setError('Please choose a plan.');return}
     if(isTeen&&!join.adultEmail.trim()){setError('Please enter the parent/guardian member’s email.');return}
+    if(!anyParq&&!noneApply){setError('Health check: tick any questions that apply to you, or tick “None of these apply to me”.');return}
     if(anyParq&&!join.medicalDetails.trim()){setError('Please give brief details for the health question(s) you answered “yes” to.');return}
     setBusy(true);setError('')
     try{await httpsCallable(functions,'completeRegistration')({firstName:join.firstName,lastName:join.lastName,phone:join.phone,dob:join.dob,addressLine:join.addressLine,postcode:join.postcode,membershipTypeId:join.membershipTypeId,nextOfKin:{name:join.nokName,relationship:join.nokRelationship,phone:join.nokPhone},parq,medicalDetails:join.medicalDetails,adultEmail:isTeen?join.adultEmail:'',termsAccepted:true,marketingConsent:true});await refresh()}
@@ -76,7 +78,7 @@ export function Onboarding(){
       <fieldset><legend>Membership</legend><div className="registration-plans">{plans.map(plan=><label className={join.membershipTypeId===plan.id?'selected':''} key={plan.id}><input type="radio" name="plan" value={plan.id} checked={join.membershipTypeId===plan.id} onChange={()=>setJoin({...join,membershipTypeId:plan.id})}/><span><strong>{plan.name}</strong><small>{plan.description}</small></span><b>£{(plan.priceMinor/100).toFixed(0)}/{plan.billingInterval==='annual'?'yr':'mo'}</b></label>)}</div></fieldset>
       {isTeen&&<label>Parent/guardian member’s email<input required type="email" value={join.adultEmail} onChange={e=>setJoin({...join,adultEmail:e.target.value})}/><small className="field-hint">A teen membership must be linked to an adult who is already a member.</small></label>}
       <fieldset><legend>Emergency contact (next of kin)</legend><label>Name<input required value={join.nokName} onChange={e=>setJoin({...join,nokName:e.target.value})}/></label><div className="form-grid"><label>Relationship<input required value={join.nokRelationship} onChange={e=>setJoin({...join,nokRelationship:e.target.value})}/></label><label>Phone<input required type="tel" value={join.nokPhone} onChange={e=>setJoin({...join,nokPhone:e.target.value})}/></label></div></fieldset>
-      <fieldset><legend>Health check (PAR-Q)</legend><p className="field-hint">Please answer honestly — it helps us keep you safe.</p>{PARQ.map(([k,q])=><label className="parq-row" key={k}><span>{q}</span><span className="parq-toggle"><input type="checkbox" checked={parq[k]} onChange={e=>setParq({...parq,[k]:e.target.checked})}/> Yes</span></label>)}{anyParq&&<label>Please give brief details<textarea required value={join.medicalDetails} onChange={e=>setJoin({...join,medicalDetails:e.target.value})}/></label>}</fieldset>
+      <fieldset><legend>Health check (PAR-Q)</legend><p className="field-hint">Tick any that apply to you. If none do, tick the last box. Please be honest, it helps us keep you safe.</p>{PARQ.map(([k,q])=><label className="parq-row" key={k}><span>{q}</span><span className="parq-toggle"><input type="checkbox" checked={parq[k]} onChange={e=>{setParq({...parq,[k]:e.target.checked});if(e.target.checked)setNoneApply(false)}}/> Applies to me</span></label>)}<label className="parq-row parq-none"><span><strong>None of these apply to me</strong></span><span className="parq-toggle"><input type="checkbox" checked={noneApply} onChange={e=>{setNoneApply(e.target.checked);if(e.target.checked)setParq(Object.fromEntries(Object.keys(parq).map(k=>[k,false])))}}/> Tick</span></label>{anyParq&&<label>Please give brief details<textarea required value={join.medicalDetails} onChange={e=>setJoin({...join,medicalDetails:e.target.value})}/></label>}</fieldset>
       <label className="checkbox"><input required type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/> <span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">terms &amp; conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">privacy notice</a>, and confirm the information above is accurate.</span></label>
       {error&&<p className="form-error">{error}</p>}
       <button className="primary" disabled={busy||!terms}>{busy?'Setting up…':'Create membership'}</button>

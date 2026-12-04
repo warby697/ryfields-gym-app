@@ -15,7 +15,7 @@ const allowed=new Set([
   'saveEmailTemplate','sendTemplateEmail','queueUrgentBroadcast',
   'createStripeShopCheckout','getStripeShopOrderStatus',
   'saveShopProduct','deleteShopProduct','listShopOrders','updateShopOrderStatus',
-  'previewGymPlusUpgrade','createStripeEventCheckout','confirmStripeEventCheckout',
+  'previewGymPlusUpgrade','createStripeEventCheckout','confirmStripeEventCheckout','myNextPayment','startFamilyAdd',
 ])
 
 type Runnable={run(request:unknown):Promise<unknown>}

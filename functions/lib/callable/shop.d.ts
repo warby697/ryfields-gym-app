@@ -17,6 +17,7 @@ export declare const getStripeShopOrderStatus: import("firebase-functions/v2/htt
     productName: string;
     fulfilmentType: string;
     amountMinor: number;
+    fulfilled: boolean;
 }>, unknown>;
 export declare const createStripeShopCheckout: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
     url: string;

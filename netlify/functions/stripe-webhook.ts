@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { billingEmail, queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 import { completeJoin } from '../../functions/lib/shared/publicJoin.js'
 import { completeDropIn } from '../../functions/lib/shared/dropIn.js'
+import { completeFamilyAdd } from '../../functions/lib/shared/familyAdd.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore,Timestamp, type Firestore } from 'firebase-admin/firestore'
 
@@ -75,6 +76,13 @@ async function processEvent(db: Firestore, event: StripeEvent) {
     await eventRef.set({provider:'stripe',type:event.type,objectId:obj.id||null,processingStatus:'processed',processedAt:FieldValue.serverTimestamp(),receivedAt:FieldValue.serverTimestamp(),note:'Class drop-in.'},{merge:true})
     return
   }
+  // A member adding someone they live with: the family member is only made now it is paid.
+  if(metadata.kind==='family_add'&&String(event.type).startsWith('checkout.session.')){
+    if((event.type==='checkout.session.completed'||event.type==='checkout.session.async_payment_succeeded')&&obj.payment_status==='paid'&&metadata.family_request_id)
+      await completeFamilyAdd(db,metadata.family_request_id,obj as never)
+    await eventRef.set({provider:'stripe',type:event.type,objectId:obj.id||null,processingStatus:'processed',processedAt:FieldValue.serverTimestamp(),receivedAt:FieldValue.serverTimestamp(),note:'Family add-on.'},{merge:true})
+    return
+  }
   let member = metadataMemberId?await db.collection('members').doc(metadataMemberId).get():await findMember(db, customerId)
   const linkedPaymentIntent=typeof obj.payment_intent==='string'?obj.payment_intent:''
   if(!member&&linkedPaymentIntent){const linked=await db.collection('payments').where('providerPaymentId','==',linkedPaymentIntent).limit(1).get(),linkedMemberId=String(linked.docs[0]?.get('memberId')||'');if(linkedMemberId)member=await db.collection('members').doc(linkedMemberId).get()}
@@ -103,8 +111,19 @@ async function processEvent(db: Firestore, event: StripeEvent) {
       if(obj.payment_status==='unpaid')break
       if(metadata.kind==='membership_start'){
         await db.collection('payments').doc(String(obj.invoice||obj.subscription||obj.id)).set({provider:'stripe',providerPaymentId:obj.invoice||obj.subscription||obj.id,stripeSubscriptionId:obj.subscription||null,checkoutSessionId:obj.id,memberId:member.id,memberName:`${member.get('firstName')||''} ${member.get('lastName')||''}`.trim(),amountMinor:Number(obj.amount_total||0),currency:String(obj.currency||'gbp').toUpperCase(),status:'confirmed',method:'stripe',purpose:'membership_first_month',createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true})
-        await member.ref.update({membershipStatus:'active',paymentProvider:'stripe',stripeCustomerId:obj.customer||null,stripeSubscriptionId:obj.subscription||null,cardFirstMonthPaidAt:FieldValue.serverTimestamp(),needsDirectDebit:true,needsReview:false,reviewReason:null,updatedAt:FieldValue.serverTimestamp()})
-        await member.ref.collection('statusHistory').add({from:cur,to:'active',reason:'First month paid by card. Direct Debit still to set up.',source:'stripe_webhook',effectiveAt:FieldValue.serverTimestamp()})
+        // The plan is only recorded now it is paid for (the app no longer saves it up front).
+        const startedType=metadata.membership_type_id?await db.collection('membershipTypes').doc(String(metadata.membership_type_id)).get():null
+        const planFields=startedType?.exists?{membershipTypeId:startedType.id,membershipTypeName:String(startedType.get('name')||startedType.id),...(Number(obj.amount_total||0)>0&&!member.get('priceMinor')?{priceMinor:Number(obj.amount_total)}:{})}:{}
+        // A family member taking their own membership: stop the old family payment now and unlink them.
+        if(['family','family_plus'].includes(String(member.get('membershipTypeId')))&&startedType?.exists&&!['family','family_plus'].includes(startedType.id)){
+          const oldSub=String(member.get('stripeSubscriptionId')||'')
+          if(oldSub&&oldSub!==String(obj.subscription||'')&&process.env.STRIPE_SECRET_KEY)await fetch(`https://api.stripe.com/v1/subscriptions/${oldSub}`,{method:'DELETE',headers:{Authorization:`Bearer ${process.env.STRIPE_SECRET_KEY.trim()}`}}).catch(()=>{})
+          Object.assign(planFields,{linkedAdultMemberId:null,guardianEmail:null,familyPayerLeftAt:null,familyEndsOn:null,priceMinor:Number(obj.amount_total||0)||null})
+        }
+        await member.ref.update({...planFields,membershipStatus:'active',paymentProvider:'stripe',stripeCustomerId:obj.customer||null,stripeSubscriptionId:obj.subscription||null,cardFirstMonthPaidAt:FieldValue.serverTimestamp(),needsDirectDebit:true,needsReview:false,reviewReason:null,updatedAt:FieldValue.serverTimestamp()})
+        // Annual is paid for the year: there is no Direct Debit to chase.
+        if(startedType?.exists&&String(startedType.get('billingInterval'))==='annual')await member.ref.update({needsDirectDebit:false})
+        await member.ref.collection('statusHistory').add({from:cur,to:'active',reason:startedType?.exists&&String(startedType.get('billingInterval'))==='annual'?'Annual membership paid by card.':'First month paid by card. Direct Debit still to set up.',source:'stripe_webhook',effectiveAt:FieldValue.serverTimestamp()})
         await queueEmail(db,`membership-started-${member.id}-${String(obj.id)}`,{kind:'membership_started',to:billingEmail(member),firstName:String(member.get('firstName')||''),signoff:'Paul & Becky',variables:{plan:String(member.get('membershipTypeName')||'Ryfields Gym')}})
         await eventRef.set({processingStatus:'processed',processedAt:FieldValue.serverTimestamp()},{merge:true})
         return

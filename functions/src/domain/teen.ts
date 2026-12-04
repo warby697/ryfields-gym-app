@@ -5,7 +5,7 @@
 // unit-tested in isolation from Firestore; the completeRegistration callable
 // wires these helpers to the live query.
 
-export const GUARDIAN_ELIGIBLE_TYPES = ['gym', 'gym_plus', 'annual'] as const
+export const GUARDIAN_ELIGIBLE_TYPES = ['gym', 'gym_plus', 'annual', 'gym_plus_annual'] as const
 export const GUARDIAN_ELIGIBLE_STATUSES = ['active'] as const
 
 export type GuardianCandidate = {

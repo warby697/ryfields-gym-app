@@ -15,8 +15,8 @@ describe('blog',()=>{
     expect(api).toContain("'getArticle'")
     expect(index).toContain("from './callable/articles.js'")
   })
-  it('has a menu button and both pages',()=>{
-    expect(portal).toContain("[Newspaper,'Blog','/blog']")
+  it('keeps both pages (menu button hidden on purpose, Dec 2026)',()=>{
+    expect(portal).not.toContain("[Newspaper,'Blog','/blog']")
     expect(portal).toContain('<Route path="/blog" element={<BlogList/>}/>')
     expect(portal).toContain('<Route path="/blog/:slug" element={<BlogArticle/>}/>')
   })

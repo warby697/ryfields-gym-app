@@ -28,3 +28,5 @@ export { queueUrgentBroadcast,saveEmailTemplate,sendTemplateEmail } from './call
 export { confirmStripeEventCheckout,createStripeEventCheckout,createStripeShopCheckout,getStripeShopOrderStatus,previewGymPlusUpgrade,saveShopProduct,deleteShopProduct,listShopOrders,updateShopOrderStatus } from './callable/shop.js'
 export { generateClassSessions } from './scheduled/classes.js'
 export { aggregateOperationalReports } from './scheduled/operationalReports.js'
+export { myNextPayment } from './callable/myPayment.js'
+export { startFamilyAdd } from './callable/family.js'

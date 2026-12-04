@@ -20,9 +20,9 @@ describe('joining by card',()=>{
     // The old route set up a Direct Debit first and hoped.
     expect(shop).not.toContain("'startDirectDebit')({memberId});if(!data.authorisationUrl)")
   })
-  it('charges monthly, so a missing Direct Debit still gets paid',()=>{
+  it('charges monthly (yearly for Annual), so a missing Direct Debit still gets paid',()=>{
     expect(joining).toContain("mode: 'subscription'")
-    expect(joining).toContain("'line_items[0][price_data][recurring][interval]': 'month'")
+    expect(joining).toContain("'line_items[0][price_data][recurring][interval]': yearly ? 'year' : 'month'")
   })
   it('makes them a member the moment the card clears',()=>{
     expect(stripeHook).toContain("metadata.kind==='membership_start'")
@@ -79,7 +79,7 @@ describe('rejoining and finishing a signup',()=>{
     // The summary box at the top already says where they stand, so the second
     // panel underneath was saying the same thing twice.
     expect(portal).not.toContain('payment-retry cancelled')
-    expect(portal).toContain("cancelled?'Restart my membership':'Set up membership'")
+    expect(portal).toContain("cancelled?'Restart my membership':'Choose a membership'")
     expect(portal).not.toContain('Your membership is on hold')
   })
   it('pays inside the app from the home screen too',()=>{
@@ -174,7 +174,7 @@ describe('what we tell people',()=>{
   })
   it('tells a card joiner the Direct Debit is for next month',()=>{
     expect(portal).toContain('Your first month is already paid')
-    expect(readFileSync('src/features/legal/LegalPages.tsx','utf8')).toContain('your first month is paid by card so your membership starts the same day')
+    expect(readFileSync('src/features/legal/LegalPages.tsx','utf8')).toContain('Your first payment is taken by card when you join, so your membership starts straight away')
   })
 })
 

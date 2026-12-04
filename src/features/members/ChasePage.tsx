@@ -118,7 +118,7 @@ export function ChasePage() {
               <div className="chase-who">
                 <strong>{row.name}</strong>
                 <span className="fam-ref">{row.memberNumber}</span>
-                {row.isYoungPerson && <span className="fam-fact">young person, message the adult on their account</span>}
+                {row.isYoungPerson && <span className="fam-fact">on someone else’s account: message the member who pays</span>}
               </div>
               <div className="fam-meta">
                 {row.joinedOn && <span className="fam-fact">joined {row.joinedOn}</span>}

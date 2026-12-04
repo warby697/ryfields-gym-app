@@ -53,7 +53,7 @@ describe('the chase list',()=>{
     expect(page).toContain('Send email')
   })
   it('says when a young person is on the list, so the adult gets the message',()=>{
-    expect(page).toContain('message the adult on their account')
+    expect(page).toContain('message the member who pays')
   })
 })
 

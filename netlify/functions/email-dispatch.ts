@@ -109,7 +109,28 @@ Our one tip: put your first two sessions in your phone now. The people who come 
 Any questions, just reply.
 
 ${signoff}`}
-case'drop_in_booked':return{subject:`You're booked: ${String(v.className||'your class')}, ${String(v.when||'')}`,body:`${hi}
+case'family_welcome':return{subject:`${String(v.addedBy||'Your family')} has added you to Ryfields Gym`,body:`${hi}
+
+${String(v.addedBy||'Someone you live with')} has added you to their Ryfields Gym membership, so you can start training today. The gym is open 6am to 8pm every day, and one of Becky's classes a week is included.
+
+How to get in:
+1. Your app account is ready. On your phone, tap here and choose a password: ${String(v.passwordLink||'https://app.ryfieldsgym.com/login')}
+2. Answer the quick health questions in the app.
+3. At the door, point your phone camera at the code on the screen and tap the link. That is it.
+
+Any questions, just reply.
+
+${signoff}`}
+case'family_payer_left':return{subject:'About your Ryfields Gym family membership',body:`${hi}
+
+${String(v.payerName||'The member')} your family membership sits under has cancelled, so your family membership ends on ${String(v.endsOn||'the last day already paid for')}. Nothing more will be taken for it.
+
+Want to keep training? Take your own membership in the app before then and carry straight on: ${String(v.appLink||'https://app.ryfieldsgym.com/')}
+
+Any questions, just reply.
+
+${signoff}`}
+case'drop_in_booked':return{subject:`You're booked:${String(v.className||'your class')}, ${String(v.when||'')}`,body:`${hi}
 
 You're booked on ${String(v.className||'the class')} on ${String(v.when||'the day you picked')}. Your £5 is paid, so just turn up.
 

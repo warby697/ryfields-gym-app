@@ -164,7 +164,7 @@ describe('signed-out arrivals',()=>{
     expect(login).toContain("const forCheckIn=returnTo.includes('/check-in')")
   })
   it('never says "Welcome back" to someone who has never been',()=>{
-    expect(login).toContain("forEvent?'Get your tickets':forCheckIn?'Almost there':forBooking?'Book your class':'Welcome back'")
+    expect(login).toContain("forEvent?'Get your tickets':forCheckIn?'Log in to check in':forBooking?'Book your class':'Welcome back'")
   })
   it('offers a non-member at the door a way in',()=>{
     expect(login).toContain("forCheckIn||forBooking")
@@ -290,18 +290,17 @@ describe('paying for someone else',()=>{
 })
 
 // People look for a membership in the shop, so the teen one has to be there too.
-describe('teen membership in the shop',()=>{
+describe('family add-on in the shop (replaced Teen, Dec 2026)',()=>{
   const shop=readFileSync('src/features/portal/MemberShopPage.tsx','utf8')
   const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
-  it('sits alongside the other memberships at the right price',()=>{
-    expect(shop).toContain('<h2>Teen</h2>')
-    expect(shop).toContain('£10<small>/month</small>')
+  it('offers it to members at the right price, not Teen',()=>{
+    expect(shop).toContain('Add someone you live with')
+    expect(shop).toContain("'£20'}<small>/month</small>")
+    expect(shop).not.toContain('<h2>Teen</h2>')
   })
-  it('sends them where the young person\u2019s details go in',()=>{
-    expect(shop).toContain('to="/profile?add=teen"')
-  })
-  it('opens the form on arrival rather than just landing near it',()=>{
-    expect(portal).toContain("useState(params.get('add')==='teen')")
+  it('sends them where the details go in, with the form open',()=>{
+    expect(shop).toContain('to="/profile?add=family"')
+    expect(portal).toContain("useState(['teen','family'].includes(params.get('add')||''))")
   })
 })
 

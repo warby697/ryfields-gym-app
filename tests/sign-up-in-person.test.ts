@@ -26,7 +26,7 @@ describe('sign up in person', () => {
   })
   it('keeps a teen under an existing adult and inside 13 to 17', () => {
     expect(callable).toContain('requiresGuardian')
-    expect(callable).toContain('age < 13 || age > 17')
+    expect(callable).toContain('family ? months < 150 : (!Number.isFinite(age) || age < 13 || age > 17)')
   })
   it('is registered on the server and the api', () => {
     expect(index).toContain("signUpInPerson")

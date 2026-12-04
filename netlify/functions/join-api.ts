@@ -5,6 +5,7 @@ import {
   leadFromRef, loadOffer, memberCount, notForMe, publicPlans, requestContact, setPasswordLink, startJoin, visitSlotsWithSpace,
 } from '../../functions/lib/shared/publicJoin.js'
 import { formatDate } from '../../functions/lib/shared/joinOffer.js'
+import { familyPasswordLink } from '../../functions/lib/shared/familyAdd.js'
 import { DropInError, completeDropIn, dropInStatus, fetchCheckout, startDropIn } from '../../functions/lib/shared/dropIn.js'
 
 if (!getApps().length) {
@@ -37,8 +38,9 @@ export default async (req: Request) => {
   try {
     // "Set your password": a link on the thank-you page and in the welcome email.
     if (req.method === 'GET' && action === 'password') {
-      const jr = url.searchParams.get('jr') || '', t = url.searchParams.get('t') || ''
-      const to = /^[A-Za-z0-9]{10,40}$/.test(jr) ? await setPasswordLink(db, jr, t, base()) : `${base()}/login`
+      const jr = url.searchParams.get('jr') || '', fr = url.searchParams.get('fr') || '', t = url.searchParams.get('t') || ''
+      const to = /^[A-Za-z0-9]{10,40}$/.test(jr) ? await setPasswordLink(db, jr, t, base())
+        : /^[A-Za-z0-9]{10,40}$/.test(fr) ? await familyPasswordLink(db, fr, t, base()) : `${base()}/login`
       return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } })
     }
     if (req.method === 'GET' && action === 'info') {

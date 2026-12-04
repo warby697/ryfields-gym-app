@@ -68,6 +68,7 @@ export declare function joinStatus(db: Firestore, joinId: string, token: string)
     interval: string;
     paid: boolean;
     blocked: boolean;
+    alreadyMember: boolean;
     memberNumber: string;
 }>;
 export declare const visitSchema: z.ZodObject<{
@@ -97,4 +98,6 @@ export declare const contactSchema: z.ZodObject<{
 export declare function requestContact(db: Firestore, raw: unknown, kind: 'callback' | 'waitlist'): Promise<{
     ok: boolean;
 }>;
+export declare function ensureMemberLogin(db: Firestore, memberId: string): Promise<string | null>;
+export declare function setPasswordLink(db: Firestore, joinId: string, token: string, appBase: string): Promise<string>;
 export {};
