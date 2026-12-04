@@ -76,7 +76,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const toInput = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. Here's everything in one place, prices and opening hours too. You can join, or book a time to come and see it: ${window.location.origin}/join/?r=${encodeURIComponent(lead.joinRef)}`
+const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. You can join here for £5 today, then nothing more until 5 January: https://ryfieldsgym.com/join/?r=${encodeURIComponent(lead.joinRef)}`
 
 // A laptop-sized screen gets the board; a phone keeps the list.
 function useWide(px = 1100) {
