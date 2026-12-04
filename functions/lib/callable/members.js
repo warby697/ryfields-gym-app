@@ -6,7 +6,6 @@ import { writeAudit } from '../shared/audit.js';
 import { requireAdmin, requireStaff } from '../shared/auth.js';
 import { getAuth } from 'firebase-admin/auth';
 import { titleCaseName } from '../shared/text.js';
-import { leadTrialEligibility } from '../shared/trialEligibility.js';
 import { requiresGuardian, normaliseGuardianEmail, selectGuardian } from '../domain/teen.js';
 const createSchema = z.object({ firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80), email: z.string().trim().email().max(200), phone: z.string().trim().max(40).optional(), membershipTypeId: z.string().trim().min(1).max(80) });
 const updateSchema = z.object({ memberId: z.string().min(1), changes: z.object({ firstName: z.string().trim().min(1).max(80).optional(), lastName: z.string().trim().min(1).max(80).optional(), email: z.string().trim().email().max(200).optional(), phone: z.string().trim().max(40).optional(), dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict() });
@@ -103,8 +102,8 @@ export const createFreeAccount = onCall({ enforceAppCheck: true }, async (reques
         throw new HttpsError('already-exists', 'This account is already set up.');
     const firstName = titleCaseName(p.data.firstName), lastName = titleCaseName(p.data.lastName), email = String(request.auth.token.email || '').toLowerCase(), memberRef = db.collection('members').doc(), counterRef = db.collection('counters').doc('members');
     let memberNumber = '';
-    // Does this person come from the ads? A failed look-up must never stop anyone registering.
-    const trialFields = await leadTrialEligibility(db, email, p.data.leadRef).catch(() => ({}));
+    // The free week for advert leads has ended (Dec 2026): the offer is now the £5 join page. Staff can still offer a week by hand.
+    const trialFields = {};
     await db.runTransaction(async (transaction) => { const counter = await transaction.get(counterRef), next = Number(counter.get('next') || 1000) + 1; memberNumber = `RYF-${next}`; transaction.set(counterRef, { next }, { merge: true }); transaction.create(memberRef, { authUid: request.auth.uid, memberNumber, firstName, lastName, email, membershipTypeId: '', membershipTypeName: '', membershipStatus: 'none', classCredits: 0, ...trialFields, ...reviewUpdate('New account created'), source: 'free_account', termsAcceptedAt: FieldValue.serverTimestamp(), searchTokens: [firstName.toLowerCase(), lastName.toLowerCase(), email, memberNumber.toLowerCase()], createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }); });
     await getAuth().setCustomUserClaims(request.auth.uid, { role: 'member', memberId: memberRef.id });
     await writeAudit(request.auth.uid, 'member.free_account.create', 'member', memberRef.id, null, { memberNumber });

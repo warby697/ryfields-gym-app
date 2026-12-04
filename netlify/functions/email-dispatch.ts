@@ -207,9 +207,16 @@ export default async()=>{
       return{...d,attempts}
     })
     if(!claimed)continue
-    const {subject,body}=content(String(claimed.kind),String(claimed.firstName||'there'),claimed.variables||{},String(claimed.signoff||'Paul & Becky'))
+    // A one-off designed email (e.g. the rejoin campaign): subject, html and text are stored on the
+    // outbox item itself, and it may send from another ryfieldsgym.com address such as paul@.
+    const campaign=claimed.kind==='campaign'&&typeof claimed.html==='string'&&typeof claimed.subject==='string'
+    const sender=campaign&&/^[^<>]*<[a-z0-9._-]+@ryfieldsgym\.com>$/i.test(String(claimed.from||''))?String(claimed.from):from
+    const replyAddress=campaign&&/^[a-z0-9._-]+@ryfieldsgym\.com$/i.test(String(claimed.replyTo||''))?String(claimed.replyTo):replyTo
+    const {subject,body}=campaign?{subject:String(claimed.subject),body:String(claimed.text||'')}:content(String(claimed.kind),String(claimed.firstName||'there'),claimed.variables||{},String(claimed.signoff||'Paul & Becky'))
     try{
-      const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`outbox/${item.id}`},body:JSON.stringify({from,reply_to:replyTo,to:[claimed.to],subject,text:body,html:html(body)})})
+      const payload:Record<string,unknown>={from:sender,reply_to:replyAddress,to:[claimed.to],subject,text:body,html:campaign?String(claimed.html):html(body)}
+      if(campaign)payload.headers={'List-Unsubscribe':`<mailto:${replyAddress}?subject=stop>`}
+      const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`outbox/${item.id}`},body:JSON.stringify(payload)})
       if(!response.ok)throw new Error(`Resend ${response.status}: ${await response.text()}`)
       const result=await response.json() as{id:string}
       await item.ref.update({status:'sent',leaseUntil:FieldValue.delete(),providerMessageId:result.id,sentAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()})

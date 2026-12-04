@@ -30,6 +30,7 @@ export declare const listLeads: import("firebase-functions/v2/https").CallableFu
         createdAt: number | null;
         lastContactedAt: number | null;
         visitAt: number | null;
+        archived: boolean;
     }[];
 }>, unknown>;
 export declare const addLead: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
