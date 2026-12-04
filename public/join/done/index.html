@@ -100,11 +100,13 @@ body{background:#07140A;color:#EDF3EA}
           ? 'Your membership is live, so you can start training today. Your card is billed ' + s.amount + ' a ' + (s.interval === 'annual' ? 'year' : 'month') + ' from ' + s.firstPayment + '.'
           : 'Your membership is live. You can start training today.'
         show('done')
+        if (window.ryfTrack) ryfTrack('sign_up', { plan: s.plan || '' })
       })
       .catch(function () { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 2500) }).then(function () { return call(tries - 1) }); show('problem') })
   }
   if (!jr || !t) show('problem'); else call(4)
 })()
 </script>
+<script src="/track.js"></script>
 </body>
 </html>

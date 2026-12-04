@@ -168,6 +168,7 @@
     if (!f.firstName.value.trim() || !f.lastName.value.trim()) { err.textContent = 'Please give your first and last name.'; err.hidden = false; return }
     busy = true; btn.disabled = true; btn.textContent = 'Opening the card payment…'; err.hidden = true
     var canEmbed = Boolean(stripeKey && window.Stripe)
+    if (window.ryfTrack) ryfTrack('begin_checkout', { item: 'drop-in class' })
     fetch(API + '?action=dropin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: current.id, firstName: f.firstName.value, lastName: f.lastName.value, embedded: canEmbed }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j }) })
       .then(function (res) {

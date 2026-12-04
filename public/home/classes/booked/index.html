@@ -79,11 +79,13 @@ body{background:#07140A;color:#EDF3EA}
         $('lede').textContent = s.className + ', ' + s.when + ', at ' + s.location + '. Your £5 is paid, so just turn up.'
         if (s.email) $('emailed').textContent = 'We have emailed the details to ' + s.email + '. Can’t make it? Ring or text 07868 306736.'
         show('done')
+        if (window.ryfTrack) ryfTrack('purchase', { value: 5, currency: 'GBP', item: 'drop-in class' })
       })
       .catch(function () { if (tries > 0) return retry(tries); show('problem') })
   }
   if (!d || !t) show('problem'); else call(4)
 })()
 </script>
+<script src="/track.js"></script>
 </body>
 </html>

@@ -112,6 +112,7 @@
     busy = true; var btn = $('joinBtn'), label = btn.textContent
     btn.disabled = true; btn.textContent = 'Opening the card payment…'; showErr($('joinErr'), '')
     var canEmbed = Boolean(info && info.stripeKey && window.Stripe)
+    if (window.ryfTrack) ryfTrack('begin_checkout', { plan: plan })
     post('join', { plan: plan, ref: ref, embedded: canEmbed })
       .then(function (res) {
         if (canEmbed && res.clientSecret) {
@@ -144,6 +145,7 @@
     if (!slot) return showErr(err, 'Please pick a time.')
     if (!f.firstName.value.trim() || !f.email.value.trim() || !f.phone.value.trim()) return showErr(err, 'Please give your name, email and mobile.')
     var btn = $('visitBtn'); btn.disabled = true; showErr(err, '')
+    if (window.ryfTrack) ryfTrack('lead', { type: 'look round' })
     post('visit', { at: Number(slot.value), firstName: f.firstName.value, lastName: f.lastName.value, email: f.email.value, phone: f.phone.value, ref: ref, website: f.website.value })
       .then(function (res) {
         f.hidden = true
