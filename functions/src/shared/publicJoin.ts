@@ -162,7 +162,7 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
   const j = before.data()!
   const who = session.customer_details || {}
   const email = String(who.email || '').trim().toLowerCase(), phone = String(who.phone || '').trim()
-  const [first = '', ...rest] = String(who.name || '').trim().split(/\s+/)
+  const [first = '', ...rest] = String(who.name || '').trim().replace(/^(mr|mrs|miss|ms|mx|dr)\.?\s+/i, '').split(/\s+/)
   const firstName = titleCaseName(first || 'Member'), lastName = titleCaseName(rest.join(' '))
 
   // Someone Paul has blocked: no membership, the card stops, and he is told so he can refund the start fee.

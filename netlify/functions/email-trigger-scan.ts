@@ -68,7 +68,7 @@ export default async()=>{const db=getFirestore(),cutoff=Timestamp.fromMillis(Dat
   // of the 28 who cancelled in September had never been in once.
   const fortnight=Timestamp.fromMillis(Date.now()-14*86400000)
   for(const person of (await safe('new members',()=>db.collection('members').where('createdAt','>=',fortnight).get(),{docs:[]} as never)).docs){
-    const status=String(person.get('membershipStatus')||''),joined=person.get('createdAt')?.toMillis?.()||0
+    const status=String(person.get('membershipStatus')||''),joined=Math.max(person.get('createdAt')?.toMillis?.()||0,person.get('cardFirstMonthPaidAt')?.toMillis?.()||0)
     const age=Date.now()-joined
     if(age<3*86400000)continue
     const beenIn=!(await safe('visits for a new member',()=>db.collection('visits').where('memberId','==',person.id).limit(1).get(),{empty:true} as never)).empty
