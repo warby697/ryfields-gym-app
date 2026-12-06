@@ -209,6 +209,7 @@
     }
     if (plan || arrived === 'choose' && params.get('plan')) open('join', true)
     else if (arrived === 'visit') open('visit', true)
+    else if (arrived === 'join') open('join', true)
     // The counter keeps itself up to date while the page is open.
     setInterval(function () { if (!document.hidden) load(false).then(renderCount).catch(function () {}) }, 30000)
   }).catch(function () {
