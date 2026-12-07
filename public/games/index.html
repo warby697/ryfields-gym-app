@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games | Ryfields Gym</title>
+<meta name="description" content="Quick games from Ryfields Gym, Warrington. No crowds. No pressure. No egos.">
+<meta name="theme-color" content="#0C2E12">
+<link rel="icon" href="/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,600;1,800;1,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#15451C;--deep:#0C2E12;--night:#07140A;--lime:#A9CF3A;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 50% 0%,rgba(21,69,28,.92),rgba(7,20,10,.97)) fixed;color:#fff;font-family:var(--body)}
+main{max-width:560px;margin:0 auto;padding:36px 20px 48px;text-align:center}
+.eyebrow{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime)}
+h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:56px;line-height:.95;margin:10px 0 8px;letter-spacing:-.02em}
+h1 em{color:var(--lime);font-style:italic}
+.sub{font-size:16px;color:rgba(255,255,255,.85);margin:0 auto 26px;max-width:32ch;line-height:1.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+a.card{display:block;text-decoration:none;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:0 22px;padding:20px 14px 18px;transition:transform .2s,border-color .2s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:var(--lime);outline:none}
+a.card .ic{font-size:40px;line-height:1;margin-bottom:10px}
+a.card h2{font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;margin:0 0 6px;line-height:1.05}
+a.card p{margin:0;font-size:13px;line-height:1.35;color:rgba(255,255,255,.72)}
+a.card.feature{grid-column:1/-1;background:var(--lime);color:var(--deep);border-color:var(--lime)}
+a.card.feature p{color:rgba(7,20,10,.78)}
+.tag{margin-top:30px;font-family:var(--display);font-style:italic;font-weight:800;font-size:13px;color:rgba(255,255,255,.55)}
+@media (max-width:380px){h1{font-size:46px}}
+.summary{margin:26px auto 0;max-width:340px;background:rgba(169,207,58,.1);border:1px solid rgba(169,207,58,.45);border-radius:0 20px;padding:18px 16px}
+.sum-line{font-size:17px;line-height:1.4;color:#fff}
+.sum-line b{color:var(--lime);font-family:var(--display);font-style:italic;font-weight:900;font-size:21px}
+.sum-sub{font-size:13px;color:rgba(255,255,255,.75);margin:10px 0 14px;line-height:1.4}
+.site-nav{margin-top:14px;font-family:var(--display);font-weight:800;font-size:13px;color:rgba(255,255,255,.7)}
+.site-nav a{color:#fff;text-decoration:none}
+.site-nav a:hover{color:var(--lime)}
+.join{display:inline-block;font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;text-decoration:none;padding:13px 34px;border-radius:0 18px;background:var(--lime);color:var(--deep);box-shadow:0 5px 0 #6f8d1f}
+</style>
+</head>
+<body>
+<main>
+  <img src="../logo.png" alt="Ryfields Gym" width="64" height="64" style="border-radius:14px;margin-bottom:6px;object-fit:contain;background:#fff;padding:4px;box-sizing:border-box">
+  <div class="eyebrow">Ryfields Gym</div>
+  <h1>Play <em>a bit</em></h1>
+  <p class="sub">Quick games for a break between sets. Pick one.</p>
+  <div class="grid">
+    <a class="card feature" href="/game/">
+      <div class="ic">🏋️</div>
+      <h2>Load Up</h2>
+      <p>Catch the plates, dodge the junk, bank your lifts before you overload.</p>
+    </a>
+    <a class="card" href="/games/runner/">
+      <div class="ic">🏃</div>
+      <h2>Treadmill Dash</h2>
+      <p>Keep running and jump the kettlebells. How far can you go?</p>
+    </a>
+    <a class="card" href="/games/hanoi/">
+      <div class="ic">🗼</div>
+      <h2>Tower Stack</h2>
+      <p>Move the whole tower of weights across. Tower of Hanoi, gym style.</p>
+    </a>
+    <a class="card" href="/games/pairs/">
+      <div class="ic">🧩</div>
+      <h2>Pairs</h2>
+      <p>Find the matching gym tiles before the clock runs out.</p>
+    </a>
+  </div>
+  <div class="summary">
+    <div class="sum-line" id="sumLine"></div>
+    <p class="sum-sub">Your membership starts with one visit. Come and do the real thing.</p>
+    <a class="join" href="/join/">Join the gym</a>
+  </div>
+  <div class="tag">No crowds. No pressure. No egos.</div>
+  <nav class="site-nav"><a href="/home/">Home</a> · <a href="/join/">Join</a> · <a href="/transform/">See Your Change</a></nav>
+</main>
+<script>
+(function () {
+  var secs = 0
+  try { secs = parseInt(localStorage.getItem('ryf-play-secs'), 10) || 0 } catch (e) {}
+  var mins = Math.floor(secs / 60)
+  var line = document.getElementById('sumLine')
+  if (mins >= 1) {
+    var cals = Math.round(mins * 6)
+    line.innerHTML = 'Fair play, you\'ve been at it for<br><b>' + mins + ' minute' + (mins === 1 ? '' : 's') + '</b><br>Those weights missed out on about <b>' + cals + ' calories</b>, based on industry averages.<br>No judgement. Well, a little.'
+  } else {
+    line.innerHTML = 'Have a go, then get back to the weights.'
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tower Stack | Ryfields Gym</title>
+<meta name="theme-color" content="#0C2E12">
+<link rel="icon" href="/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,600;1,800;1,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#15451C;--deep:#0C2E12;--night:#07140A;--lime:#A9CF3A;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,rgba(21,69,28,.92),rgba(7,20,10,.97)) fixed;color:#fff;font-family:var(--body);overflow:hidden;touch-action:manipulation}
+.wrap{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:14px;border:1px solid rgba(255,255,255,.3);border-radius:0 12px;padding:8px 12px}
+h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:30px;margin:0;line-height:1}
+h1 em{color:var(--lime);font-style:italic}
+.stat{font-family:var(--display);font-style:italic;font-weight:800;font-size:14px;color:#eaf5c9;text-align:right;line-height:1.2}
+.stat b{font-size:22px;color:#fff;font-weight:900}
+.msg{min-height:24px;text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:16px;color:var(--lime);margin:8px 0 4px}
+.board{flex:1;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;position:relative;padding-bottom:12px;min-height:280px}
+.peg{flex:1;height:100%;display:flex;flex-direction:column-reverse;align-items:center;position:relative;cursor:pointer;border-radius:0 18px;padding-bottom:6px}
+.peg::before{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:8px;height:78%;background:rgba(255,255,255,.22);border-radius:4px 4px 0 0}
+.peg::after{content:"";position:absolute;bottom:0;left:4%;right:4%;height:10px;background:rgba(255,255,255,.18);border-radius:6px}
+.peg.sel{background:rgba(169,207,58,.12)}
+.disc{height:24px;border-radius:0 12px;margin-bottom:4px;position:relative;z-index:1;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .15s}
+.peg.sel .disc:last-child{transform:translateY(-14px)}
+.legend{display:flex;justify-content:center;gap:10px;margin:8px 0 2px;font-size:13px;color:rgba(255,255,255,.7)}
+.btns{display:flex;gap:10px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
+button.b{font-family:var(--display);font-style:italic;font-weight:900;font-size:17px;padding:12px 20px;border:0;border-radius:0 16px;background:var(--lime);color:var(--deep);box-shadow:0 5px 0 #6f8d1f;cursor:pointer}
+button.b:active{transform:translateY(3px);box-shadow:0 2px 0 #6f8d1f}
+button.b.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.3);box-shadow:none}
+.win{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,20,10,.82);text-align:center;padding:20px;z-index:5}
+.win.on{display:flex}
+.win h2{font-family:var(--display);font-style:italic;font-weight:900;font-size:40px;margin:0 0 6px;line-height:1}
+.win p{margin:4px 0 16px;color:rgba(255,255,255,.85);font-size:15px;line-height:1.4}
+.win .big{font-family:var(--display);font-style:italic;font-weight:900;font-size:48px;color:var(--lime);line-height:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="/games/">← Games</a>
+    <img src="../../logo.png" alt="Ryfields Gym" width="36" height="36" style="border-radius:10px;object-fit:contain;background:#fff;padding:2px;box-sizing:border-box">
+    <div class="stat">Level <b id="lvl">1</b><br>Moves <b id="mv">0</b> <span id="best"></span></div>
+  </div>
+  <h1 style="margin-top:12px">Tower <em>Stack</em></h1>
+  <div class="msg" id="msg">Tap a peg to lift the top weight. Tap another peg to drop it.</div>
+  <div class="board" id="board">
+    <div class="peg" data-i="0"></div>
+    <div class="peg" data-i="1"></div>
+    <div class="peg" data-i="2"></div>
+    <div class="win" id="win">
+      <h2>Stacked!</h2>
+      <div class="big" id="winMoves">0</div>
+      <p id="winTxt"></p>
+      <div class="btns">
+        <button class="b" id="next">NEXT LEVEL</button>
+        <button class="b ghost" id="again">Again</button>
+      </div>
+    </div>
+  </div>
+  <div class="legend">Move the whole tower from the left peg to the right peg. Never put a heavy weight on a light one.</div>
+  <div class="btns">
+    <button class="b ghost" id="restart">Restart level</button>
+  </div>
+</div>
+<script>
+(function () {
+  var COLS = ['#A9CF3A', '#E8A33D', '#5BC0BE', '#E4572E', '#9B5DE5', '#F7F7F2', '#4CC9F0']
+  var MAX_LEVEL = 5
+  var level = 1, pegs = [[], [], []], sel = null, moves = 0, n = 3
+  var bestKey = 'tower-best-'
+  var board = document.getElementById('board')
+  var pegEls = board.querySelectorAll('.peg')
+  var msg = document.getElementById('msg')
+
+  function readCookie(name) { var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)')); return m ? parseInt(m[1], 10) || 0 : 0 }
+  function bestFor(lv) {
+    var ls = 0
+    try { ls = parseInt(localStorage.getItem(bestKey + lv), 10) || 0 } catch (e) {}
+    var ck = readCookie(bestKey + lv)
+    return ls && ck ? Math.min(ls, ck) : (ls || ck)
+  }
+  function saveBest(lv, m) {
+    var b = bestFor(lv)
+    if (b && m >= b) return
+    try { localStorage.setItem(bestKey + lv, String(m)) } catch (e) {}
+    try { document.cookie = (bestKey + lv) + '=' + m + '; max-age=31536000; path=/; SameSite=Lax' } catch (e) {}
+  }
+
+  function start(lv) {
+    level = lv
+    n = lv + 2
+    pegs = [[], [], []]
+    for (var i = n; i >= 1; i--) pegs[0].push(i)
+    sel = null; moves = 0
+    document.getElementById('win').classList.remove('on')
+    document.getElementById('lvl').textContent = level
+    var b = bestFor(level)
+    document.getElementById('best').textContent = b ? ' · best ' + b : ''
+    msg.textContent = 'Tap a peg to lift the top weight. Tap another peg to drop it.'
+    draw()
+  }
+
+  function draw() {
+    document.getElementById('mv').textContent = moves
+    for (var p = 0; p < 3; p++) {
+      var el = pegEls[p]
+      var keep = el.querySelectorAll('.disc')
+      keep.forEach(function (d) { d.remove() })
+      pegs[p].forEach(function (size, idx) {
+        var d = document.createElement('div')
+        d.className = 'disc'
+        var w = 30 + size * 22
+        d.style.width = Math.min(w, 150) + 'px'
+        d.style.background = COLS[(size - 1) % COLS.length]
+        d.textContent = size <= n ? '' : ''
+        d.setAttribute('aria-hidden', 'true')
+        el.appendChild(d)
+      })
+      el.classList.toggle('sel', sel !== null && sel === p)
+    }
+  }
+
+  function tap(p) {
+    if (document.getElementById('win').classList.contains('on')) return
+    if (sel === null) {
+      if (!pegs[p].length) { msg.textContent = 'That peg is empty. Pick one with weights on it.'; return }
+      sel = p; msg.textContent = 'Now tap where to put it.'
+      draw(); return
+    }
+    if (sel === p) { sel = null; msg.textContent = 'Put down. Pick another peg.'; draw(); return }
+    var top = pegs[sel][pegs[sel].length - 1]
+    var dest = pegs[p][pegs[p].length - 1]
+    if (dest !== undefined && dest < top) {
+      msg.textContent = 'Too heavy. Never drop a heavier weight on a lighter one.'
+      sel = null; draw(); return
+    }
+    pegs[p].push(pegs[sel].pop())
+    moves++
+    sel = null
+    msg.textContent = 'Nice lift.'
+    draw()
+    if (pegs[2].length === n) finish()
+  }
+
+  function finish() {
+    var min = Math.pow(2, n) - 1
+    saveBest(level, moves)
+    var win = document.getElementById('win')
+    document.getElementById('winMoves').textContent = moves + ' moves'
+    var txt = moves === min ? 'Perfect. That is the fewest possible moves for ' + n + ' weights.' :
+      'Done. The fewest possible is ' + min + ', so you can shave ' + (moves - min) + ' off next time.'
+    document.getElementById('winTxt').textContent = txt
+    var nextBtn = document.getElementById('next')
+    nextBtn.style.display = level < MAX_LEVEL ? '' : 'none'
+    if (level >= MAX_LEVEL) document.getElementById('winTxt').textContent += ' You have finished every level. Legend.'
+    win.classList.add('on')
+  }
+
+  pegEls.forEach(function (el, i) { el.addEventListener('click', function () { tap(i) }) })
+  document.getElementById('restart').addEventListener('click', function () { start(level) })
+  document.getElementById('again').addEventListener('click', function () { start(level) })
+  document.getElementById('next').addEventListener('click', function () { start(Math.min(level + 1, MAX_LEVEL)) })
+
+  start(1)
+})()
+</script>
+<script>(function(){var k='ryf-play-secs',s=Date.now();function save(){var e=Math.round((Date.now()-s)/1000);s=Date.now();try{localStorage.setItem(k,String((parseInt(localStorage.getItem(k),10)||0)+e))}catch(x){}}window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',function(){if(document.hidden)save()})})()</script>
+</body>
+</html>

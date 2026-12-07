@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Treadmill Dash | Ryfields Gym</title>
+<meta name="theme-color" content="#0C2E12">
+<link rel="icon" href="/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,600;1,800;1,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0C2E12;--night:#07140A;--lime:#A9CF3A;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--night);color:#fff;font-family:var(--body);overflow:hidden;touch-action:none;overscroll-behavior:none}
+#stage{position:fixed;inset:0;max-width:720px;margin:0 auto;background:var(--deep)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;pointer-events:none;font-family:var(--display);font-style:italic;font-weight:900}
+.hud .sc{font-size:34px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.hud .sc small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);font-weight:800;margin-bottom:2px}
+.hud .r{text-align:right;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--lime)}
+.back{pointer-events:auto;color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:13px;font-style:normal;border:1px solid rgba(255,255,255,.3);border-radius:0 12px;padding:7px 11px;display:inline-block;margin-bottom:8px;background:rgba(0,0,0,.25)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(7,20,10,.78)}
+.screen.on{display:flex}
+h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:58px;line-height:.95;margin:0 0 8px}
+h1 em{color:var(--lime);font-style:italic;display:block}
+.sub{font-size:16px;color:rgba(255,255,255,.86);max-width:30ch;line-height:1.45;margin:6px auto 18px}
+.btn{font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;padding:15px 34px;border:0;border-radius:0 18px;background:var(--lime);color:var(--deep);box-shadow:0 6px 0 #6f8d1f;cursor:pointer;min-width:220px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6f8d1f}
+.btn.ghost{background:rgba(0,0,0,.25);color:#fff;border:2px solid rgba(255,255,255,.35);box-shadow:none}
+.hud{z-index:6}
+.screen{z-index:5}
+.big{font-family:var(--display);font-style:italic;font-weight:900;font-size:72px;line-height:1}
+.big small{font-size:24px;color:var(--lime);margin-left:4px}
+.pb{color:var(--lime);font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;min-height:26px;margin-top:6px}
+.tag{margin-top:18px;font-family:var(--display);font-style:italic;font-weight:800;font-size:13px;color:rgba(255,255,255,.55)}
+.gap{height:14px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="hud" id="hud" hidden>
+    <div><a class="back" href="/games/">← Games</a><div class="sc" style="margin-top:6px"><small>Distance</small><span id="score">0</span>m</div></div>
+    <div class="r">Pace<br><b id="pace" style="font-size:22px;color:#fff">1.0x</b></div>
+  </div>
+
+  <section class="screen on" id="sStart">
+    <img src="../../logo.png" alt="Ryfields Gym" width="56" height="56" style="border-radius:14px;margin-bottom:8px;object-fit:contain;background:#fff;padding:4px;box-sizing:border-box">
+    <div style="font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime)">Ryfields Gym presents</div>
+    <h1 style="margin-top:12px">Treadmill<em>Dash</em></h1>
+    <p class="sub">Keep the belt moving. Tap or press space to jump the kettlebells and dumbbells. The belt gets faster the longer you last.</p>
+    <button class="btn" id="play">START</button>
+    <div class="pb" id="bestLine"></div>
+    <div class="tag">No crowds. No pressure. No egos.</div>
+  </section>
+
+  <section class="screen" id="sOver">
+    <div style="font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime)">Session over</div>
+    <div class="big" style="margin-top:10px"><span id="oScore">0</span><small>m</small></div>
+    <div class="pb" id="oPb"></div>
+    <p class="sub" id="oTxt" style="margin-top:14px"></p>
+    <button class="btn" id="again">GO AGAIN</button>
+    <a class="btn ghost" href="/games/" style="margin-top:14px;text-decoration:none;min-width:220px;font-size:18px">← All games</a>
+  </section>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d')
+  var hud = document.getElementById('hud'), scoreEl = document.getElementById('score'), paceEl = document.getElementById('pace')
+  var sStart = document.getElementById('sStart'), sOver = document.getElementById('sOver')
+  var W = 0, H = 0, dpr = 1, GROUND = 0
+  var KEY = 'treadmill-dash-best'
+  function readCookie(name) { var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)')); return m ? parseInt(m[1], 10) || 0 : 0 }
+  function writeCookie(name, v) { try { document.cookie = name + '=' + v + '; max-age=31536000; path=/; SameSite=Lax' } catch (e) {} }
+  var best = 0
+  try { best = parseInt(localStorage.getItem(KEY), 10) || 0 } catch (e) {}
+  best = Math.max(best, readCookie(KEY))
+  document.getElementById('bestLine').textContent = best ? 'Your best: ' + best + ' m' : ''
+
+  var state = 'idle'
+  var runner, obstacles, dist, speed, t, beltOff, nextSpawn
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    var r = cv.getBoundingClientRect()
+    W = Math.round(r.width * dpr); H = Math.round(r.height * dpr)
+    cv.width = W; cv.height = H
+    GROUND = H * 0.72
+  }
+  window.addEventListener('resize', resize)
+
+  function reset() {
+    runner = { y: 0, vy: 0, onGround: true, phase: 0 }
+    obstacles = []
+    dist = 0; speed = 6; t = 0; beltOff = 0; nextSpawn = 40
+  }
+
+  function jump() {
+    if (state === 'idle') { start(); return }
+    if (state !== 'run') return
+    if (runner.onGround) { runner.vy = -15.5 * dpr * 0.85; runner.onGround = false }
+  }
+
+  function start() {
+    reset(); state = 'run'
+    sStart.classList.remove('on'); sOver.classList.remove('on'); hud.hidden = false
+    last = performance.now()
+    requestAnimationFrame(loop)
+  }
+
+  function die() {
+    state = 'over'
+    var d = Math.floor(dist)
+    var pb = d > best
+    if (pb) { best = d; try { localStorage.setItem(KEY, String(best)) } catch (e) {} writeCookie(KEY, best) }
+    document.getElementById('oScore').textContent = d
+    document.getElementById('oPb').textContent = pb && d > 0 ? 'New best!' : ''
+    document.getElementById('oTxt').textContent = d < 50 ? 'Warm-up done. Go again and get past the first kettlebells.' :
+      d < 200 ? 'Solid run. Your legs are working.' : 'Serious miles. The belt is impressed.'
+    setTimeout(function () { sOver.classList.add('on') }, 350)
+  }
+
+  function spawn() {
+    var kind = Math.random() < 0.55 ? 'kb' : 'db'
+    var w = kind === 'kb' ? 36 : 60
+    var h = kind === 'kb' ? 54 : 34
+    obstacles.push({ kind: kind, x: W + 20, w: w * dpr, h: h * dpr })
+    nextSpawn = (28 + Math.random() * 34) / Math.max(1, speed / 6)
+  }
+
+  function rect(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y }
+
+  var last = 0
+  function loop(now) {
+    if (state !== 'run') return
+    var dt = Math.min(2, (now - last) / 16.67); last = now
+    t += dt
+    speed = Math.min(16, 6 + t / 900)
+    dist += speed * dt * 0.09
+    beltOff = (beltOff + speed * dt * 2 * dpr) % (60 * dpr)
+
+    runner.phase += speed * dt * 0.22
+    if (!runner.onGround) {
+      runner.vy += 0.85 * dpr * dt
+      runner.y += runner.vy * dt
+      if (runner.y >= 0) { runner.y = 0; runner.vy = 0; runner.onGround = true }
+    }
+
+    nextSpawn -= dt
+    if (nextSpawn <= 0) spawn()
+    for (var i = obstacles.length - 1; i >= 0; i--) {
+      obstacles[i].x -= speed * dt * 1.6 * dpr
+      if (obstacles[i].x + obstacles[i].w < -40) obstacles.splice(i, 1)
+    }
+
+    var px = W * 0.22, pw = 40 * dpr, ph = 96 * dpr
+    var pbox = { x: px + 6 * dpr, y: GROUND - ph + runner.y * -1 - 0, w: pw - 12 * dpr, h: ph - 4 * dpr }
+    pbox.y = GROUND - ph - runner.y * -1
+    pbox.y = GROUND - ph + runner.y
+    for (var j = 0; j < obstacles.length; j++) {
+      var o = obstacles[j]
+      var ob = { x: o.x + 4 * dpr, y: GROUND - o.h, w: o.w - 8 * dpr, h: o.h }
+      if (rect(pbox, ob)) { draw(); die(); return }
+    }
+
+    scoreEl.textContent = Math.floor(dist)
+    paceEl.textContent = (speed / 6).toFixed(1) + 'x'
+    draw()
+    requestAnimationFrame(loop)
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H)
+    var g = ctx.createLinearGradient(0, 0, 0, H)
+    g.addColorStop(0, '#07140A'); g.addColorStop(0.7, '#15451C'); g.addColorStop(1, '#0C2E12')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    ctx.fillStyle = 'rgba(169,207,58,.07)'
+    for (var b = 0; b < 6; b++) ctx.fillRect(W * (b / 6) + (dist * 3 % (W / 6)) * -1 + W / 12, GROUND * 0.4, 2 * dpr, GROUND * 0.25)
+
+    // treadmill deck and belt
+    ctx.fillStyle = '#041007'; ctx.fillRect(0, GROUND, W, H - GROUND)
+    ctx.fillStyle = '#1b1b1b'; ctx.fillRect(0, GROUND, W, 10 * dpr)
+    ctx.fillStyle = '#A9CF3A'; ctx.fillRect(0, GROUND + 10 * dpr, W, 4 * dpr)
+    ctx.fillStyle = 'rgba(169,207,58,.35)'
+    var stripe = 60 * dpr
+    for (var x = -stripe + beltOff; x < W + stripe; x += stripe) ctx.fillRect(x, GROUND + 16 * dpr, stripe * 0.5, 6 * dpr)
+    ctx.fillStyle = '#0a2a12'; ctx.fillRect(0, GROUND + 26 * dpr, W, H)
+
+    // obstacles
+    obstacles.forEach(function (o) {
+      var x = o.x, y = GROUND - o.h
+      if (o.kind === 'kb') {
+        var r = o.w / 2
+        ctx.fillStyle = '#E4572E'
+        ctx.beginPath(); ctx.arc(x + r, GROUND - r, r, 0, Math.PI * 2); ctx.fill()
+        ctx.strokeStyle = '#E4572E'; ctx.lineWidth = 5 * dpr
+        ctx.beginPath(); ctx.arc(x + r, GROUND - o.h + 8 * dpr, r * 0.55, Math.PI, 0); ctx.stroke()
+      } else {
+        ctx.fillStyle = '#5a5f63'
+        ctx.fillRect(x + 10 * dpr, GROUND - 10 * dpr - 6 * dpr, o.w - 20 * dpr, 8 * dpr)
+        ctx.fillStyle = '#2b2f33'
+        ctx.fillRect(x, GROUND - o.h, 12 * dpr, o.h); ctx.fillRect(x + o.w - 12 * dpr, GROUND - o.h, 12 * dpr, o.h)
+        ctx.fillStyle = '#A9CF3A'
+        ctx.fillRect(x + 4 * dpr, GROUND - o.h + 4 * dpr, 4 * dpr, o.h - 8 * dpr)
+      }
+    })
+
+    // runner (simple side-on figure)
+    var px = W * 0.22, base = GROUND + runner.y * 1
+    var s = dpr, lift = runner.onGround ? 0 : 1
+    var swing = Math.sin(runner.phase) * 14 * s * (runner.onGround ? 1 : 0.3)
+    var hipY = base - 44 * s, hx = px
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 * s
+    // back leg and front leg
+    ctx.beginPath(); ctx.moveTo(hx, hipY); ctx.lineTo(hx - swing * 0.8, base - 6 * s - 8 * s * lift); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(hx, hipY); ctx.lineTo(hx + swing, base - 6 * s - 8 * s * lift); ctx.stroke()
+    // torso
+    ctx.strokeStyle = '#A9CF3A'; ctx.lineWidth = 14 * s
+    ctx.beginPath(); ctx.moveTo(hx, hipY); ctx.lineTo(hx + 4 * s, hipY - 34 * s); ctx.stroke()
+    // arms
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 7 * s
+    ctx.beginPath(); ctx.moveTo(hx + 4 * s, hipY - 30 * s); ctx.lineTo(hx + 18 * s - swing * 0.6, hipY - 14 * s); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(hx + 4 * s, hipY - 30 * s); ctx.lineTo(hx - 10 * s + swing * 0.6, hipY - 16 * s); ctx.stroke()
+    // head
+    ctx.fillStyle = '#fff'
+    ctx.beginPath(); ctx.arc(hx + 6 * s, hipY - 48 * s, 9 * s, 0, Math.PI * 2); ctx.fill()
+  }
+
+  function tapJump(e) { if (e && e.preventDefault) e.preventDefault(); jump() }
+  document.addEventListener('keydown', function (e) { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump() } })
+  cv.addEventListener('pointerdown', tapJump)
+  document.getElementById('play').addEventListener('click', function () { start() })
+  document.getElementById('again').addEventListener('click', function () { start() })
+
+  resize(); reset(); draw()
+})()
+</script>
+<script>(function(){var k='ryf-play-secs',s=Date.now();function save(){var e=Math.round((Date.now()-s)/1000);s=Date.now();try{localStorage.setItem(k,String((parseInt(localStorage.getItem(k),10)||0)+e))}catch(x){}}window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',function(){if(document.hidden)save()})})()</script>
+</body>
+</html>

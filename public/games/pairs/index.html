@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pairs | Ryfields Gym</title>
+<meta name="theme-color" content="#0C2E12">
+<link rel="icon" href="/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,600;1,800;1,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#15451C;--deep:#0C2E12;--night:#07140A;--lime:#A9CF3A;--ivory:#F6F1E4;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,rgba(21,69,28,.92),rgba(7,20,10,.97)) fixed;color:#fff;font-family:var(--body);touch-action:manipulation}
+.wrap{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 10px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back{color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:14px;border:1px solid rgba(255,255,255,.3);border-radius:0 12px;padding:8px 12px}
+h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:26px;margin:6px 0 2px;line-height:1}
+h1 em{color:var(--lime);font-style:italic}
+.hud{display:flex;justify-content:space-between;font-family:var(--display);font-style:italic;font-weight:800;font-size:14px;color:#eaf5c9;margin:4px 0 6px}
+.hud b{font-size:20px;color:#fff;font-weight:900}
+.msg{min-height:20px;color:var(--lime);font-family:var(--display);font-style:italic;font-weight:800;font-size:14px;text-align:center;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:9px;width:100%;max-width:340px;margin:0 auto;background:rgba(0,0,0,.28);border-radius:0 22px;border:1px solid rgba(255,255,255,.1)}
+.tile{aspect-ratio:1/1;border:0;border-radius:0 12px;background:linear-gradient(#fffdf6,#ece4cf);box-shadow:0 4px 0 #b9ad8c,0 6px 10px rgba(0,0,0,.35);font-size:clamp(20px,6.5vw,30px);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s,opacity .3s;position:relative}
+.tile:active{transform:translateY(3px);box-shadow:0 2px 0 #b9ad8c}
+.tile.open{background:#fff;outline:3px solid var(--lime);outline-offset:0}
+.tile.gone{opacity:0;pointer-events:none;box-shadow:none}
+.tile.wrong{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.btns{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+button.b{font-family:var(--display);font-style:italic;font-weight:900;font-size:14px;padding:8px 16px;border:0;border-radius:0 16px;background:var(--lime);color:var(--deep);box-shadow:0 5px 0 #6f8d1f;cursor:pointer}
+button.b:active{transform:translateY(3px);box-shadow:0 2px 0 #6f8d1f}
+button.b.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.3);box-shadow:none}
+.note{margin-top:14px;text-align:center;font-size:13px;color:rgba(255,255,255,.65);line-height:1.4}
+.win{display:none;margin-top:14px;text-align:center;background:rgba(169,207,58,.12);border:1px solid rgba(169,207,58,.5);border-radius:0 18px;padding:14px}
+.win.on{display:block}
+.win b{font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;color:var(--lime)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="/games/">← Games</a>
+    <img src="../../logo.png" alt="Ryfields Gym" width="36" height="36" style="border-radius:10px;object-fit:contain;background:#fff;padding:2px;box-sizing:border-box">
+  </div>
+  <h1><em>Pairs</em></h1>
+  <div class="hud"><span>Time <b id="time">60</b>s</span><span>Pairs <b id="pairs">0</b>/8</span><span>Turns <b id="turns">0</b></span></div>
+  <div class="msg" id="msg">Tap two tiles. Find the matching pairs.</div>
+  <div class="grid" id="grid"></div>
+  <div class="win" id="win"><b id="winTxt"></b><div class="note" id="winNote"></div></div>
+  <div class="btns"><button class="b" id="again">New board</button></div>
+</div>
+<script>
+(function () {
+  var ICONS = ['🏋️', '🥊', '👟', '💪', '🏃', '🚴', '🧘', '🥤']
+  var TIME = 60
+  var grid = document.getElementById('grid')
+  var timeEl = document.getElementById('time'), pairsEl = document.getElementById('pairs'), turnsEl = document.getElementById('turns')
+  var msg = document.getElementById('msg'), win = document.getElementById('win'), winTxt = document.getElementById('winTxt'), winNote = document.getElementById('winNote')
+  var tiles = [], first = null, lock = false, found = 0, turns = 0, left = TIME, timer = null, over = false
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } return a }
+
+  function build() {
+    clearInterval(timer)
+    var deck = shuffle(ICONS.concat(ICONS))
+    tiles = deck.map(function (icon, i) { return { icon: icon, id: i, done: false } })
+    grid.innerHTML = ''
+    tiles.forEach(function (t) {
+      var b = document.createElement('button')
+      b.className = 'tile'
+      b.setAttribute('aria-label', 'Tile')
+      b.dataset.id = t.id
+      b.addEventListener('click', function () { pick(t, b) })
+      grid.appendChild(b)
+      t.el = b
+    })
+    first = null; lock = false; found = 0; turns = 0; left = TIME; over = false
+    win.classList.remove('on')
+    msg.textContent = 'Tap two tiles. Find the matching pairs.'
+    update()
+    timer = setInterval(tick, 1000)
+  }
+
+  function update() {
+    timeEl.textContent = left
+    pairsEl.textContent = found
+    turnsEl.textContent = turns
+  }
+
+  function tick() {
+    if (over) return
+    left--
+    update()
+    if (left <= 0) { lose() }
+  }
+
+  function pick(t, b) {
+    if (over || lock || t.done || b === (first && first.el)) return
+    b.classList.add('open')
+    b.textContent = t.icon
+    if (!first) { first = t; return }
+    turns++
+    update()
+    lock = true
+    if (first.icon === t.icon) {
+      var a = first, c = t
+      setTimeout(function () {
+        a.done = c.done = true
+        a.el.classList.add('gone'); c.el.classList.add('gone')
+        found++
+        update()
+        first = null; lock = false
+        msg.textContent = 'Match. ' + (8 - found) + ' to go.'
+        if (found === 8) won()
+      }, 250)
+    } else {
+      var f = first
+      msg.textContent = 'Not quite. Remember where they are.'
+      setTimeout(function () {
+        f.el.classList.add('wrong'); t.el.classList.add('wrong')
+        setTimeout(function () {
+          f.el.classList.remove('open', 'wrong'); t.el.classList.remove('open', 'wrong')
+          f.el.textContent = ''; t.el.textContent = ''
+          first = null; lock = false
+        }, 300)
+      }, 450)
+    }
+  }
+
+  function won() {
+    over = true
+    clearInterval(timer)
+    var secs = TIME - left
+    winTxt.textContent = 'Board cleared in ' + secs + 's and ' + turns + ' turns.'
+    winNote.textContent = turns <= 12 ? 'Sharp memory. Coach approved.' : 'Every pair is a set you did not have to repeat. Go again and beat it.'
+    win.classList.add('on')
+    msg.textContent = 'Board cleared!'
+  }
+
+  function lose() {
+    over = true
+    clearInterval(timer)
+    winTxt.textContent = 'Time up. ' + found + ' of 8 pairs found.'
+    winNote.textContent = 'Have another go. Speed comes with practice.'
+    win.classList.add('on')
+    msg.textContent = 'Time up.'
+  }
+
+  document.getElementById('again').addEventListener('click', build)
+  build()
+})()
+</script>
+<script>(function(){var k='ryf-play-secs',s=Date.now();function save(){var e=Math.round((Date.now()-s)/1000);s=Date.now();try{localStorage.setItem(k,String((parseInt(localStorage.getItem(k),10)||0)+e))}catch(x){}}window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',function(){if(document.hidden)save()})})()</script>
+</body>
+</html>

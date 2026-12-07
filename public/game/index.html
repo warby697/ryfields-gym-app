@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Load Up: a Ryfields Gym game</title>
+<meta name="description" content="Catch the plates, dodge the junk, bank your lifts. A quick game from Ryfields Gym, Warrington. No crowds. No pressure. No egos.">
+<meta property="og:title" content="Load Up: how heavy can you go?">
+<meta property="og:description" content="A 60 second game from Ryfields Gym. Catch plates, dodge the junk, bank your lifts.">
+<meta property="og:image" content="/home/photos/pt.jpg">
+<meta name="theme-color" content="#0C2E12">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,600;1,800;1,900&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#15451C;--deep:#0C2E12;--night:#07140A;--lime:#A9CF3A;--display:"Figtree","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--night);color:#fff;font-family:var(--body);overflow:hidden;overscroll-behavior:none;touch-action:none}
+#app{position:fixed;inset:0;display:flex;justify-content:center;background:var(--night)}
+#stage{position:relative;height:100%;width:100%;max-width:520px;overflow:hidden;background:var(--deep)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-family:var(--display);font-style:italic;font-weight:900}
+.hud[hidden]{display:none}
+.hud .sc{font-size:34px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.hud .sc small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);font-weight:800;margin-bottom:2px}
+.hud .right{text-align:right}
+.hud .wk{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
+.hearts{font-size:22px;letter-spacing:2px;margin-top:2px;font-style:normal}
+.buffs{position:absolute;left:14px;top:calc(env(safe-area-inset-top) + 66px);display:flex;gap:6px;pointer-events:none}
+.buff{font-family:var(--display);font-style:italic;font-weight:800;font-size:12px;background:rgba(169,207,58,.18);border:1px solid rgba(169,207,58,.6);border-radius:0 10px;padding:3px 8px;color:#eaf5c9}
+.buff i{display:block;height:3px;background:var(--lime);margin-top:3px;border-radius:2px}
+#lift{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:104px;height:104px;border-radius:50%;border:0;background:var(--lime);color:var(--deep);font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;line-height:1.05;box-shadow:0 8px 0 #6f8d1f,0 14px 24px rgba(0,0,0,.4);touch-action:none;cursor:pointer;display:none}
+#lift span{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.8;font-style:normal;font-family:var(--body)}
+#lift:active,#lift.down{transform:translateY(5px);box-shadow:0 3px 0 #6f8d1f,0 8px 14px rgba(0,0,0,.4)}
+#lift.ready{animation:pulse .9s infinite}
+@keyframes pulse{50%{box-shadow:0 8px 0 #6f8d1f,0 0 0 12px rgba(169,207,58,.25)}}
+#hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 150px);text-align:center;font-family:var(--display);font-style:italic;font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none;padding:0 70px 0 20px;opacity:0;transition:opacity .4s}
+#mute{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font-size:20px;display:none;cursor:pointer}
+#pause{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 58px);width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font-size:15px;display:none;cursor:pointer}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);background:radial-gradient(120% 80% at 50% 0%,rgba(21,69,28,.92),rgba(7,20,10,.97));overflow:auto;touch-action:pan-y}
+.screen.on{display:flex}
+.logo{width:72px;height:72px;margin-bottom:16px;border-radius:16px;object-fit:contain;background:#fff;padding:5px;box-sizing:border-box}
+.eyebrow{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--lime);display:flex;align-items:center;gap:10px;justify-content:center}
+.eyebrow::before,.eyebrow::after{content:"";width:22px;height:2px;background:var(--lime)}
+h1,h2{font-family:var(--display);font-style:italic;font-weight:900;margin:8px 0;line-height:.95;letter-spacing:-.02em}
+h1{font-size:68px}h1 em{color:var(--lime);font-style:italic;display:block}
+h2{font-size:42px}
+.sub{font-size:16px;color:rgba(255,255,255,.86);max-width:30ch;margin:6px auto 18px;line-height:1.45}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 20px;width:100%;max-width:360px}
+.how div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:0 14px;padding:10px 6px;font-size:12px;line-height:1.3}
+.how b{display:block;font-size:24px;margin-bottom:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;text-decoration:none;padding:16px 34px;border-radius:0 18px;background:var(--lime);color:var(--deep);border:0;cursor:pointer;box-shadow:0 6px 0 #6f8d1f;touch-action:manipulation;min-width:230px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6f8d1f}
+.btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.3);box-shadow:none;font-size:16px;padding:12px 20px;min-width:0}
+.best{margin-top:16px;font-size:14px;color:rgba(255,255,255,.75)}
+.best b{color:var(--lime);font-family:var(--display);font-style:italic;font-size:18px}
+.tag{margin-top:18px;font-family:var(--display);font-style:italic;font-weight:800;font-size:13px;letter-spacing:.04em;color:rgba(255,255,255,.55)}
+.big{font-family:var(--display);font-style:italic;font-weight:900;font-size:72px;line-height:1;color:#fff}
+.big small{font-size:24px;color:var(--lime);margin-left:4px}
+.rank{display:inline-block;margin:10px 0 4px;font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;background:var(--lime);color:var(--deep);padding:4px 16px;border-radius:0 12px}
+.bar{width:100%;max-width:300px;height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin:10px auto 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lime);width:0;transition:width 1s .3s cubic-bezier(.2,.8,.2,1)}
+.next{font-size:13px;color:rgba(255,255,255,.7);min-height:18px}
+.stats{display:flex;gap:18px;justify-content:center;margin:12px 0 16px;font-size:12px;color:rgba(255,255,255,.7)}
+.stats b{display:block;font-family:var(--display);font-style:italic;font-size:22px;color:#fff}
+.pb{color:var(--lime);font-family:var(--display);font-style:italic;font-weight:900;font-size:20px;min-height:26px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.cta{margin-top:22px;width:100%;max-width:340px;background:rgba(169,207,58,.1);border:1px solid rgba(169,207,58,.45);border-radius:0 20px;padding:14px 16px}
+.cta p{margin:0 0 10px;font-size:14px;line-height:1.4;color:rgba(255,255,255,.9)}
+@media (max-height:820px){
+  .screen{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+  .logo{width:58px;height:58px;margin-bottom:10px;padding:4px}
+  .eyebrow{font-size:11px}
+  h1{font-size:50px;margin:4px 0}
+  .sub{font-size:14px;margin:4px auto 8px;line-height:1.35}
+  .how{margin:0 0 10px}
+  .how div{padding:7px 5px;font-size:11px}
+  .how b{font-size:20px;margin-bottom:0}
+  .btn{padding:11px 30px;font-size:20px;min-width:200px}
+  .btn.ghost{padding:9px 18px;font-size:15px}
+  .best{margin-top:8px}
+  .tag{margin-top:8px}
+}
+.cta p b{font-family:var(--display);font-style:italic;font-size:16px;color:#fff}
+.cta a{color:var(--deep);background:var(--lime);font-family:var(--display);font-style:italic;font-weight:900;text-decoration:none;font-size:16px;padding:10px 18px;border-radius:0 12px;display:inline-block}
+.cta small{display:block;margin-top:8px;font-size:11px;color:rgba(255,255,255,.55)}
+.toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:#fff;color:var(--deep);font-weight:700;font-size:14px;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (max-height:640px){h1{font-size:54px}.sub{margin-bottom:12px}.how{margin-bottom:12px}.big{font-size:58px}}
+@media (prefers-reduced-motion:reduce){#lift.ready{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"><div id="stage">
+  <canvas id="c"></canvas>
+  <div class="hud" id="hud" hidden>
+    <div class="sc"><small>Total banked (kg)</small><span id="score">0</span><div><a href="/games/" style="display:inline-block;margin-top:8px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:13px;font-style:normal;border:1px solid rgba(255,255,255,.3);border-radius:0 12px;padding:6px 10px;background:rgba(0,0,0,.25);pointer-events:auto">← All games</a></div></div>
+    <div class="right"><div class="wk" id="wk">Week 1</div><div class="hearts" id="hearts"></div></div>
+  </div>
+  <div class="buffs" id="buffs"></div>
+  <button id="pause" aria-label="Pause">II</button>
+  <div id="hint"></div>
+  <button id="lift" aria-label="Lift: bank the weight on your bar"><div>LIFT<span id="liftKg">0 kg</span></div></button>
+  <button id="mute" aria-label="Sound on or off">🔊</button>
+  <div class="toast" id="toast"></div>
+
+  <section class="screen on" id="sStart">
+    <img class="logo" src="../logo.png" alt="Ryfields Gym" width="64" height="64">
+    <div class="eyebrow">Ryfields Gym presents</div>
+    <h1>LOAD<em>UP</em></h1>
+    <p class="sub">Catch the plates. Dodge the junk. Bank your lifts before you overload.</p>
+    <div class="how">
+      <div><b>👆</b>Drag to move. Heavy bar means slow feet.</div>
+      <div><b>🏋️</b>Catch plates, keep your streak alive.</div>
+      <div><b>🔓</b>Tap LIFT to bank the weight as score.</div>
+    </div>
+    <button class="btn" id="play">PLAY</button>
+    <div class="row"><a class="btn ghost" href="/games/" style="text-decoration:none">← All games</a></div>
+    <div class="best" id="bestLine"></div>
+    <div class="tag">No crowds. No pressure. No egos.</div>
+  </section>
+
+  <section class="screen" id="sPause">
+    <h2>Paused</h2>
+    <p class="sub">Take a breather. Nobody is watching.</p>
+    <button class="btn" id="resume">KEEP GOING</button>
+    <div class="row"><button class="btn ghost" id="quit">End this run</button></div>
+  </section>
+
+  <section class="screen" id="sOver">
+    <div class="eyebrow">Session over</div>
+    <div class="big"><span id="oScore">0</span><small>kg</small></div>
+    <div class="pb" id="oPb"></div>
+    <div class="rank" id="oRank">Newbie</div>
+    <div class="bar"><i id="oBar"></i></div>
+    <div class="next" id="oNext"></div>
+    <div class="stats">
+      <div><b id="oPlates">0</b>plates</div>
+      <div><b id="oStreak">0</b>best streak</div>
+      <div><b id="oWeek">1</b>week reached</div>
+    </div>
+    <button class="btn" id="again">GO AGAIN</button>
+    <div class="row"><a class="btn ghost" href="/games/" style="text-decoration:none">← All games</a></div>
+    <div class="row"><button class="btn ghost" id="share">Share my score</button></div>
+    <div class="cta">
+      <p><b>Fancy lifting for real?</b><br>Our gym is small, calm and friendly. Start for just £5.</p>
+      <a href="/join/" id="joinLink">See how to join</a>
+      <small>Open 6am to 8pm, every day. No contract.</small>
+    </div>
+  </section>
+</div></div>
+
+<script>
+(function () {
+'use strict'
+var $ = function (id) { return document.getElementById(id) }
+var track = function (n, p) { try { if (window.ryfTrack) window.ryfTrack(n, p || {}) } catch (e) {} }
+var SHARE_URL = 'https://ryfieldsgym.com/game/'
+
+/* ---------- storage ---------- */
+var store = {
+  get: function (k, d) {
+    try { var v = localStorage.getItem('ryf-game-' + k); if (v !== null) return JSON.parse(v) } catch (e) {}
+    var m = document.cookie.match(new RegExp('(?:^|; )ryf-game-' + k + '=([^;]*)'))
+    if (m) { try { return JSON.parse(decodeURIComponent(m[1])) } catch (e) {} }
+    return d
+  },
+  set: function (k, v) {
+    try { localStorage.setItem('ryf-game-' + k, JSON.stringify(v)) } catch (e) {}
+    try { document.cookie = 'ryf-game-' + k + '=' + encodeURIComponent(JSON.stringify(v)) + '; max-age=31536000; path=/; SameSite=Lax' } catch (e) {}
+  }
+}
+var best = store.get('best', 0), plays = store.get('plays', 0), muted = store.get('muted', false)
+
+/* ---------- canvas ---------- */
+var cv = $('c'), g = cv.getContext('2d')
+var W = 360, H = 640, SC = 1, DPR = 1
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2)
+  var r = $('stage').getBoundingClientRect()
+  cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR)
+  SC = cv.width / W; H = cv.height / SC; BAR_Y = H - 250
+  buildBg()
+}
+
+/* ---------- audio (created on first tap) ---------- */
+var AC = null, master = null, musicOn = false, step = 0, nextT = 0, lastKick = 0
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return }
+  try {
+    var C = window.AudioContext || window.webkitAudioContext
+    if (!C) return
+    AC = new C(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(AC.destination)
+  } catch (e) { AC = null }
+}
+function tone(f, d, type, vol, slide, when) {
+  if (!AC || muted) return
+  var t = when || AC.currentTime, o = AC.createOscillator(), v = AC.createGain()
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t)
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d)
+  v.gain.setValueAtTime(vol || 0.15, t); v.gain.exponentialRampToValueAtTime(0.0001, t + d)
+  o.connect(v); v.connect(master); o.start(t); o.stop(t + d + 0.02)
+}
+function noise(d, vol, hp, when) {
+  if (!AC || muted) return
+  var t = when || AC.currentTime, n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0)
+  for (var i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n)
+  var s = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain()
+  s.buffer = b; f.type = hp ? 'highpass' : 'lowpass'; f.frequency.value = hp || 900
+  v.gain.value = vol || 0.2; s.connect(f); f.connect(v); v.connect(master); s.start(t)
+}
+var sfx = {
+  catch: function (c) { tone(440 * Math.pow(1.0595, Math.min(c, 24)), 0.09, 'triangle', 0.22) },
+  big: function () { tone(220, 0.14, 'square', 0.12, 2); tone(330, 0.2, 'triangle', 0.2) },
+  miss: function () { tone(140, 0.2, 'sawtooth', 0.1, 0.5) },
+  hit: function () { noise(0.3, 0.4, 0); tone(110, 0.3, 'sawtooth', 0.2, 0.4) },
+  lift: function (n) { var b = 262; [0, 4, 7, 12].forEach(function (s, i) { tone(b * Math.pow(1.0595, s + Math.min(n, 12)), 0.3, 'square', 0.1, 1, AC && AC.currentTime + i * 0.05) }); noise(0.15, 0.12, 4000) },
+  power: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.12, 'triangle', 0.2, 1, AC && AC.currentTime + i * 0.06) }) },
+  life: function () { tone(660, 0.1, 'sine', 0.25); tone(990, 0.25, 'sine', 0.25, 1, AC && AC.currentTime + 0.1) },
+  week: function () { [392, 523, 659].forEach(function (f, i) { tone(f, 0.16, 'square', 0.1, 1, AC && AC.currentTime + i * 0.09) }) },
+  over: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.3, 'sawtooth', 0.12, 0.9, AC && AC.currentTime + i * 0.18) }) },
+  tick: function () { tone(880, 0.04, 'square', 0.06) }
+}
+// Light 4-bar loop: kick, hat, bass. Tempo rises with the week.
+var BASS = [55, 55, 82.4, 55, 65.4, 65.4, 98, 65.4]
+function music() {
+  if (!AC || muted || !musicOn) return
+  var bpm = 112 + Math.min(state.week, 12) * 3, len = 60 / bpm / 2
+  while (nextT < AC.currentTime + 0.15) {
+    var s = step % 16
+    if (s % 4 === 0) { tone(120, 0.12, 'sine', 0.35, 0.25, nextT) }
+    if (s % 2 === 1) noise(0.04, 0.05, 7000, nextT)
+    if (s % 2 === 0) tone(BASS[(s >> 1) % 8], len * 1.6, 'sawtooth', 0.07, 1, nextT)
+    nextT += len; step++
+  }
+}
+function buzz(p) { if (!muted && navigator.vibrate) { try { navigator.vibrate(p) } catch (e) {} } }
+
+/* ---------- game state ---------- */
+var BAR_Y = 0, PL_W = 52
+var state = { mode: 'start', t: 0, score: 0, load: 0, combo: 0, mult: 1, lives: 3, week: 1, shield: false,
+  px: 180, tx: 180, lifting: 0, plates: 0, bestStreak: 0, buffs: { wide: 0, magnet: 0, slow: 0 }, items: [], parts: [], pops: [], shake: 0, flash: 0, spawnT: 0, weekT: 0, lastScoreShown: -1 }
+var CAP = 160, WEEK_LEN = 22
+
+var PLATES = [
+  { kg: 2.5, c: '#2E7D32', r: 11, w: 5 },
+  { kg: 5, c: '#A9CF3A', r: 14, w: 4 },
+  { kg: 10, c: '#F2F6F0', r: 17, w: 3 },
+  { kg: 20, c: '#E53935', r: 20, w: 1.6 }
+]
+var JUNK = ['donut', 'burger', 'fries', 'cola']
+var POWER = ['shake', 'chalk', 'drink', 'water', 'vest']
+var RANKS = [[0, 'Newbie'], [120, 'Getting Started'], [400, 'Regular'], [900, 'Gym Rat'], [1800, 'Iron Lifter'], [3200, 'Powerlifter'], [5500, 'Ryfields Legend']]
+function rankOf(s) { var r = 0; for (var i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) r = i; return r }
+
+function barHalf() { return (state.buffs.wide > 0 ? 62 : 38) + Math.min(state.load, CAP) * 0.04 }
+function speedFactor() { return 1 - 0.58 * Math.min(state.load / CAP, 1) }
+function fallSpeed() { return (150 + state.week * 14 + Math.min(state.t, 300) * 0.25) * (state.buffs.slow > 0 ? 0.55 : 1) }
+function spawnGap() { return Math.max(0.28, 0.85 - state.week * 0.045) }
+function junkChance() { return Math.min(0.14 + state.week * 0.035, 0.42) }
+
+function reset() {
+  var b = state.buffs
+  state.t = 0; state.score = 0; state.load = 0; state.combo = 0; state.mult = 1; state.lives = 3; state.week = 1; state.shield = false
+  state.px = state.tx = W / 2; state.lifting = 0; state.plates = 0; state.bestStreak = 0
+  b.wide = b.magnet = b.slow = 0; state.items = []; state.parts = []; state.pops = []; state.shake = 0; state.flash = 0
+  state.spawnT = 0.6; state.weekT = 0; state.lastScoreShown = -1; step = 0; nextT = AC ? AC.currentTime + 0.1 : 0
+  state.firstPlate = true
+}
+
+function pickPlate() {
+  var tot = 0, i; PLATES.forEach(function (p) { tot += p.w })
+  var r = Math.random() * tot
+  for (i = 0; i < PLATES.length; i++) { r -= PLATES[i].w; if (r <= 0) break }
+  return PLATES[Math.min(i, PLATES.length - 1)]
+}
+function spawn() {
+  var x = 24 + Math.random() * (W - 48), roll = Math.random(), it
+  if (state.t < 5) roll = 1                        // gentle start: plates only
+  if (roll < junkChance() && state.t > 5) it = { k: 'junk', t: JUNK[Math.floor(Math.random() * JUNK.length)], r: 17 }
+  else if (roll > 0.955 - Math.min(state.week, 8) * 0.002 && state.t > 8) it = { k: 'power', t: POWER[Math.floor(Math.random() * POWER.length)], r: 17 }
+  else { var p = pickPlate(); it = { k: 'plate', p: p, r: p.r } }
+  if (it.k === 'power' && it.t === 'water' && state.lives >= 3) it.t = 'shake'
+  it.x = x; it.y = -30; it.vy = (0.85 + Math.random() * 0.35); it.rot = Math.random() * 6; it.vr = (Math.random() - .5) * 4
+  if (it.k === 'junk') it.vy *= 1.08
+  state.items.push(it)
+}
+// A "cluster" wave every few seconds from week 3 for flavour
+function wave() {
+  var n = 3 + Math.min(state.week, 5), x0 = 40 + Math.random() * (W - 80 - 40), dir = Math.random() < .5 ? 1 : -1
+  for (var i = 0; i < n; i++) {
+    var p = pickPlate(); state.items.push({ k: 'plate', p: p, r: p.r, x: Math.min(W - 24, Math.max(24, x0 + dir * i * 22)), y: -30 - i * 46, vy: 1, rot: 0, vr: 1 })
+  }
+}
+
+function pop(x, y, txt, col, size) { state.pops.push({ x: x, y: y, txt: txt, col: col || '#fff', life: 1, size: size || 18 }) }
+function burst(x, y, col, n, spd) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * 6.28, s = (0.3 + Math.random()) * (spd || 120)
+    state.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0.5 + Math.random() * 0.4, c: col })
+  }
+}
+
+function hurt() {
+  if (state.shield) { state.shield = false; pop(state.px, BAR_Y - 40, 'Spotter saved you!', '#A9CF3A', 18); sfx.life(); buzz(20); return }
+  state.lives--; state.combo = 0; state.mult = 1; state.load = Math.floor(state.load * 0.5)
+  state.shake = 14; state.flash = 1; sfx.hit(); buzz([60, 40, 80])
+  pop(state.px, BAR_Y - 40, 'Ouch! Half your load gone', '#ff7b72', 18)
+  burst(state.px, BAR_Y, '#E53935', 14, 160)
+  if (state.lives <= 0) endGame()
+}
+
+function bank() {
+  if (state.mode !== 'play' || state.lifting > 0) return
+  if (state.load <= 0) { pop(state.px, BAR_Y - 50, 'Nothing on the bar!', '#fff', 15); return }
+  var gain = Math.round(state.load * state.mult)
+  state.score += gain; state.lifting = 0.5
+  pop(state.px, BAR_Y - 70, '+' + gain + ' kg', '#A9CF3A', 28)
+  if (state.mult > 1) pop(state.px, BAR_Y - 100, 'x' + state.mult.toFixed(1) + ' streak bonus', '#fff', 14)
+  burst(state.px, BAR_Y - 30, '#A9CF3A', 22, 190); state.shake = 6
+  sfx.lift(Math.floor(state.combo / 3)); buzz([25, 30, 45])
+  state.load = 0
+}
+
+function collect(it) {
+  var b = state.buffs
+  if (it.k === 'plate') {
+    var cap = state.load >= CAP
+    if (cap) { pop(it.x, BAR_Y - 30, 'Bar full! LIFT!', '#fff', 16); return }
+    state.load = Math.min(CAP, state.load + it.p.kg); state.combo++; state.plates++
+    if (state.combo > state.bestStreak) state.bestStreak = state.combo
+    var m = Math.min(5, 1 + Math.floor(state.combo / 6) * 0.5)
+    if (m > state.mult) { pop(state.px, BAR_Y - 110, 'x' + m.toFixed(1) + ' streak!', '#A9CF3A', 22); sfx.big() }
+    state.mult = m
+    sfx[it.p.kg >= 10 ? 'big' : 'catch'](state.combo); buzz(it.p.kg >= 10 ? 14 : 6)
+    pop(it.x, BAR_Y - 30, '+' + it.p.kg, it.p.c, 15)
+    burst(it.x, BAR_Y - 10, it.p.c, 6, 90)
+    if (state.firstPlate) { state.firstPlate = false; showHint('Nice! Now catch more, then tap LIFT to bank them.', 3200) }
+  } else if (it.k === 'junk') {
+    hurt()
+  } else {
+    sfx.power(); buzz([15, 20, 15]); burst(it.x, BAR_Y - 10, '#fff', 16, 150)
+    if (it.t === 'shake') { b.wide = 9; pop(it.x, BAR_Y - 40, 'Protein shake: wide bar!', '#fff', 16) }
+    if (it.t === 'chalk') { b.magnet = 8; pop(it.x, BAR_Y - 40, 'Chalk: plates come to you!', '#fff', 16) }
+    if (it.t === 'drink') { b.slow = 7; pop(it.x, BAR_Y - 40, 'Energy: slow motion!', '#fff', 16) }
+    if (it.t === 'water') { state.lives = Math.min(3, state.lives + 1); sfx.life(); pop(it.x, BAR_Y - 40, 'Hydrated: +1 life', '#fff', 16) }
+    if (it.t === 'vest') { state.shield = true; pop(it.x, BAR_Y - 40, 'Spotter: blocks one hit', '#fff', 16) }
+  }
+}
+
+function update(dt) {
+  var s = state, b = s.buffs
+  s.t += dt; s.weekT += dt
+  if (s.weekT > WEEK_LEN) {
+    s.weekT = 0; s.week++; sfx.week(); showHint('Week ' + s.week + '. Things speed up.', 2200); buzz(30)
+    toast('Week ' + s.week)
+    if (s.week >= 3) wave()
+  }
+  ;['wide', 'magnet', 'slow'].forEach(function (k) { if (b[k] > 0) b[k] = Math.max(0, b[k] - dt) })
+  // movement: finger target, speed limited by load
+  var maxV = (700 * speedFactor()) * dt
+  if (s.lifting > 0) { s.lifting -= dt; maxV = 0 }
+  var dx = s.tx - s.px
+  s.px += Math.max(-maxV, Math.min(maxV, dx))
+  s.px = Math.max(30, Math.min(W - 30, s.px))
+  // spawn
+  s.spawnT -= dt
+  if (s.spawnT <= 0) { spawn(); s.spawnT = spawnGap() * (0.7 + Math.random() * 0.6) }
+  var fs = fallSpeed()
+  var half = barHalf()
+  for (var i = s.items.length - 1; i >= 0; i--) {
+    var it = s.items[i]
+    it.y += fs * it.vy * dt; it.rot += it.vr * dt
+    if (b.magnet > 0 && (it.k === 'plate' || it.k === 'power') && it.y > 60) it.x += Math.max(-1, Math.min(1, (s.px - it.x) / 40)) * 120 * dt
+    var hitY = it.y + it.r * 0.5 >= BAR_Y - 6 && it.y - it.r < BAR_Y + 10
+    if (hitY && Math.abs(it.x - s.px) < half + it.r * 0.4) {
+      s.items.splice(i, 1); collect(it); continue
+    }
+    if (it.y > H + 30 || it.y > BAR_Y + 60) {
+      if (it.k === 'plate' && s.mode === 'play') {
+        if (s.combo > 4) pop(it.x, BAR_Y + 20, 'Streak lost', '#ff9c94', 14)
+        if (s.combo > 0) sfx.miss()
+        s.combo = 0; s.mult = 1
+      }
+      s.items.splice(i, 1)
+    }
+  }
+  for (i = s.parts.length - 1; i >= 0; i--) {
+    var p = s.parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt
+    if (p.life <= 0) s.parts.splice(i, 1)
+  }
+  for (i = s.pops.length - 1; i >= 0; i--) { var q = s.pops[i]; q.life -= dt * 1.1; q.y -= 38 * dt; if (q.life <= 0) s.pops.splice(i, 1) }
+  s.shake = Math.max(0, s.shake - dt * 40); s.flash = Math.max(0, s.flash - dt * 2.5)
+}
+
+/* ---------- drawing ---------- */
+var bgCanvas = document.createElement('canvas'), bgX = null
+function buildBg() {
+  bgCanvas.width = cv.width; bgCanvas.height = cv.height
+  var c = bgCanvas.getContext('2d'); c.setTransform(SC, 0, 0, SC, 0, 0)
+  var gr = c.createLinearGradient(0, 0, 0, H)
+  gr.addColorStop(0, '#07140A'); gr.addColorStop(.55, '#0C2E12'); gr.addColorStop(1, '#15451C')
+  c.fillStyle = gr; c.fillRect(0, 0, W, H)
+  // far wall: racks and mirror stripes
+  c.fillStyle = 'rgba(169,207,58,.05)'
+  for (var i = 0; i < 6; i++) c.fillRect(i * 64 - 10, 0, 22, H)
+  c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 3
+  for (i = 0; i < 4; i++) { var x = 30 + i * 100; c.strokeRect(x, H * 0.3, 70, H * 0.3); c.beginPath(); c.moveTo(x, H * 0.38); c.lineTo(x + 70, H * 0.38); c.moveTo(x, H * 0.5); c.lineTo(x + 70, H * 0.5); c.stroke() }
+  // floor
+  var fy = H - 110
+  c.fillStyle = '#0a2410'; c.fillRect(0, fy, W, H - fy)
+  c.fillStyle = '#A9CF3A'; c.fillRect(0, fy, W, 3)
+  c.fillStyle = 'rgba(169,207,58,.12)'
+  for (i = 0; i < 12; i++) c.fillRect(i * 34 - 6, fy + 3, 3, H - fy)
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.font = 'italic 900 15px Figtree, Arial'; c.textAlign = 'center'
+  c.fillText('NO CROWDS. NO PRESSURE. NO EGOS.', W / 2, fy + 34)
+  bgX = fy
+}
+function drawPlate(x, y, r, col, rot, edge) {
+  g.save(); g.translate(x, y)
+  g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill()
+  g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke()
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(0, 0, r * 0.62, 0, 6.283); g.fill()
+  g.fillStyle = col; g.beginPath(); g.arc(0, 0, r * 0.5, 0, 6.283); g.fill()
+  g.fillStyle = '#0C2E12'; g.beginPath(); g.arc(0, 0, r * 0.16, 0, 6.283); g.fill()
+  g.rotate(rot); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(r * 0.2, -r * 0.05, r * 0.28, r * 0.1)
+  g.restore()
+}
+function drawItem(it) {
+  var x = it.x, y = it.y
+  if (it.k === 'plate') { drawPlate(x, y, it.r, it.p.c, it.rot); g.fillStyle = it.p.kg === 10 ? '#0C2E12' : '#fff'; g.font = '900 ' + Math.round(it.r * .62) + 'px Figtree, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (it.r > 13) g.fillText(it.p.kg, x, y + 1); return }
+  g.save(); g.translate(x, y)
+  var t = it.t
+  if (it.k === 'junk') {
+    g.rotate(Math.sin(it.rot) * 0.25)
+    if (t === 'donut') { g.fillStyle = '#e29bb8'; g.beginPath(); g.arc(0, 0, 17, 0, 6.283); g.fill(); g.fillStyle = '#7b4a2a'; g.beginPath(); g.arc(0, 0, 6, 0, 6.283); g.fill(); g.fillStyle = '#fff'; [[-9, -7], [7, -9], [10, 5], [-5, 10]].forEach(function (p) { g.fillRect(p[0], p[1], 4, 2) }) }
+    if (t === 'burger') { g.fillStyle = '#c98b3a'; g.beginPath(); g.ellipse(0, -8, 17, 9, 0, Math.PI, 0); g.fill(); g.fillStyle = '#5a2d1a'; g.fillRect(-17, -6, 34, 7); g.fillStyle = '#f7c948'; g.fillRect(-17, 1, 34, 3); g.fillStyle = '#c98b3a'; g.fillRect(-16, 4, 32, 7) }
+    if (t === 'fries') { g.fillStyle = '#e53935'; g.fillRect(-13, -2, 26, 18); g.fillStyle = '#f7c948'; for (var i = -3; i <= 3; i++) g.fillRect(i * 4 - 1.5, -16 + Math.abs(i) * 2, 3.4, 16) }
+    if (t === 'cola') { g.fillStyle = '#b3201c'; g.fillRect(-9, -15, 18, 30); g.fillStyle = '#fff'; g.fillRect(-9, -3, 18, 8); g.fillStyle = '#222'; g.fillRect(-7, -19, 14, 4) }
+    g.strokeStyle = '#ff5a52'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 25, 0, 6.283); g.stroke()
+    g.restore(); return
+  }
+  // power ups: glowing bubble
+  g.fillStyle = 'rgba(169,207,58,.25)'; g.beginPath(); g.arc(0, 0, 24, 0, 6.283); g.fill()
+  g.strokeStyle = '#A9CF3A'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 21 + Math.sin(it.rot * 3) * 1.5, 0, 6.283); g.stroke()
+  g.font = '24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.fillText({ shake: '🥤', chalk: '💨', drink: '⚡', water: '💧', vest: '🦺' }[t], 0, 2)
+  g.restore()
+}
+function drawLifter(x, y, load) {
+  var s = state, half = barHalf(), lift = s.lifting > 0 ? Math.sin((1 - s.lifting / 0.5) * Math.PI) : 0
+  var by = y - lift * 46
+  var heavy = Math.min(load / CAP, 1), sway = Math.sin(s.t * 8) * heavy * 1.5
+  // legs
+  g.fillStyle = '#F2F6F0'; var sq = lift * 4
+  g.fillRect(x - 13, y + 50, 10, 38 - sq); g.fillRect(x + 3, y + 50, 10, 38 - sq)
+  g.fillStyle = '#A9CF3A'; g.fillRect(x - 15, y + 85 - sq, 14, 6); g.fillRect(x + 1, y + 85 - sq, 14, 6)
+  // shorts + torso
+  g.fillStyle = '#15451C'; g.fillRect(x - 15, y + 38, 30, 18)
+  g.fillStyle = '#E9C9A5'; g.fillRect(x - 15, y + 8, 30, 32)
+  g.fillStyle = '#A9CF3A'; g.fillRect(x - 15, y + 8, 30, 8); g.fillRect(x - 15, y + 8, 6, 30); g.fillRect(x + 9, y + 8, 6, 30)
+  // head
+  g.fillStyle = '#E9C9A5'; g.beginPath(); g.arc(x + sway, y - 4 - lift * 6, 11, 0, 6.283); g.fill()
+  g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(x + sway, y - 8 - lift * 6, 11, Math.PI, 0); g.fill()
+  g.fillStyle = '#222'; g.fillRect(x - 5 + sway, y - 4 - lift * 6, 3, 3); g.fillRect(x + 3 + sway, y - 4 - lift * 6, 3, 3)
+  if (heavy > 0.6) { g.fillStyle = '#9fd8ff'; g.fillRect(x + 11, y - 14 - lift * 6, 3, 5) } // sweat
+  // arms up to the bar
+  g.strokeStyle = '#E9C9A5'; g.lineWidth = 7; g.lineCap = 'round'
+  g.beginPath(); g.moveTo(x - 14, y + 14); g.lineTo(x - 22 - heavy * 4, by + 4); g.moveTo(x + 14, y + 14); g.lineTo(x + 22 + heavy * 4, by + 4); g.stroke()
+  // bar
+  g.strokeStyle = '#cfd6cc'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - half - 14, by); g.lineTo(x + half + 14, by); g.stroke()
+  g.fillStyle = '#9aa39a'; g.fillRect(x - half - 14, by - 4, 4, 8); g.fillRect(x + half + 10, by - 4, 4, 8)
+  // loaded plates: stack grows with load
+  var n = Math.min(Math.floor(load / 7.5), 12)
+  for (var i = 0; i < n; i++) {
+    var col = i % 4 === 3 ? '#E53935' : i % 4 === 2 ? '#F2F6F0' : i % 4 === 1 ? '#A9CF3A' : '#2E7D32'
+    var rr = 9 + (i % 4) * 3 + 2, dx = half + 8 - i * 3.6
+    g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1.5
+    g.beginPath(); g.roundRect ? g.roundRect(x - dx - 3, by - rr, 3.6, rr * 2, 1.5) : g.rect(x - dx - 3, by - rr, 3.6, rr * 2); g.fill(); g.stroke()
+    g.beginPath(); g.roundRect ? g.roundRect(x + dx - .6, by - rr, 3.6, rr * 2, 1.5) : g.rect(x + dx - .6, by - rr, 3.6, rr * 2); g.fill(); g.stroke()
+  }
+  if (s.shield) { g.strokeStyle = 'rgba(169,207,58,.8)'; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(x, y + 40, 52, 66, 0, 0, 6.283); g.stroke(); g.setLineDash([]) }
+  if (s.buffs.magnet > 0) { g.strokeStyle = 'rgba(255,255,255,' + (0.2 + 0.2 * Math.sin(s.t * 10)) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, by, 60 + Math.sin(s.t * 6) * 4, Math.PI, 0); g.stroke() }
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.drawImage(bgCanvas, 0, 0)
+  var sh = state.shake * (reduced ? 0.2 : 1)
+  g.setTransform(SC, 0, 0, SC, (Math.random() - .5) * sh * SC, (Math.random() - .5) * sh * SC)
+  if (state.buffs.slow > 0) { g.fillStyle = 'rgba(120,200,255,.07)'; g.fillRect(0, 0, W, H) }
+  // speed lines with week
+  g.strokeStyle = 'rgba(169,207,58,' + Math.min(0.05 + state.week * 0.012, 0.16) + ')'; g.lineWidth = 2
+  for (var i = 0; i < 8; i++) { var lx = (i * 53 + 17) % W, ly = ((state.t * 220 * (1 + i % 3 * .4) + i * 97) % (H + 80)) - 40; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx, ly + 26); g.stroke() }
+  if (state.mode === 'play' || state.mode === 'pause') {
+    state.items.forEach(drawItem)
+    drawLifter(state.px, BAR_Y, state.load)
+    state.parts.forEach(function (p) { g.globalAlpha = Math.max(0, p.life * 1.6); g.fillStyle = p.c; g.fillRect(p.x - 2, p.y - 2, 4, 4) }); g.globalAlpha = 1
+    state.pops.forEach(function (p) { g.globalAlpha = Math.min(1, p.life * 1.5); g.font = 'italic 900 ' + p.size + 'px Figtree, Arial'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.55)'; var tw = g.measureText(p.txt).width / 2 + 8, px2 = Math.max(tw, Math.min(W - tw, p.x)); g.strokeText(p.txt, px2, p.y); g.fillStyle = p.col; g.fillText(p.txt, px2, p.y) }); g.globalAlpha = 1
+    // streak meter above the lifter
+    if (state.combo > 1) { g.font = 'italic 900 15px Figtree, Arial'; g.textAlign = 'center'; g.fillStyle = '#A9CF3A'; g.fillText(state.combo + ' streak  x' + state.mult.toFixed(1), W / 2, BAR_Y + 135) }
+  } else {
+    // attract mode: floating plates behind the menu
+    var tt = performance.now() / 1000
+    for (i = 0; i < 7; i++) { var p = PLATES[i % 4]; drawPlate((i * 71 + 30) % W, ((tt * (30 + i * 9) + i * 120) % (H + 60)) - 30, p.r, p.c, tt + i) }
+  }
+  if (state.flash > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(229,57,53,' + state.flash * 0.35 + ')'; g.fillRect(0, 0, cv.width, cv.height) }
+}
+
+/* ---------- HUD ---------- */
+var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+var hudCache = {}
+function hud() {
+  var s = state
+  if (hudCache.score !== s.score) { $('score').textContent = s.score.toLocaleString('en-GB'); hudCache.score = s.score }
+  var hs = '' ; for (var i = 0; i < 3; i++) hs += i < s.lives ? '❤️' : '🖤'
+  if (hudCache.h !== hs) { $('hearts').textContent = hs; hudCache.h = hs }
+  var wk = 'Week ' + s.week; if (hudCache.w !== wk) { $('wk').textContent = wk; hudCache.w = wk }
+  var lk = Math.round(s.load * 10) / 10 + ' kg'; if (hudCache.l !== lk) { $('liftKg').textContent = lk; hudCache.l = lk }
+  $('lift').classList.toggle('ready', s.load >= 30)
+  var bh = '', names = { wide: 'Wide bar', magnet: 'Chalk', slow: 'Slow-mo' }, tot = { wide: 9, magnet: 8, slow: 7 }
+  ;['wide', 'magnet', 'slow'].forEach(function (k) { if (s.buffs[k] > 0) bh += '<div class="buff">' + names[k] + '<i style="width:' + Math.round(s.buffs[k] / tot[k] * 100) + '%"></i></div>' })
+  if (s.shield) bh += '<div class="buff">Spotter</div>'
+  if (hudCache.b !== bh) { $('buffs').innerHTML = bh; hudCache.b = bh }
+}
+var hintTimer = 0
+function showHint(t, ms) { var h = $('hint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hintTimer); hintTimer = setTimeout(function () { h.style.opacity = 0 }, ms || 2500) }
+var toastTimer = 0
+function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { e.classList.remove('on') }, 1500) }
+
+/* ---------- flow ---------- */
+function show(id) { ['sStart', 'sPause', 'sOver'].forEach(function (s) { $(s).classList.toggle('on', s === id) }) }
+function startGame() {
+  initAudio(); reset(); state.mode = 'play'; show(null)
+  $('hud').hidden = false; $('lift').style.display = 'block'; $('mute').style.display = 'block'; $('pause').style.display = 'block'
+  hudCache = {}; musicOn = true; nextT = AC ? AC.currentTime + 0.1 : 0
+  plays++; store.set('plays', plays)
+  track('game_start', { play_number: plays })
+  showHint(plays <= 1 ? 'Drag left and right to catch the plates' : 'Catch plates. Dodge junk. Tap LIFT to bank.', 3500)
+  lastTs = performance.now()
+}
+function endGame() {
+  state.mode = 'over'; musicOn = false; sfx.over(); buzz([80, 50, 120])
+  var s = state
+  if (s.load > 0) { s.score += Math.round(s.load * s.mult); s.load = 0 }
+  var isBest = s.score > best, prev = best
+  if (isBest) { best = s.score; store.set('best', best) }
+  var r = rankOf(s.score)
+  $('oScore').textContent = s.score.toLocaleString('en-GB')
+  $('oPb').textContent = isBest && s.score > 0 ? (prev > 0 ? 'New personal best!' : 'First score on the board!') : (best ? 'Your best: ' + best.toLocaleString('en-GB') + ' kg' : '')
+  $('oRank').textContent = RANKS[r][1]
+  var nxt = RANKS[r + 1]
+  $('oNext').textContent = nxt ? (nxt[0] - s.score) + ' kg to ' + nxt[1] : 'Top rank. Come and prove it for real.'
+  var lo = RANKS[r][0], hi = nxt ? nxt[0] : lo + 1
+  $('oBar').style.width = '0'; setTimeout(function () { $('oBar').style.width = (nxt ? Math.round((s.score - lo) / (hi - lo) * 100) : 100) + '%' }, 50)
+  $('oPlates').textContent = s.plates; $('oStreak').textContent = s.bestStreak; $('oWeek').textContent = s.week
+  $('hud').hidden = true; $('lift').style.display = 'none'; $('pause').style.display = 'none'; $('hint').style.opacity = 0; $('buffs').innerHTML = ''
+  show('sOver')
+  track('game_over', { score: s.score, week: s.week, rank: RANKS[r][1], best: isBest ? 1 : 0 })
+  setTimeout(function () { s.mode = 'over' }, 0)
+}
+function pauseGame() { if (state.mode !== 'play') return; state.mode = 'pause'; musicOn = false; show('sPause') }
+function resumeGame() { if (state.mode !== 'pause') return; initAudio(); state.mode = 'play'; musicOn = true; nextT = AC ? AC.currentTime + 0.1 : 0; show(null); lastTs = performance.now() }
+
+var lastTs = 0
+function frame(ts) {
+  var dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016); lastTs = ts
+  if (state.mode === 'play') { update(dt); hud(); music() }
+  render()
+  requestAnimationFrame(frame)
+}
+
+/* ---------- input ---------- */
+var drag = null
+function toLogical(e) { var r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W }
+var stage = $('stage')
+stage.addEventListener('pointerdown', function (e) {
+  if (state.mode !== 'play' || e.target.closest('button, a')) return
+  drag = { id: e.pointerId, ox: toLogical(e), px: state.tx }
+  try { stage.setPointerCapture(e.pointerId) } catch (er) {}
+})
+stage.addEventListener('pointermove', function (e) {
+  if (!drag || e.pointerId !== drag.id) return
+  state.tx = Math.max(30, Math.min(W - 30, drag.px + (toLogical(e) - drag.ox) * 1.25))
+})
+function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null }
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag)
+// keyboard (desktop testing)
+var keys = {}
+addEventListener('keydown', function (e) {
+  if (state.mode !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && state.mode === 'start') startGame(); return }
+  if (e.key === 'ArrowLeft' || e.key === 'a') state.tx = Math.max(30, state.tx - 60)
+  if (e.key === 'ArrowRight' || e.key === 'd') state.tx = Math.min(W - 30, state.tx + 60)
+  if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); bank() }
+  if (e.key === 'p') pauseGame()
+})
+$('lift').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); $('lift').classList.add('down'); bank() })
+;['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { $('lift').addEventListener(n, function () { $('lift').classList.remove('down') }) })
+$('play').onclick = startGame
+$('again').onclick = function () { state.mode = 'start'; startGame() }
+$('pause').onclick = pauseGame
+$('resume').onclick = resumeGame
+$('quit').onclick = function () { state.mode = 'play'; state.lives = 0; endGame() }
+function setMute() { $('mute').textContent = muted ? '🔇' : '🔊'; if (master) master.gain.value = muted ? 0 : 0.7 }
+$('mute').onclick = function (e) { e.stopPropagation(); initAudio(); muted = !muted; store.set('muted', muted); setMute() }
+$('joinLink').addEventListener('click', function () { track('join_click', { from: 'game', score: state.score }) })
+$('share').onclick = function () {
+  var s = state.score, txt = 'I banked ' + s.toLocaleString('en-GB') + ' kg and made ' + RANKS[rankOf(s)][1] + ' in Load Up, the Ryfields Gym game. Beat me:'
+  track('share', { from: 'game', score: s })
+  if (navigator.share) navigator.share({ title: 'Load Up', text: txt, url: SHARE_URL }).catch(function () {})
+  else if (navigator.clipboard) navigator.clipboard.writeText(txt + ' ' + SHARE_URL).then(function () { toast('Copied. Paste it to a friend!') }, function () { toast(SHARE_URL) })
+  else toast(SHARE_URL)
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) { pauseGame(); if (AC && AC.state === 'running') AC.suspend() } })
+addEventListener('resize', resize); addEventListener('orientationchange', function () { setTimeout(resize, 200) })
+document.addEventListener('contextmenu', function (e) { e.preventDefault() })
+document.addEventListener('gesturestart', function (e) { e.preventDefault() })
+
+/* ---------- boot ---------- */
+resize()
+$('bestLine').innerHTML = best ? 'Your best: <b>' + best.toLocaleString('en-GB') + ' kg</b>' : 'Can you reach <b>Ryfields Legend</b>?'
+setMute()
+requestAnimationFrame(frame)
+// test hook
+window.__game = { state: state, bank: bank, start: startGame, spawn: spawn }
+})()
+</script>
+<script src="/track.js"></script>
+<script>(function(){var k='ryf-play-secs',s=Date.now();function save(){var e=Math.round((Date.now()-s)/1000);s=Date.now();try{localStorage.setItem(k,String((parseInt(localStorage.getItem(k),10)||0)+e))}catch(x){}}window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',function(){if(document.hidden)save()})})()</script>
+</body>
+</html>
