@@ -185,7 +185,9 @@ export async function completeJoin(db: Firestore, joinId: string, session: Sessi
   const digits = (v: unknown) => String(v || '').replace(/\D/g, '').replace(/^44/, '0')
   const samePhone = digits(phone).length >= 10 ? (await db.collection('members').where('membershipStatus', 'in', [...ACTIVE, 'suspended']).get()).docs
     .filter(m => digits(m.get('phone')) === digits(phone) && String(m.get('lastName') || '').trim().toLowerCase() === lastName.toLowerCase()) : []
-  const existing = [...(sameEmail?.docs || []), ...samePhone].find(m => [...ACTIVE, 'suspended'].includes(String(m.get('membershipStatus'))) && !m.get('linkedAdultMemberId') && !m.get('duplicateOf'))
+  // Never match the record this same sign-up has just made: the landing page and the webhook can run at once,
+  // and the slower one then cancelled the only card subscription (Adrian, 7 Dec 2026).
+  const existing = [...(sameEmail?.docs || []), ...samePhone].find(m => [...ACTIVE, 'suspended'].includes(String(m.get('membershipStatus'))) && m.get('joinRequestId') !== joinId && !m.get('linkedAdultMemberId') && !m.get('duplicateOf'))
   if (existing) {
     if (deps.stripeKey && session.subscription) await stripe(deps.stripeKey, `/subscriptions/${session.subscription}`, undefined, 'DELETE').catch(() => null)
     const paid = Number(session.amount_total || 0), paymentId = String(session.invoice || session.id)
