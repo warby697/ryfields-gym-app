@@ -6,7 +6,7 @@
   var IDS = {
     ga: 'G-JYW0HX8418',      // Google Analytics (Ryfields Gym account, ryfieldsgym.com property)
     clarity: 'znyj7podaj',   // Microsoft Clarity project "Ryfields Gym website"
-    pixel: '',     // Meta Pixel / dataset id, all digits
+    pixel: '1780669710370863', // Meta dataset "RyfieldsGymWebsite"
   }
   var KEY = 'ryf-consent'
   var queue = [], loaded = false
@@ -48,6 +48,8 @@
       if (!window._fbq) window._fbq = n
       n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []
       addScript('https://connect.facebook.net/en_US/fbevents.js')
+      // Page visits and the events below only: stop Meta reading buttons and form fields by itself.
+      fbq('set', 'autoConfig', false, IDS.pixel)
       fbq('init', IDS.pixel); fbq('track', 'PageView')
     }
     queue.splice(0).forEach(function (e) { send(e[0], e[1]) })
@@ -72,7 +74,7 @@
     document.head.appendChild(css)
     var d = document.createElement('div')
     d.id = 'ryf-consent'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Cookies')
-    d.innerHTML = '<b>Help us improve our website?</b><p>We\'d like to use cookies to see how people use our site and how our adverts are doing. Nothing is used unless you say yes. <a href="https://app.ryfieldsgym.com/privacy">More info</a></p>' +
+    d.innerHTML = '<b>Help us improve our website?</b><p>We\'d like to use cookies to see how people use our site, how our adverts are doing, and to show you our adverts on Facebook and Instagram later. Nothing is used unless you say yes. <a href="https://app.ryfieldsgym.com/privacy">More info</a></p>' +
       '<div class="r"><button type="button" class="n">No thanks</button><button type="button" class="y">Accept</button></div>'
     d.querySelector('.y').onclick = function () { choose(true) }
     d.querySelector('.n').onclick = function () { choose(false) }

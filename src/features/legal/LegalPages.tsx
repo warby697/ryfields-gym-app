@@ -38,7 +38,7 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
-  return <LegalShell title="Privacy notice" updated="4 December 2026">
+  return <LegalShell title="Privacy notice" updated="8 December 2026">
     <p>Ryfields Gym is the data controller for the personal information handled in this app. This notice explains what we collect and why, in line with UK GDPR.</p>
     <h2>What we collect</h2>
     <p>Account and membership details (name, email, phone, date of birth, address), your emergency contact, payment status from our payment providers, your gym check-ins and class bookings, which blog articles you open and when, and the answers you give in the health questionnaire (PAR-Q), including any medical details you choose to share. The gym is also monitored by CCTV.</p>
@@ -49,7 +49,7 @@ export function PrivacyPage() {
     <h2>Who we share it with</h2>
     <p>Our payment providers (GoCardless, Stripe), and the services that host this app and its data (Netlify, Google Firebase). If you accept analytics cookies on our website, Google, Microsoft and Meta also receive information about your visit (see below). We do not sell your information to anyone.</p>
     <h2>Cookies and website analytics</h2>
-    <p>On our public website (ryfieldsgym.com, including the join and classes pages) we ask before using any analytics cookies. Only if you choose Accept do we use Google Analytics (to count visits and see where they come from), Microsoft Clarity (to see where people click and scroll, and short recordings of how pages are used, with anything typed into forms hidden) and the Meta Pixel (to measure our Facebook and Instagram adverts). If you choose No thanks, none of these are loaded. You can change your mind at any time with the Cookie settings link at the bottom of the website. The members' app itself does not use advertising or analytics cookies.</p>
+    <p>On our public website (ryfieldsgym.com, including the join, classes, games and See Your Change pages) we ask before using any analytics cookies. Only if you choose Accept do we use Google Analytics (to count visits and see where they come from), Microsoft Clarity (to see where people click and scroll, and short recordings of how pages are used, with anything typed into forms hidden) and the Meta Pixel (to measure our Facebook and Instagram adverts, and to show our adverts on Facebook and Instagram to people who have visited the website). If you choose No thanks, none of these are loaded. You can change your mind at any time with the Cookie settings link at the bottom of the website. The members' app itself does not use advertising or analytics cookies.</p>
     <h2>How long we keep it</h2>
     <p>For as long as you have an account with us, and afterwards only as long as we need it for legal or accounting reasons. CCTV footage is kept for a short rolling period unless needed for an incident.</p>
     <h2>Your rights</h2>
