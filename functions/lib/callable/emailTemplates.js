@@ -16,7 +16,7 @@ export const sendTemplateEmail = onCall({ enforceAppCheck: true }, async (reques
     throw new HttpsError('not-found', 'Email template not found.'); const template = snapshot.data(), email = parsed.data.email.toLowerCase(), member = await db.collection('members').where('email', '==', email).limit(1).get(), firstName = parsed.data.firstName || String(member.docs[0]?.get('firstName') || 'there'), baseUrl = process.env.APP_BASE_URL || 'https://ryfields-gym.netlify.app', variables = { firstName, resetLink: '' }; if (template.category === 'password_reset') {
     try {
         await getAuth().getUserByEmail(email);
-        const firebaseLink = await getAuth().generatePasswordResetLink(email, { url: `${baseUrl}/login` });
+        const firebaseLink = await getAuth().generatePasswordResetLink(email);
         variables.resetLink = ryfieldsResetLink(firebaseLink, baseUrl);
     }
     catch {

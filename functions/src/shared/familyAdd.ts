@@ -158,5 +158,5 @@ export async function familyPasswordLink(db: Firestore, requestId: string, token
   if (!uid) return `${base}/login`
   const user = await getAuth().getUser(uid)
   if (user.providerData.some(p => p.providerId === 'password') || !user.email) return `${base}/login`
-  return ryfieldsResetLink(await getAuth().generatePasswordResetLink(user.email, { url: `${base}/login` }), base)
+  return ryfieldsResetLink(await getAuth().generatePasswordResetLink(user.email), base)
 }
