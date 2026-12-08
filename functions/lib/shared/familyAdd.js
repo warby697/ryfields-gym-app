@@ -55,7 +55,7 @@ export async function checkFamilyAdd(db, payerUid, input) {
     if (!FAMILY_PAYER_TYPES.includes(String(payer.get('membershipTypeId') || '')) || !['active', 'payment_failed'].includes(String(payer.get('membershipStatus') || '')))
         throw new FamilyError('You need a live Gym, Gym Plus or Annual membership to add someone you live with.');
     const age = ageOn(input.dob);
-    if (!Number.isFinite(age) || ageInMonths(input.dob) < FAMILY_MIN_MONTHS)
+    if (!Number.isFinite(age) || ageInMonths(input.dob) < (Number(payer.get('familyMinMonths')) || FAMILY_MIN_MONTHS))
         throw new FamilyError('Family members need to be 12 and a half or over.', 'invalid-argument');
     if (age > 110)
         throw new FamilyError('Please check the date of birth.', 'invalid-argument');
