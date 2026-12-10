@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { linkMemberToCustomer, matchMemberForCustomer, type GcCustomer } from '../../functions/lib/shared/gcMatch.js'
 import { queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 
 const stripeCall = async (path: string, form?: Record<string, string>) => {
@@ -148,6 +149,17 @@ async function processEvent(db: Firestore, event: GcEvent) {
   if (customerId) {
     const q = await db.collection('members').where('gocardlessCustomerId', '==', customerId).limit(1).get()
     if (!q.empty) member = q.docs[0]
+    // Not linked yet (members from the July import never were): ask GoCardless who this is and link them by email.
+    let who: GcCustomer | null = null
+    if (!member) {
+      who = await goCardlessGet<GcCustomer>(`/customers/${customerId}`).catch(() => null)
+      if (who) {
+        const found = await matchMemberForCustomer(db, { ...who, id: customerId })
+        if (found.member) { await linkMemberToCustomer(found.member, customerId, found.how || 'email'); member = found.member }
+      }
+    }
+    // Even when nobody matches, keep who it was so the dropped payments can be tracked down later.
+    if (!member && who) await eventRef.set({ customerEmail: who.email || null, customerName: `${who.given_name || ''} ${who.family_name || ''}`.trim() }, { merge: true })
   }
 
   await eventRef.set({ provider: 'gocardless', resourceType: event.resource_type, action: event.action, customerId: customerId || null, memberId: member?.id || null, matched: !!member,processingStatus:'processing', receivedAt: FieldValue.serverTimestamp(), providerCreatedAt: event.created_at || null },{merge:true})

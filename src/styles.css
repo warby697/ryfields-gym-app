@@ -851,3 +851,9 @@ html[data-brand=member] .pay-chip.pay-card{background:#1c2a4a;color:#bcd0ff}
 .history-payment .pay-status{display:block;margin-top:2px;font-size:12px;font-weight:700;color:#A9CF3A}
 .history-payment .pay-status-failed,.history-payment .pay-status-surcharge_fee_debited,.history-payment .pay-status-charged_back,.history-payment .pay-status-cancelled{color:#f3b8b8}
 .history-payment .pay-status-submitted,.history-payment .pay-status-pending_submission,.history-payment .pay-status-created,.history-payment .pay-status-refunded{color:#f0d890}
+html[data-brand=member] .fam-consent{background:rgba(169,207,58,.1);border-color:rgba(169,207,58,.4);color:#EDF3EA;font-size:15px}
+html[data-brand=member] .fam-consent input{accent-color:#A9CF3A}
+
+.gc-catchup{display:grid;gap:12px}.gc-actions{display:flex;gap:10px;flex-wrap:wrap}
+.gc-chase{border-left:4px solid #e0a11a;padding:6px 12px;background:rgba(224,161,26,.12);border-radius:8px}.gc-chase h3{margin:0 0 6px}.gc-chase p,.gc-rows p{margin:4px 0}
+.gc-rows{max-height:340px;overflow:auto}.gc-unmatched{opacity:.75}

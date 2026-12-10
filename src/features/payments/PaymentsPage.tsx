@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { db, firebaseConfigured } from '../../lib/firebase'
 import { recordCashPayment, subscribeToMembers, toDate } from '../members/memberService'
 import type { Member } from '../members/types'
+import { GoCardlessCatchUp } from './GoCardlessCatchUp'
 import { dateOf, paymentDate, purposeOf, typeOf } from '../../lib/paymentDisplay'
 
 function CashDueList() {
@@ -110,6 +111,7 @@ export function PaymentsPage() {
       <article className="panel"><Clock3 /><span>Processing</span><strong>{payments.filter((payment) => ['pending_submission', 'submitted'].includes(payment.status)).length}</strong></article>
     </section>
     <CashDueList />
+    <GoCardlessCatchUp />
     <article className="panel members-panel">
       <div className="member-tools">
         <label className="search"><Search /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Member or payment reference…" /></label>
