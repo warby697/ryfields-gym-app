@@ -1,4 +1,5 @@
 import { onIdTokenChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
+import { startViewingAs, stopViewingAs, viewingAsMemberId } from '../../lib/viewAs'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, firebaseConfigured } from '../../lib/firebase'
 import { httpsCallable } from '../../lib/netlifyFunctions'
@@ -22,7 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if(user&&!token?.claims.role){try{await httpsCallable<Record<string,never>,{ok:boolean}>(null,'bootstrapAdmin')({});await user.getIdToken(true);token=await user.getIdTokenResult()}catch{/* Not the configured first administrator. */}}
       const claimedRole = token?.claims.role
       const role = ['member', 'instructor', 'staff', 'admin', 'kiosk', 'sales'].includes(String(claimedRole)) ? claimedRole as Role : null
-      setSession({ user, role, memberId:typeof token?.claims.memberId==='string'?token.claims.memberId:null, loading: false, demo: false })
+      const isStaff = role === 'admin' || role === 'staff'
+      try { const ask = new URLSearchParams(window.location.search).get('viewAs'); if (isStaff && ask) { startViewingAs(ask); window.history.replaceState(null, '', window.location.pathname) } } catch { /* ignore */ }
+      const as = isStaff ? viewingAsMemberId() : null
+      if (!isStaff) stopViewingAs()
+      setSession({ user, role: as ? 'member' : role, memberId: as || (typeof token?.claims.memberId==='string'?token.claims.memberId:null), loading: false, demo: false })
     })
   }, [])
 

@@ -857,3 +857,5 @@ html[data-brand=member] .fam-consent input{accent-color:#A9CF3A}
 .gc-catchup{display:grid;gap:12px}.gc-actions{display:flex;gap:10px;flex-wrap:wrap}
 .gc-chase{border-left:4px solid #e0a11a;padding:6px 12px;background:rgba(224,161,26,.12);border-radius:8px}.gc-chase h3{margin:0 0 6px}.gc-chase p,.gc-rows p{margin:4px 0}
 .gc-rows{max-height:340px;overflow:auto}.gc-unmatched{opacity:.75}
+
+.viewas-banner{position:sticky;top:0;z-index:60;background:#e0a11a;color:#1a1200;padding:8px 12px;font-weight:600;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.viewas-banner button{background:#1a1200;color:#fff;border:0;border-radius:8px;padding:6px 12px}
