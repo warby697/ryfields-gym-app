@@ -45,7 +45,7 @@ describe('site navigation map',()=>{
   it('preserves exact deep links through login and paid-event Shop returns',()=>{
     const guard=readFileSync('src/features/auth/ProtectedRoute.tsx','utf8'),login=readFileSync('src/features/auth/LoginPage.tsx','utf8'),shop=readFileSync('functions/src/callable/shop.ts','utf8')
     expect(guard).toContain('`${location.pathname}${location.search}`')
-    expect(login).toContain('<Navigate to={returnTo} replace />')
+    expect(login).toContain("<Navigate to={firstDone&&returnTo==='/'?'/profile':returnTo} replace />")
     expect(shop).toContain("parsed.data.returnToShop?'&returnTo=shop':''")
   })
 

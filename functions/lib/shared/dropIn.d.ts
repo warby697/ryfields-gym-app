@@ -1,6 +1,6 @@
 import { type Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
-export declare const DROP_IN_MINOR = 500;
+export declare const DROP_IN_MINOR: number;
 export declare class DropInError extends Error {
     readonly status: number;
     constructor(message: string, status?: number);

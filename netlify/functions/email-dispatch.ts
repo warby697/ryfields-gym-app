@@ -132,14 +132,14 @@ Any questions, just reply.
 ${signoff}`}
 case'drop_in_booked':return{subject:`You're booked:${String(v.className||'your class')}, ${String(v.when||'')}`,body:`${hi}
 
-You're booked on ${String(v.className||'the class')} on ${String(v.when||'the day you picked')}. Your £5 is paid, so just turn up.
+You're booked on ${String(v.className||'the class')} on ${String(v.when||'the day you picked')}. Your ${String(v.paid||'payment')} is paid, so just turn up.
 
 Where: ${String(v.location||'Ryfields Gym')}, Ryfields Village, Orford, Warrington WA2 7GB.
 Bring: a bottle of water and trainers. Get there 5 minutes early and say hello, and tell us about any injuries so we can work around them.
 
 Can't make it? Reply to this email or ring 07868 306736.
 
-Enjoy it. If you want to come back every week, memberships start at £25 a month with a class a week included: ${String(v.join||'app.ryfieldsgym.com/join')}
+Enjoy it. If you want to come back every week, memberships start at ${String(v.gymFrom||'a low monthly price')} a month with a class a week included: ${String(v.join||'app.ryfieldsgym.com/join')}
 
 ${signoff}`}
 case'visit_booked':return{subject:`See you ${String(v.when||'soon')}`,body:`${hi}

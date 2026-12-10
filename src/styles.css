@@ -820,3 +820,34 @@ html[data-brand=member] .ingym-day li.no{background:#3a1a1a;color:#f3b8b8;border
 html[data-brand=member] .chase-count{background:#16331C;color:#DCEFB0;border-color:#3D5A22}
 html[data-brand=member] .chase-count.none{background:#1c2a20;color:#EDF3EA;border-color:rgba(255,255,255,.14)}
 html[data-brand=member] .lead-reason{background:#2a2410;color:#f0d890;border-color:#5a4d1e}
+.login-card .notice{background:rgba(169,207,58,.12);color:#EDF3EA;border:1px solid rgba(169,207,58,.4);border-radius:12px;padding:12px 14px;line-height:1.5}
+.signout-quiet:not(:has(button)){font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:4px}.signout-quiet+.signout-quiet{margin-top:4px}
+.login-card .notice a{color:#A9CF3A;font-weight:700;text-decoration:underline}
+
+.shop-row img.zoomable{cursor:zoom-in}
+.image-zoom{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;cursor:zoom-out}
+.image-zoom img{max-width:100%;max-height:82vh;object-fit:contain}
+.image-zoom span{color:#EDF3EA;font-size:13px}
+.membership-summary{flex-direction:column;align-items:stretch;gap:14px}
+.membership-summary>div:first-child{width:100%}
+.membership-summary-actions:empty{display:none}
+.membership-summary-actions{width:100%}
+.membership-summary-actions>*{flex:1 1 180px;text-align:center;justify-content:center}
+
+.payment-head,.payment-row{grid-template-columns:1.4fr .9fr 1fr .6fr .8fr}
+.payment-row .pay-type{display:flex;flex-direction:column;gap:2px}
+.pay-chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;align-self:flex-start;background:var(--soft);color:#56702d}
+.pay-chip.pay-card{background:#e3ecff;color:#2b4a8b}.pay-chip.pay-cash{background:#f3e8d0;color:#7a5a12}
+html[data-brand=member] .pay-chip.pay-card{background:#1c2a4a;color:#bcd0ff}
+@media(max-width:720px){
+.payment-row{grid-template-columns:1fr auto;grid-template-areas:"who amt" "date type" "stat stat";gap:6px 12px}
+.payment-row>span:first-child{grid-area:who}
+.payment-row>.pay-amount{grid-area:amt;display:block;text-align:right}
+.payment-row>.pay-date{grid-area:date;display:inline;color:var(--muted)}
+.payment-row>.pay-type{grid-area:type;display:flex;flex-direction:row;gap:8px;align-items:center;justify-self:end}
+.payment-row>em{grid-area:stat}
+.payment-row>span:nth-child(2),.payment-row>strong{display:revert}
+}
+.history-payment .pay-status{display:block;margin-top:2px;font-size:12px;font-weight:700;color:#A9CF3A}
+.history-payment .pay-status-failed,.history-payment .pay-status-surcharge_fee_debited,.history-payment .pay-status-charged_back,.history-payment .pay-status-cancelled{color:#f3b8b8}
+.history-payment .pay-status-submitted,.history-payment .pay-status-pending_submission,.history-payment .pay-status-created,.history-payment .pay-status-refunded{color:#f0d890}

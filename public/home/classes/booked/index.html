@@ -73,10 +73,10 @@ body{background:#07140A;color:#EDF3EA}
     return fetch('/.netlify/functions/join-api?action=dropinConfirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d: d, t: t, session: session }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'error'); return j }) })
       .then(function (s) {
-        if (s.status === 'needs_refund') { $('problemText').textContent = 'Sorry, that class was cancelled just as you paid, so you are not booked on. We will refund your £5 and be in touch.'; return show('problem') }
+        if (s.status === 'needs_refund') { $('problemText').textContent = 'Sorry, that class was cancelled just as you paid, so you are not booked on. We will refund your payment and be in touch.'; return show('problem') }
         if (s.status !== 'booked') { if (tries > 0) return retry(tries); return show('problem') }
         $('name').textContent = s.firstName || 'see you there'
-        $('lede').textContent = s.className + ', ' + s.when + ', at ' + s.location + '. Your £5 is paid, so just turn up.'
+        $('lede').textContent = s.className + ', ' + s.when + ', at ' + s.location + '. Your payment is received, so just turn up.'
         if (s.email) $('emailed').textContent = 'We have emailed the details to ' + s.email + '. Can’t make it? Ring or text 07868 306736.'
         show('done')
         if (window.ryfTrack) ryfTrack('purchase', { value: 5, currency: 'GBP', item: 'drop-in class' })

@@ -178,7 +178,9 @@ async function processEvent(db: Firestore, event: GcEvent) {
     // Any payment getting through clears the run, however it was collected.
     if (event.action === 'confirmed' || event.action === 'paid_out') updates.failedPaymentRun = 0
     // log the payment itself into the shared payments collection
-    if (event.links.payment) await db.collection('payments').doc(event.links.payment).set({ provider: 'gocardless', providerPaymentId: event.links.payment, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: amountMinor ?? null, currency: 'GBP', status: event.action, method: 'gocardless', providerCreatedAt: event.created_at || null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
+    // The date the money is taken is on the payment itself, not on the event, so look it up once and keep it.
+    const chargeDate = event.links.payment ? String((await goCardlessGet<{ charge_date?: string }>(`/payments/${event.links.payment}`).catch(() => null))?.charge_date || '') : ''
+    if (event.links.payment) await db.collection('payments').doc(event.links.payment).set({ ...(chargeDate ? { chargeDate } : {}), provider: 'gocardless', providerPaymentId: event.links.payment, memberId: member.id, memberName: `${member.get('firstName') || ''} ${member.get('lastName') || ''}`.trim(), amountMinor: amountMinor ?? null, currency: 'GBP', status: event.action, method: 'gocardless', providerCreatedAt: event.created_at || null, updatedAt: FieldValue.serverTimestamp() }, { merge: true })
   } else if (event.resource_type === 'mandates') {
     if (['cancelled', 'expired'].includes(event.action) && cur !== 'cancelled') {
       const paidUpTo = String(member.get('paidUpTo') || '')

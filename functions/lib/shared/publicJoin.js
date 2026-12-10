@@ -206,6 +206,8 @@ export async function completeJoin(db, joinId, session, deps) {
     const previous = reuse ? String(reuse.get('membershipStatus') || 'none') : 'none';
     let memberNumber = reuse ? String(reuse.get('memberNumber') || '') : '';
     const offerNote = j.firstPaymentDate ? `${money(Number(j.depositMinor))} today, card billed ${money(Number(j.planPriceMinor))} from ${formatDate(j.firstPaymentDate)}` : `${money(Number(j.planPriceMinor))} by card`;
+    // A plan with a weekly class (Gym) hands the first one over at once: joining is when people are keenest to book.
+    const weeklyClass = (await db.collection('membershipTypes').doc(String(j.planId)).get()).get('classAccessPolicy') === 'weekly_class';
     const created = await db.runTransaction(async (tx) => {
         const [fresh, counter] = await Promise.all([tx.get(joinRef), reuse ? Promise.resolve(null) : tx.get(counterRef)]);
         if (fresh.get('memberId'))
@@ -221,13 +223,13 @@ export async function completeJoin(db, joinId, session, deps) {
             updatedAt: FieldValue.serverTimestamp(),
         };
         if (reuse)
-            tx.update(memberRef, common);
+            tx.update(memberRef, { ...common, ...(weeklyClass && Number(reuse.get('classCredits') || 0) < 1 ? { classCredits: 1 } : {}) });
         else {
             const next = Number(counter.get('next') || 1000) + 1;
             memberNumber = `RYF-${next}`;
             tx.set(counterRef, { next }, { merge: true });
             tx.create(memberRef, {
-                ...common, memberNumber, email, addressLine: '', source: 'join_page', classCredits: 0, staffChecked: false, marketingConsent: false,
+                ...common, memberNumber, email, addressLine: '', source: 'join_page', classCredits: weeklyClass ? 1 : 0, staffChecked: false, marketingConsent: false,
                 searchTokens: [firstName.toLowerCase(), lastName.toLowerCase(), email, memberNumber.toLowerCase()].filter(Boolean),
                 createdAt: FieldValue.serverTimestamp(),
             });

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { db, firebaseConfigured } from '../../lib/firebase'
 import { recordCashPayment, subscribeToMembers, toDate } from '../members/memberService'
 import type { Member } from '../members/types'
+import { dateOf, paymentDate, purposeOf, typeOf } from '../../lib/paymentDisplay'
 
 function CashDueList() {
   const [members, setMembers] = useState<Member[]>([])
@@ -50,6 +51,10 @@ type Payment = {
   providerCreatedAt?: string
   updatedAt?: { toDate(): Date } | Date
   providerPaymentId: string
+  provider?: string
+  purpose?: string
+  paidAt?: { toDate(): Date } | Date
+  createdAt?: { toDate(): Date } | Date
 }
 
 const demo: Payment[] = [
@@ -65,31 +70,25 @@ const knownLabels: Record<string, string> = {
 }
 const label = (status: string) => knownLabels[status] || status.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
 const failedStatuses = ['failed', 'charged_back', 'surcharge_fee_debited']
-const paymentDate = (p: Payment) => {
-  if (p.chargeDate) return p.chargeDate
-  const iso = p.providerCreatedAt ? new Date(p.providerCreatedAt) : null
-  const ts = !iso && p.updatedAt ? (p.updatedAt instanceof Date ? p.updatedAt : p.updatedAt.toDate()) : null
-  const d = iso || ts
-  return d ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(d) : '—'
-}
-
 export function PaymentsPage() {
   const [payments, setPayments] = useState(firebaseConfigured?[]:demo)
   const [live, setLive] = useState(false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | string>('all')
+  const [typeFilter, setTypeFilter] = useState<'all' | string>('all')
 
   useEffect(() => {
     if (!firebaseConfigured) return
     return onSnapshot(query(collection(db, 'payments'), orderBy('updatedAt', 'desc')), (snapshot) => {
       setLive(true)
-      setPayments(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as Payment))
+      setPayments(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as Payment).sort((a, b) => (dateOf(b)?.getTime() ?? 0) - (dateOf(a)?.getTime() ?? 0)))
     }, () => setLive(false))
   }, [])
 
   const statuses = useMemo(() => [...new Set(payments.map((p) => p.status))], [payments])
   const shown = useMemo(() => payments.filter((payment) =>
     (filter === 'all' || payment.status === filter)
+    && (typeFilter === 'all' || typeOf(payment) === typeFilter)
     && `${payment.memberName} ${payment.providerPaymentId}`.toLowerCase().includes(search.toLowerCase()),
   ), [payments, search, filter])
   const confirmed = payments.filter((payment) => ['confirmed', 'paid_out'].includes(payment.status))
@@ -118,13 +117,20 @@ export function PaymentsPage() {
           <option value="all">All payments</option>
           {statuses.map((value) => <option value={value} key={value}>{label(value)}</option>)}
         </select>
+        <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} aria-label="Payment type">
+          <option value="all">Direct Debit and card</option>
+          <option value="Direct Debit">Direct Debit only</option>
+          <option value="Card">Card only</option>
+          <option value="Cash">Cash only</option>
+        </select>
       </div>
       <div className="payment-table">
-        <div className="payment-head"><span>Member</span><span>Date</span><span>Amount</span><span>Status</span></div>
+        <div className="payment-head"><span>Member</span><span>Date</span><span>Type</span><span>Amount</span><span>Status</span></div>
         {shown.map((payment) => <button className="payment-row" key={payment.id}>
           <span><strong>{payment.memberName}</strong><small>{payment.providerPaymentId}</small></span>
-          <span>{paymentDate(payment)}</span>
-          <strong>£{(payment.amountMinor / 100).toFixed(2)}</strong>
+          <span className="pay-date">{paymentDate(payment)}</span>
+          <span className="pay-type"><b className={`pay-chip pay-${typeOf(payment).toLowerCase().replace(' ', '-')}`}>{typeOf(payment)}</b><small>{purposeOf(payment)}</small></span>
+          <strong className="pay-amount">£{(payment.amountMinor / 100).toFixed(2)}</strong>
           <em className={`payment-${payment.status}`}>{label(payment.status)}</em>
         </button>)}
         {!shown.length && <p className="no-results">No payments match this view.</p>}

@@ -3,14 +3,15 @@ import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { z } from 'zod'
 import { queueEmail } from './emailOutbox.js'
 import { formatLondon } from './joinOffer.js'
+import { DEFAULT_PRICES, loadPrices, planPrice, pounds } from './pricing.js'
 import { saveLead } from './leads.js'
 import { titleCaseName } from './text.js'
 
-// Drop-in classes from the website: pick a class, give a name, pay £5, booked.
+// Drop-in classes from the website: pick a class, give a name, pay the drop-in price, booked.
 // No app, no account. The booking goes on the class register like any other,
 // marked as a paid drop-in. Members book with their credits in the app instead.
 
-export const DROP_IN_MINOR = 500
+export const DROP_IN_MINOR = DEFAULT_PRICES.dropInMinor
 
 export class DropInError extends Error {
   constructor(message: string, readonly status = 400) { super(message) }
@@ -108,7 +109,7 @@ export async function completeDropIn(db: Firestore, id: string, checkout: Sessio
     // Two people paying for the last place at once: both are booked, Paul is told it is one over.
     const over = Number(session.get('capacity') || 0) > 0 && Number(session.get('bookedCount') || 0) >= Number(session.get('capacity'))
     tx.set(sessionRef.collection('bookings').doc(bookingId), {
-      memberId: bookingId, memberName: `${d.firstName} ${d.lastName}`, memberNumber: 'Drop-in, paid £5 online', status: 'confirmed', position: null,
+      memberId: bookingId, memberName: `${d.firstName} ${d.lastName}`, memberNumber: `Drop-in, paid ${pounds(DROP_IN_MINOR)} online`, status: 'confirmed', position: null,
       usedCredit: false, dropIn: true, dropInId: id, email, phone, firstName: d.firstName, bookedAt: FieldValue.serverTimestamp(), source: 'website_drop_in',
     })
     tx.update(sessionRef, { bookedCount: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() })
@@ -127,7 +128,7 @@ export async function completeDropIn(db: Firestore, id: string, checkout: Sessio
   if (outcome === 'cancelled') {
     await queueEmail(db, `dropin-refund-${id}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {
       subject: `Refund needed: ${who}, ${d.className}`,
-      message: `${who} paid £5 to drop in to ${d.className} on ${when}, but the class had been cancelled by the time the payment went through.\n\nThey are not booked on. Please refund the £5 in Stripe and let them know.\n\nEmail: ${email}\nPhone: ${phone || 'not given'}`,
+      message: `${who} paid ${pounds(DROP_IN_MINOR)} to drop in to ${d.className} on ${when}, but the class had been cancelled by the time the payment went through.\n\nThey are not booked on. Please refund the ${pounds(DROP_IN_MINOR)} in Stripe and let them know.\n\nEmail: ${email}\nPhone: ${phone || 'not given'}`,
     } })
     return
   }
@@ -139,11 +140,13 @@ export async function completeDropIn(db: Firestore, id: string, checkout: Sessio
     const lead = existing || await leadRef.get()
     if (!['joined'].includes(String(lead.get('status')))) await leadRef.update({
       status: 'booked', nextCallAt: Timestamp.fromMillis((d.startsAt as Timestamp).toMillis() + 86400000), updatedAt: FieldValue.serverTimestamp(),
-      notes: FieldValue.arrayUnion({ at: Date.now(), by: 'classes page', text: `Paid £5 to drop in to ${d.className}, ${when}.` }),
+      notes: FieldValue.arrayUnion({ at: Date.now(), by: 'classes page', text: `Paid ${pounds(DROP_IN_MINOR)} to drop in to ${d.className}, ${when}.` }),
     })
   }
 
+  const prices = await loadPrices(db)
   if (email) await queueEmail(db, `dropin-booked-${id}`, { kind: 'drop_in_booked', to: email, firstName: String(d.firstName), signoff: 'Becky', variables: {
+    paid: pounds(Number(checkout.amount_total || prices.dropInMinor)), gymFrom: pounds(planPrice(prices, 'gym')),
     className: String(d.className), when, location: String(d.location || 'Ryfields Gym'), join: `${baseOf(deps.base)}/join/#choose`,
   } })
   if (outcome === 'over') await queueEmail(db, `dropin-over-${id}`, { kind: 'urgent_notice', to: alertTo(), firstName: 'Paul', signoff: 'Ryfields Gym app', variables: {

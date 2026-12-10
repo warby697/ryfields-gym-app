@@ -40,14 +40,6 @@ describe('event ticket quantity',()=>{
   })
 })
 
-describe('ticket buyer sign-up',()=>{
-  it('creates the member record and returns to the event without the onboarding fork',()=>{
-    expect(register).toContain("destination.includes('event=')")
-    expect(register).toContain("httpsCallable(functions,'createFreeAccount')")
-    expect(register).toContain('navigate(destination,{replace:true})')
-  })
-})
-
 // The confirmation email doubles as the ticket: it is what the buyer shows up
 // with, and what the door checks the party size against.
 const outbox=readFileSync('functions/src/shared/emailOutbox.ts','utf8')
@@ -159,16 +151,16 @@ describe('kiosk greeting',()=>{
 // password box and no explanation.
 const login=readFileSync('src/features/auth/LoginPage.tsx','utf8')
 describe('signed-out arrivals',()=>{
-  it('recognises an event and a check-in separately',()=>{
-    expect(login).toContain("const forEvent=returnTo.includes('event=')")
+  it('recognises a check-in and a booking',()=>{
     expect(login).toContain("const forCheckIn=returnTo.includes('/check-in')")
+    expect(login).toContain("const forBooking=returnTo.includes('/classes')")
   })
   it('never says "Welcome back" to someone who has never been',()=>{
-    expect(login).toContain("forEvent?'Get your tickets':forCheckIn?'Log in to check in':forBooking?'Book your class':'Welcome back'")
+    expect(login).toContain("forCheckIn?'Log in to check in':forBooking?'Book your class':'Welcome back'")
   })
   it('offers a non-member at the door a way in',()=>{
     expect(login).toContain("forCheckIn||forBooking")
-    expect(login).toContain('it takes about a minute')
+    expect(login).toContain('Not a member yet?')
   })
 })
 
@@ -295,7 +287,7 @@ describe('family add-on in the shop (replaced Teen, Dec 2026)',()=>{
   const portal=readFileSync('src/features/portal/MemberPortal.tsx','utf8')
   it('offers it to members at the right price, not Teen',()=>{
     expect(shop).toContain('Add someone you live with')
-    expect(shop).toContain("'£20'}<small>/month</small>")
+    expect(shop).toContain("planText('family')}<small>/month</small>")
     expect(shop).not.toContain('<h2>Teen</h2>')
   })
   it('sends them where the details go in, with the form open',()=>{

@@ -5,6 +5,7 @@ import {
   leadFromRef, loadOffer, memberCount, notForMe, publicPlans, requestContact, setPasswordLink, startJoin, visitSlotsWithSpace,
 } from '../../functions/lib/shared/publicJoin.js'
 import { formatDate } from '../../functions/lib/shared/joinOffer.js'
+import { loadPrices } from '../../functions/lib/shared/pricing.js'
 import { familyPasswordLink } from '../../functions/lib/shared/familyAdd.js'
 import { DropInError, completeDropIn, dropInStatus, fetchCheckout, startDropIn } from '../../functions/lib/shared/dropIn.js'
 
@@ -43,11 +44,14 @@ export default async (req: Request) => {
         : /^[A-Za-z0-9]{10,40}$/.test(fr) ? await familyPasswordLink(db, fr, t, base()) : `${base()}/login`
       return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } })
     }
+    // Every price in one small answer. The app and the website both read this, so a price is only ever changed in one place.
+    if (req.method === 'GET' && action === 'prices') return json(await loadPrices(db), 200, 'public, max-age=60')
     if (req.method === 'GET' && action === 'info') {
       const offer = await loadOffer(db)
+      const prices = await loadPrices(db)
       const [count, plans, slots, lead] = await Promise.all([memberCount(db), publicPlans(db, offer), visitSlotsWithSpace(db, offer, now), leadFromRef(db, url.searchParams.get('r'))])
       return json({
-        members: count, target: offer.target, left: Math.max(0, offer.target - count), full: count >= offer.target,
+        prices, members: count, target: offer.target, left: Math.max(0, offer.target - count), full: count >= offer.target,
         offer: { live: depositOfferLive(offer, now), depositMinor: offer.depositMinor, firstPaymentDate: offer.firstPaymentDate, firstPaymentLabel: formatDate(offer.firstPaymentDate) },
         // Only the next two look rounds that still have room: less to think about.
         plans, slots: slots.filter(s => s.left > 0).slice(0, 2), stripeKey: process.env.STRIPE_PUBLISHABLE_KEY?.trim() || process.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() || null,

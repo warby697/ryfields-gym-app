@@ -1,9 +1,12 @@
-export declare function calculateUpgradeAmount(now: Date, renewal: Date): {
+export declare function calculateUpgradeAmount(now: Date, renewal: Date, differenceMinor?: number): {
     amountMinor: number;
     remainingDays: number;
     cycleDays: number;
 };
 export declare const previewGymPlusUpgrade: import("firebase-functions/v2/https").CallableFunction<any, Promise<{
+    differenceMinor: number;
+    plusPriceMinor: number;
+    currentPriceMinor: number;
     renewalDate: string;
     oldSubscriptionId: string;
     mandateId: string;

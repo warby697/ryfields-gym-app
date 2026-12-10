@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Join Ryfields Gym</title>
 <meta name="description" content="Ryfields Gym, Warrington. Open 6am to 8pm every day. Join today, come and have a look round, or tell us it is not for you.">
-<meta property="og:title" content="Ryfields Gym: start for £5">
+<meta property="og:title" content="Ryfields Gym: join today">
 <meta property="og:description" content="The small, calm gym in Ryfields Village. Open 6am to 8pm every day. No long contract.">
 <meta property="og:image" content="/home/photos/pt.jpg">
 <meta name="theme-color" content="#07140A">
@@ -353,7 +353,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
 <section class="facts">
   <div class="wrap">
     <div class="fact"><b>6am to 8pm</b><span>every day of the week</span></div>
-    <div class="fact"><b id="fromPrice">£30 a month</b><span>for the gym, one class a week included</span></div>
+    <div class="fact"><b id="fromPrice"><span data-price="gym">£30</span> a month</b><span>for the gym, one class a week included</span></div>
     <div class="fact"><b>No contract</b><span>cancel whenever you like</span></div>
     <div class="fact"><b>Never busy</b><span>no crowds, no egos</span></div>
   </div>
@@ -403,7 +403,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
       <div class="err" id="joinErr" role="alert" hidden></div>
       <button class="btn lime full submit" type="button" id="joinBtn" disabled>Choose a membership above</button>
       <div id="checkout" class="checkout" hidden></div>
-      <p class="small" id="joinSmall">Secure card payment by Stripe, right here. No contract, cancel any time. Adding someone you live with? Join first, then add them in the app for £20 a month.</p>
+      <p class="small" id="joinSmall">Secure card payment by Stripe, right here. No contract, cancel any time. Adding someone you live with? Join first, then add them in the app for <span data-price="family">£20</span> a month.</p>
       </div>
     </div>
 
@@ -457,12 +457,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
     <h2 class="h2" style="margin-top:14px">Simple, honest prices</h2>
     <div class="pgrid">
       <ul class="rows" id="priceRows">
-        <li><div><b>Gym Membership</b><span>Unlimited gym, 1 class a week</span></div><strong>£30 / month</strong></li>
-        <li><div><b>Gym Plus</b><span>Unlimited gym and classes, plus monthly check-ins, socials, walks, challenges and our member support group</span></div><strong>£40 / month</strong></li>
-        <li><div><b>Annual Membership</b><span>Gym Membership for a year, save £60</span></div><strong>£300 / year</strong></li>
-        <li><div><b>Family add-on</b><span>Someone 13+ you live with, added in the app</span></div><strong>£20 / month</strong></li>
-        <li><div><b>Drop-in class</b><span>No membership needed</span></div><strong>£5</strong></li>
-        <li><div><b>Personal training</b><span>From £28 a session in a block of 10</span></div><strong>£35</strong></li>
+        <li><div><b>Gym Membership</b><span>Unlimited gym, 1 class a week</span></div><strong><span data-price="gym">£30</span> / month</strong></li>
+        <li><div><b>Gym Plus</b><span>Unlimited gym and classes, plus monthly check-ins, socials, walks, challenges and our member support group</span></div><strong><span data-price="gym_plus">£40</span> / month</strong></li>
+        <li><div><b>Annual Membership</b><span>Gym Membership for a year, save <span data-price="saving">£60</span></span></div><strong><span data-price="annual">£300</span> / year</strong></li>
+        <li><div><b>Family add-on</b><span>Someone 13+ you live with, added in the app</span></div><strong><span data-price="family">£20</span> / month</strong></li>
+        <li><div><b>Drop-in class</b><span>No membership needed</span></div><strong><span data-price="drop">£5</span></strong></li>
+        <li><div><b>Personal training</b><span>From <span data-price="pt10each">£28</span> a session in a block of 10</span></div><strong><span data-price="pt">£35</span></strong></li>
       </ul>
       <div class="hours">
         <div class="big">6am to 8pm</div>
@@ -478,7 +478,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
   <div class="wrap">
     <h2 class="h2">Good questions</h2>
     <div style="margin-top:20px">
-      <details id="faqFiveWrap"><summary>What does the £5 get me?</summary><p id="faqFive">Everything your membership includes, from today until 5 January. Your card is then billed for your membership from 5 January.</p></details>
+      <details id="faqFiveWrap"><summary>What does the <span data-price="deposit">£5</span> get me?</summary><p id="faqFive">Everything your membership includes, from today until 5 January. Your card is then billed for your membership from 5 January.</p></details>
       <details><summary>Is there a contract?</summary><p>No. There is no joining fee and no minimum term. Cancel whenever you like. You can also switch to Direct Debit in the app later if you prefer.</p></details>
       <details><summary>How do I get in?</summary><p>Once you have joined we send you a link to our app. You sign up with the same email, then scan the code at the door. The app also books classes.</p></details>
       <details><summary>I have not been to a gym in years. Is that alright?</summary><p>That is most of our members. It is quiet, nobody is watching you, and if you want a hand getting started, just ask Paul or Becky.</p></details>
@@ -494,6 +494,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://js.stripe.com/v3/"></script>
+<script src="/prices.js"></script>
 <script src="/tidy.js"></script>
 <script src="/join/join.js"></script>
 <script src="/track.js"></script>

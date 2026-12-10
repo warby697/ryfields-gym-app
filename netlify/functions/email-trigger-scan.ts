@@ -2,17 +2,18 @@ import { cert,getApps,initializeApp } from 'firebase-admin/app'
 import { FieldValue,getFirestore,Timestamp,type DocumentSnapshot,type Firestore,type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { billingEmail, queueEmail } from '../../functions/lib/shared/emailOutbox.js'
 import { formatDate, formatLondon } from '../../functions/lib/shared/joinOffer.js'
+import { loadPrices, pounds } from '../../functions/lib/shared/pricing.js'
 
 if(!getApps().length){const projectId=process.env.FIREBASE_ADMIN_PROJECT_ID,clientEmail=process.env.FIREBASE_ADMIN_CLIENT_EMAIL,privateKey=process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g,'\n');initializeApp(projectId&&clientEmail&&privateKey?{credential:cert({projectId,clientEmail,privateKey})}:undefined)}
 export const config={schedule:'*/5 * * * *'}
 const money=(minor:unknown)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(Number(minor||0)/100)
 const when=(value:any)=>value?.toDate?.().toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})||''
 const itemName=(id:string)=>({single:'Single class pass',three:'3 class passes',day:'One-day gym pass',plus:'Gym Plus upgrade'} as Record<string,string>)[id]||'shop order'
-// A paid drop-in on a cancelled class: tell them, and tell Paul to refund the £5.
+// A paid drop-in on a cancelled class: tell them, and tell Paul to refund the drop-in.
 async function dropInCancelled(db:FirebaseFirestore.Firestore,s:FirebaseFirestore.QueryDocumentSnapshot,b:FirebaseFirestore.QueryDocumentSnapshot){
-  const name=String(s.get('nameSnapshot')||'your class'),at=when(s.get('startsAt')),who=String(b.get('memberName')||'A drop-in')
-  if(b.get('email'))await queueEmail(db,`class-cancel-${s.id}-${b.id}`,{kind:'urgent_notice',to:String(b.get('email')),firstName:String(b.get('firstName')||'there'),signoff:'Becky',variables:{subject:`Sorry, ${name} on ${at} is cancelled`,message:`We're sorry, ${name} on ${at} has had to be cancelled. Your £5 will be refunded to your card in the next few days.\n\nYou'd be very welcome at another class: app.ryfieldsgym.com/home/classes/`}})
-  await queueEmail(db,`dropin-cancel-refund-${s.id}-${b.id}`,{kind:'urgent_notice',to:process.env.LEAD_ALERT_EMAIL?.trim()||process.env.ADMIN_EMAIL?.trim()||'ryfieldsgym@gmail.com',firstName:'Paul',signoff:'Ryfields Gym app',variables:{subject:`Refund needed: ${who}, ${name}`,message:`${who} paid £5 to drop in to ${name} on ${at}, and the class has been cancelled. They have been told it will be refunded. Please refund the £5 in Stripe.\n\nEmail: ${String(b.get('email')||'not given')}\nPhone: ${String(b.get('phone')||'not given')}`}})
+  const paid=pounds((await loadPrices(db)).dropInMinor),name=String(s.get('nameSnapshot')||'your class'),at=when(s.get('startsAt')),who=String(b.get('memberName')||'A drop-in')
+  if(b.get('email'))await queueEmail(db,`class-cancel-${s.id}-${b.id}`,{kind:'urgent_notice',to:String(b.get('email')),firstName:String(b.get('firstName')||'there'),signoff:'Becky',variables:{subject:`Sorry, ${name} on ${at} is cancelled`,message:`We're sorry, ${name} on ${at} has had to be cancelled. Your ${paid} will be refunded to your card in the next few days.\n\nYou'd be very welcome at another class: app.ryfieldsgym.com/home/classes/`}})
+  await queueEmail(db,`dropin-cancel-refund-${s.id}-${b.id}`,{kind:'urgent_notice',to:process.env.LEAD_ALERT_EMAIL?.trim()||process.env.ADMIN_EMAIL?.trim()||'ryfieldsgym@gmail.com',firstName:'Paul',signoff:'Ryfields Gym app',variables:{subject:`Refund needed: ${who}, ${name}`,message:`${who} paid ${paid} to drop in to ${name} on ${at}, and the class has been cancelled. They have been told it will be refunded. Please refund the ${paid} in Stripe.\n\nEmail: ${String(b.get('email')||'not given')}\nPhone: ${String(b.get('phone')||'not given')}`}})
   await b.ref.set({cancellationEmail:{status:'sent',sentAt:FieldValue.serverTimestamp()}},{merge:true})
 }
 // Website joiners: one link that takes them to "choose a password" for the app account made when they paid.

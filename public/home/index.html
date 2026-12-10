@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ryfields Gym, Warrington</title>
-<meta name="description" content="A calm, friendly gym in Ryfields Village, Warrington. No crowds, no pressure, no egos. Open 6am to 8pm every day. Join from £30 a month.">
+<meta name="description" content="A calm, friendly gym in Ryfields Village, Warrington. No crowds, no pressure, no egos. Open 6am to 8pm every day. Join today, no contract.">
 <meta name="theme-color" content="#07140A">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -243,7 +243,7 @@ p{margin:0}
     <div class="base">
       <p class="lede">A calm, friendly gym in Ryfields Village, Warrington, with small group classes and one to one coaching. Open 6am to 8pm every single day.</p>
       <div class="cta">
-        <a class="btn" href="/join/#choose">Join from £30 a month <span class="arr">→</span></a>
+        <a class="btn" href="/join/#choose">Join from <span data-price="gym">£30</span> a month <span class="arr">→</span></a>
         <a class="btn ghost" href="#prices">See prices</a>
       </div>
     </div>
@@ -265,20 +265,20 @@ p{margin:0}
     <p class="rv note" style="margin-top:14px;font-size:17px">No joining fees and no long contracts. Pick an option to see what you get.</p>
     <div class="finder" id="finder">
       <div class="opts rv" role="tablist" aria-label="Price options">
-        <button class="opt" role="tab" aria-selected="true" data-t="p1">Gym Membership <b>£30<small>/ month</small></b></button>
-        <button class="opt" role="tab" aria-selected="false" data-t="p2">Gym Plus <b>£40<small>/ month</small></b></button>
-        <button class="opt" role="tab" aria-selected="false" data-t="p3">Annual Membership <b>£300<small>/ year</small></b></button>
-        <button class="opt" role="tab" aria-selected="false" data-t="p4">Drop-in class <b>£5<small>/ class</small></b></button>
-        <button class="opt" role="tab" aria-selected="false" data-t="p5">Family add-on <b>£20<small>/ month</small></b></button>
-        <button class="opt" role="tab" aria-selected="false" data-t="p6">Personal Training <b>£35<small>/ session</small></b></button>
+        <button class="opt" role="tab" aria-selected="true" data-t="p1">Gym Membership <b><span data-price="gym">£30</span><small>/ month</small></b></button>
+        <button class="opt" role="tab" aria-selected="false" data-t="p2">Gym Plus <b><span data-price="gym_plus">£40</span><small>/ month</small></b></button>
+        <button class="opt" role="tab" aria-selected="false" data-t="p3">Annual Membership <b><span data-price="annual">£300</span><small>/ year</small></b></button>
+        <button class="opt" role="tab" aria-selected="false" data-t="p4">Drop-in class <b><span data-price="drop">£5</span><small>/ class</small></b></button>
+        <button class="opt" role="tab" aria-selected="false" data-t="p5">Family add-on <b><span data-price="family">£20</span><small>/ month</small></b></button>
+        <button class="opt" role="tab" aria-selected="false" data-t="p6">Personal Training <b><span data-price="pt">£35</span><small>/ session</small></b></button>
       </div>
       <div class="panels rv">
-        <div class="detail" id="p1" role="tabpanel"><h3>Gym Membership</h3><div class="amt">£30<small>/ month</small></div><ul><li>Unlimited gym access</li><li>1 class per week included</li><li>“No price rise” guarantee</li></ul><a class="btn" href="/join/?plan=gym#choose">Join us <span class="arr">→</span></a></div>
-        <div class="detail" id="p2" role="tabpanel"><h3>Gym Plus</h3><div class="amt">£40<small>/ month</small></div><ul><li class="plus">Everything in Gym Membership, plus:</li><li>Unlimited classes, instead of 1 per week</li><li>Monthly check-ins</li><li>Member support group</li><li>Gym socials</li><li>Priority on our walks</li><li>Monthly fitness challenges</li></ul><a class="btn" href="/join/?plan=gym_plus#choose">Join us <span class="arr">→</span></a></div>
-        <div class="detail" id="p3" role="tabpanel"><span class="flag">Best value</span><h3>Annual Membership</h3><div class="amt">£300<small>/ year</small></div><ul><li>Unlimited gym access</li><li>1 class per week included</li><li>Save £60 a year</li></ul><a class="btn" href="/join/?plan=annual#choose">Join us <span class="arr">→</span></a></div>
-        <div class="detail" id="p4" role="tabpanel"><h3>Drop-in class</h3><div class="amt">£5<small>/ class</small></div><ul><li>No membership required</li><li>Book the class you want and turn up</li><li>£5 per class unless specified</li></ul><a class="btn" href="/home/classes/">See the classes <span class="arr">→</span></a></div>
-        <div class="detail" id="p5" role="tabpanel"><h3>Family add-on</h3><div class="amt">£20<small>/ month</small></div><ul><li>For someone 13 or over who lives with a member: partner, son, daughter, parent</li><li>Gym access plus one class a week</li><li>Added in the app by the member, paid on their card</li><li>Under 14s must train with an adult</li></ul><a class="btn" href="/join/">Join, then add them in the app <span class="arr">→</span></a></div>
-        <div class="detail" id="p6" role="tabpanel"><h3>Personal Training</h3><p class="note" style="margin-top:8px">Free consultation required before any sessions are booked.</p><div class="pt"><div><span>Individual session</span><b>£35</b></div><div><span>Block of 5<small>Works out at £30 a session</small></span><b>£150</b></div><div><span>Block of 10<small>Works out at £28 a session. Use 1, 2 or 3 sessions per week.</small></span><b>£280</b></div></div><a class="btn" href="tel:07868306736">Ring to book a consultation <span class="arr">→</span></a></div>
+        <div class="detail" id="p1" role="tabpanel"><h3>Gym Membership</h3><div class="amt"><span data-price="gym">£30</span><small>/ month</small></div><ul><li>Unlimited gym access</li><li>1 class per week included</li><li>“No price rise” guarantee</li></ul><a class="btn" href="/join/?plan=gym#choose">Join us <span class="arr">→</span></a></div>
+        <div class="detail" id="p2" role="tabpanel"><h3>Gym Plus</h3><div class="amt"><span data-price="gym_plus">£40</span><small>/ month</small></div><ul><li class="plus">Everything in Gym Membership, plus:</li><li>Unlimited classes, instead of 1 per week</li><li>Monthly check-ins</li><li>Member support group</li><li>Gym socials</li><li>Priority on our walks</li><li>Monthly fitness challenges</li></ul><a class="btn" href="/join/?plan=gym_plus#choose">Join us <span class="arr">→</span></a></div>
+        <div class="detail" id="p3" role="tabpanel"><span class="flag">Best value</span><h3>Annual Membership</h3><div class="amt"><span data-price="annual">£300</span><small>/ year</small></div><ul><li>Unlimited gym access</li><li>1 class per week included</li><li>Save <span data-price="saving">£60</span> a year</li></ul><a class="btn" href="/join/?plan=annual#choose">Join us <span class="arr">→</span></a></div>
+        <div class="detail" id="p4" role="tabpanel"><h3>Drop-in class</h3><div class="amt"><span data-price="drop">£5</span><small>/ class</small></div><ul><li>No membership required</li><li>Book the class you want and turn up</li><li><span data-price="drop">£5</span> per class unless specified</li></ul><a class="btn" href="/home/classes/">See the classes <span class="arr">→</span></a></div>
+        <div class="detail" id="p5" role="tabpanel"><h3>Family add-on</h3><div class="amt"><span data-price="family">£20</span><small>/ month</small></div><ul><li>For someone 13 or over who lives with a member</li><li>Gym access plus one class a week</li><li>Added in the app by the member, paid on their card</li><li>Under 14s must train with an adult</li></ul><a class="btn" href="/join/">Join, then add them in the app <span class="arr">→</span></a></div>
+        <div class="detail" id="p6" role="tabpanel"><h3>Personal Training</h3><p class="note" style="margin-top:8px">Free consultation required before any sessions are booked.</p><div class="pt"><div><span>Individual session</span><b><span data-price="pt">£35</span></b></div><div><span>Block of 5<small>Works out at <span data-price="pt5each">£30</span> a session</small></span><b><span data-price="pt5">£150</span></b></div><div><span>Block of 10<small>Works out at <span data-price="pt10each">£28</span> a session. Use 1, 2 or 3 sessions per week.</small></span><b><span data-price="pt10">£280</span></b></div></div><a class="btn" href="tel:07868306736">Ring to book a consultation <span class="arr">→</span></a></div>
       </div>
     </div>
   </div>
@@ -297,7 +297,7 @@ p{margin:0}
       <div class="soon" id="soon" hidden>
         <div class="soon-head"><h3>Classes this week</h3><a href="/home/classes/">See the full timetable →</a></div>
         <div class="soon-list" id="soonList"></div>
-        <p class="note">£5 drop-in, no membership needed. Members book free with their class credits.</p>
+        <p class="note"><span data-price="drop">£5</span> drop-in, no membership needed. Members book free with their class credits.</p>
       </div>
       <div class="stats">
         <div class="stat hi tl"><b>6am – 8pm</b><span>every single day</span></div>
@@ -354,7 +354,7 @@ m.addEventListener('click',function(e){if(e.target.closest('ul a, .end a'))set(f
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)set(false)})})();
 </script>
 
-<div class="joinbar" id="joinbar"><span id="jb"><b>£30</b> a month<em> · no joining fee</em></span><a class="btn" href="/join/#choose">Join us <span class="arr">→</span></a></div>
+<div class="joinbar" id="joinbar"><span id="jb"><b><span data-price="gym">£30</span></b> a month<em> · no joining fee</em></span><a class="btn" href="/join/#choose">Join us <span class="arr">→</span></a></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -435,11 +435,12 @@ fetch('/.netlify/functions/public-timetable?format=json').then(function(r){retur
   var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   document.getElementById('soonList').innerHTML=list.map(function(s){
     var full=s.spaces===0,low=s.spaces!==null&&s.spaces<=3;
-    return '<a class="cl" href="/home/classes/?book='+encodeURIComponent(s.id)+'"><span class="d">'+day.format(s.at)+' · '+time.format(s.at)+'</span><b>'+esc(s.name.split(' (')[0])+'</b><span class="s'+(low?' low':'')+'">'+(full?'Full':s.spaces===null?esc(s.location):low?'Only '+s.spaces+' left':'Spaces available')+'</span><span class="go">'+(full?'See the timetable →':'Book £5 →')+'</span></a>';
+    return '<a class="cl" href="/home/classes/?book='+encodeURIComponent(s.id)+'"><span class="d">'+day.format(s.at)+' · '+time.format(s.at)+'</span><b>'+esc(s.name.split(' (')[0])+'</b><span class="s'+(low?' low':'')+'">'+(full?'Full':s.spaces===null?esc(s.location):low?'Only '+s.spaces+' left':'Spaces available')+'</span><span class="go">'+(full?'See the timetable →':('Book '+(window.RYF?RYF.fmt('drop'):'')).trim()+' →')+'</span></a>';
   }).join('');
   document.getElementById('soon').hidden=false;
 }).catch(function(){});
 </script>
+<script src="/prices.js"></script>
 <script src="/tidy.js"></script>
 <script src="/track.js"></script>
 </body>

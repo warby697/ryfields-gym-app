@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classes at Ryfields Gym, Warrington</title>
-<meta name="description" content="Small group classes at Ryfields Gym, Warrington. Book a drop-in for £5, no membership needed.">
+<meta name="description" content="Small group classes at Ryfields Gym, Warrington. Book a drop-in class, no membership needed.">
 <meta name="theme-color" content="#15451C">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -304,8 +304,8 @@ body{background:var(--night);color:var(--ink)}
       <h1>Our <em>Classes</em></h1>
     </div>
     <div>
-      <p>Our classes are the highlight of the week for many of our members and we think that says everything you need to know. Not a member? Pick a class, pay £5, and you’re booked.</p>
-      <div class="facts"><span><b>£5</b> drop-in, no membership needed</span><span><b>1 a week</b> with Gym Membership</span><span><b>Unlimited</b> with Gym Plus</span></div>
+      <p>Our classes are the highlight of the week for many of our members and we think that says everything you need to know. Not a member? Pick a class, pay <span data-price="drop">£5</span>, and you’re booked.</p>
+      <div class="facts"><span><b><span data-price="drop">£5</span></b> drop-in, no membership needed</span><span><b>1 a week</b> with Gym Membership</span><span><b>Unlimited</b> with Gym Plus</span></div>
     </div>
   </div>
 </section>
@@ -371,7 +371,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
         <label>Last name<input name="lastName" autocomplete="family-name" required></label>
       </div>
       <div class="err" id="dropErr" role="alert" hidden></div>
-      <button class="btn big" type="submit" id="dropBtn">Pay £5 and book <span class="arr">→</span></button>
+      <button class="btn big" type="submit" id="dropBtn">Pay <span data-price="drop">£5</span> and book <span class="arr">→</span></button>
       <p class="fine">Card, Apple Pay or Google Pay, right here. You’re booked the moment it goes through and we email you the details.</p>
     </form>
     <div id="dropPay" class="pay" hidden></div>
@@ -383,6 +383,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)s
 <footer class="ftr"><div class="wrap"><span>© Ryfields Gym 2026</span><span><a href="https://app.ryfieldsgym.com/privacy">Privacy</a> · <a href="https://app.ryfieldsgym.com/terms">Terms</a></span></div></footer>
 <script src="https://js.stripe.com/v3/"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/prices.js"></script>
 <script src="/tidy.js"></script>
 <script src="/home/classes/classes.js"></script>
 

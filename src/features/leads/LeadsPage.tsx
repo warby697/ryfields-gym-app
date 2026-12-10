@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { httpsCallable } from '../../lib/netlifyFunctions'
 import { functions } from '../../lib/firebase'
 import { useAuth } from '../auth/AuthProvider'
+import { usePrices } from '../../lib/prices'
 
 // People who asked about joining and are not members yet. Leads arrive from the
 // Facebook/Instagram form on their own; staff can also add one by hand (a phone
@@ -76,7 +77,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const toInput = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const whatsAppLabel = (at: number) => sameDay(at, Date.now()) ? 'WhatsApped today' : `WhatsApped ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-const joinMessage = (lead: Lead) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. You can join here for £5 today, then nothing more until 5 January: https://ryfieldsgym.com/join/?r=${encodeURIComponent(lead.joinRef)}`
+const joinMessage = (lead: Lead, deposit: string) => `Hi ${lead.firstName}, it's Paul from Ryfields Gym. You can join here for ${deposit} today, then nothing more until 5 January: https://ryfieldsgym.com/join/?r=${encodeURIComponent(lead.joinRef)}`
 
 // A laptop-sized screen gets the board; a phone keeps the list.
 function useWide(px = 1100) {
@@ -92,6 +93,7 @@ function useWide(px = 1100) {
 const COLUMNS: Array<{ id: Status; label: string }> = [{ id: 'new', label: 'New' }, { id: 'contacted', label: 'In touch' }, { id: 'booked', label: 'Booked' }, { id: 'trial', label: 'Free week' }, { id: 'joined', label: 'Joined' }]
 
 export function LeadsPage() {
+  const { text: priceText, prices } = usePrices(), deposit = priceText(prices.depositMinor)
   const { role } = useAuth()
   const [leads, setLeads] = useState<Lead[]>([])
   const [tab, setTab] = useState<Status | 'all' | 'tocall' | 'archived'>('tocall')
@@ -330,8 +332,8 @@ export function LeadsPage() {
         {lead.whatsapp && !lead.optedOut && <a className="primary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(hello(lead))}`}><MessageCircle/> WhatsApp</a>}
         {lead.whatsapp && !lead.optedOut && !sameDay(lastWhatsApp(lead), Date.now()) && <button className="secondary compact" disabled={saving === lead.id} onClick={() => markWhatsApped(lead)}>I've messaged them</button>}
         {lead.status !== 'joined' && lead.status !== 'lost' && !lead.optedOut && (lead.whatsapp
-          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a>
-          : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead))}`}><Link2/> Send join link</a> : null)}
+          ? <a className="secondary compact" target="_blank" rel="noreferrer" href={`https://wa.me/${lead.whatsapp}?text=${encodeURIComponent(joinMessage(lead, deposit))}`}><Link2/> Send join link</a>
+          : lead.email ? <a className="secondary compact" href={`mailto:${lead.email}?subject=${encodeURIComponent('Joining Ryfields Gym')}&body=${encodeURIComponent(joinMessage(lead, deposit))}`}><Link2/> Send join link</a> : null)}
         {showStatus && (NEXT[lead.status] || []).map(step => <button key={step.to} className="secondary compact" disabled={saving === lead.id} onClick={() => (step.to === 'booked' ? openVisit(lead, 'status') : void update(lead, { status: step.to }))}>{step.label}</button>)}
         {lead.status === 'booked' && <button className="secondary compact" disabled={saving === lead.id} onClick={() => openVisit(lead, 'time')}>{lead.visitAt ? 'Change visit time' : 'Set visit time'}</button>}
         <button className="secondary compact" disabled={saving === lead.id} onClick={() => void update(lead, { optedOut: !lead.optedOut })}>{lead.optedOut ? 'Allow contact' : 'Do not contact'}</button>

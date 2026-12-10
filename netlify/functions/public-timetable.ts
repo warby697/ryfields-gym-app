@@ -6,6 +6,7 @@
 // iframe on the WordPress site: frame-ancestors allows the gym's own domains.
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, Timestamp } from 'firebase-admin/firestore'
+import { loadPrices } from '../../functions/lib/shared/pricing.js'
 
 if (!getApps().length) {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID
@@ -55,7 +56,7 @@ export default async (req: Request) => {
     const bookBase = base
     return new Response(JSON.stringify({
       weekly,
-      dropInMinor: 500,
+      dropInMinor: (await loadPrices(db)).dropInMinor,
       sessions: sessions.map(s => ({
         id: s.id, at: s.startsAt.getTime(), name: s.name, location: s.location, instructor: s.instructor, spaces: s.spaces, cancelled: s.cancelled, ticketed: s.ticketed,
         // Members book with credits in the app; everyone else can pay £5 on the page.

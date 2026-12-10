@@ -17,7 +17,7 @@
   }
   function showErr(el, msg) { el.textContent = msg; el.hidden = !msg }
 
-  var WHAT = { gym: 'Unlimited gym, 1 class a week', gym_plus: 'Unlimited gym and classes', annual: 'Gym for a year, save £60' }
+  var WHAT = { gym: 'Unlimited gym, 1 class a week', gym_plus: 'Unlimited gym and classes', annual: 'Gym for a year' }
 
   // ---------- Counter ----------
   // Never shows the total: just the places left before we are full.
@@ -82,11 +82,12 @@
   }
   function renderPlans(d) {
     var box = $('plans'); box.innerHTML = ''
+    var gymPlan = d.plans.filter(function (x) { return x.id === 'gym' })[0]
     d.plans.forEach(function (p) {
       var lab = document.createElement('label'); lab.className = 'plan'
       lab.innerHTML = (p.id === 'annual' ? '<span class="flag">Best value</span>' : '') +
         '<input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === plan ? ' checked' : '') + '>' +
-        '<span class="box"><span class="name">' + esc(p.name) + '</span><span class="price">' + money(p.priceMinor) + '<small>/ ' + per(p) + '</small></span><span class="what">' + esc(WHAT[p.id] || '') + '</span></span>'
+        '<span class="box"><span class="name">' + esc(p.name) + '</span><span class="price">' + money(p.priceMinor) + '<small>/ ' + per(p) + '</small></span><span class="what">' + esc((WHAT[p.id] || '') + (p.id === 'annual' && gymPlan ? ', save ' + money(12 * gymPlan.priceMinor - p.priceMinor) : '')) + '</span></span>'
       box.appendChild(lab)
     })
     box.addEventListener('change', function (e) { if (e.target.name === 'plan') { plan = e.target.value; resetCheckout(); renderSum(); showJoinBtn() } })
